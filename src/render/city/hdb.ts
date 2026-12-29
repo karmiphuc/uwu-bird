@@ -83,7 +83,6 @@ function sleeperRoom(b: City, x: number, y: number, index: number): void {
   b.box("wood", x - 1.68, y, z1 - 1.98, 0.46, 0.46, 0.4, { color: 0xb98d62 });
   b.panel("signs", x + 0.18, y + 1.5, z0 + 0.03, 0.56, 0.42, [512 * (index % 4), 1664, 500, 250]);
   b.box("wood", x + 0.18, y + 1.27, z0 + 0.012, 0.62, 0.47, 0.02, { color: 0x4a3626 });
-  b.box("cloth", x + 0.2, y + 0.002, z0 + 1.05, 0.01, 0.001, 0.01);
   b.box("plain", x + 0.3, y + 0.003, z0 + 1.0, 1.5, 0.012, 0.8, { color: [0x7f9bb0, 0xb0705f, 0x8a9a6a][index % 3] });
   // Curtains drawn aside.
   for (const side of [-1, 1])
