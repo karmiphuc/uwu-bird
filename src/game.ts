@@ -27,6 +27,8 @@ const game = defineGame<GameState, IPhysicsContext>({
     perch: { buttons: [2], keys: ["KeyE"] },
     call: { buttons: [1], keys: ["KeyC"], mouseButtons: [0] },
     poop: { buttons: [3], keys: ["KeyX"] },
+    grab: { buttons: [5], keys: ["KeyF"] },
+    mock: { buttons: [4], keys: ["KeyQ"] },
     home: { buttons: [8], keys: ["KeyR"] },
   },
   plugins: [rapier(), replay(), playtest()],

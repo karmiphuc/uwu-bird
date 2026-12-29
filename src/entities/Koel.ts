@@ -1,5 +1,5 @@
 // The player's bird on screen: turns the flight numbers into wingbeats, tail work and song.
-import type { Group } from "three";
+import type { Group, Object3D } from "three";
 import { KOEL } from "../render/bird/looks.js";
 import { type BirdRig, type IBirdPose, REST, createBird, standHeight } from "../render/bird/model.js";
 import { FLIGHT, type Flight } from "../sim/flight.js";
@@ -15,10 +15,21 @@ export class Koel {
   #sing = 0;
   #strength = 0;
   #time = 0;
+  #held: Object3D | undefined;
   constructor() {
     const { root, rig } = createBird(KOEL);
     this.root = root;
     this.#rig = rig;
+  }
+  /** Puts something in the bill, or takes it out. */
+  hold(thing: Object3D | undefined): void {
+    this.#held?.removeFromParent();
+    this.#held = thing;
+    if (thing === undefined) return;
+    thing.position.set(0, -0.022, 0.066);
+    thing.rotation.set(0, 0.5, 0);
+    thing.scale.setScalar(0.8);
+    this.#rig.head.add(thing);
   }
   /** Throws the head back and opens the bill; `strength` 0..1 is how far into the crescendo it is. */
   sing(strength: number): void {

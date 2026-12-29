@@ -57,7 +57,7 @@ export function Hud() {
           </div>
         )}
         {s.prompt === "" ? null : <div className="text-base font-bold">{s.prompt}</div>}
-        <div className="text-xs text-white/85">Mouse steer · W flap · Shift dive · S brake · Space up · E perch · click UWU · X poop · R home</div>
+        <div className="text-xs text-white/85">Mouse steer · W flap · Shift dive · S brake · Space up · E perch · click UWU · Q laugh · F steal · X poop · R home</div>
       </div>
       <div className="absolute bottom-8 left-6 text-sm tabular-nums">
         {Math.round(s.speed * 3.6)} km/h · {Math.max(0, Math.round(s.height))} m

@@ -35,6 +35,8 @@ export interface ITarget {
   /** Seconds left in this mood. */
   left: number;
   nextThrow: number;
+  /** Already laughed at in this fit of anger. */
+  mocked: boolean;
   times: number;
 }
 export interface ISlipper {
@@ -75,7 +77,7 @@ const at = (a: IAnchor, side = 0): { x: number; y: number; z: number; yaw: numbe
 });
 const target = (id: string, kind: TargetKind, name: string, members: IMember[], calmness: number, throws: boolean): ITarget => {
   const mean = (k: "x" | "y" | "z"): number => members.reduce((s, m) => s + m[k], 0) / members.length;
-  return { id, kind, name, members, calmness, throws, x: mean("x"), y: mean("y") + 1, z: mean("z"), meter: 0, mood: "calm", left: 0, nextThrow: 0, times: 0 };
+  return { id, kind, name, members, calmness, throws, x: mean("x"), y: mean("y") + 1, z: mean("z"), meter: 0, mood: "calm", left: 0, nextThrow: 0, mocked: false, times: 0 };
 };
 const bed = (id: string, name: string, kind: PersonKind, calmness: number): ITarget =>
   target(id, "sleep", name, [{ ...at(anchor(id)), kind, calm: "sleep_bed", startle: "startle_bed", angry: "angry_bed" }], calmness, true);
@@ -152,6 +154,7 @@ export class Residents {
     const points = Math.round(base / Math.min(4, 2 ** (t.times - 1)) / 10) * 10;
     this.#mood(t, "startled", RULES.startled);
     t.nextThrow = 0.7;
+    t.mocked = false;
     this.events.push({ type: "snap", target: t, points, romance, first: t.times === 1 });
   }
   #mood(t: ITarget, mood: Mood, left: number): void {
@@ -242,6 +245,24 @@ export class Residents {
       const s = this.slippers[i] as ISlipper;
       if (s.y < -2 || s.age > 6) this.slippers.splice(i, 1);
     }
+  }
+
+  /** Laughs at whoever is angry nearby. The closer, the ruder; it also gets the next slipper thrown sooner. */
+  mock(x: number, y: number, z: number, reach = 12): { target: ITarget; points: number } | undefined {
+    let best: ITarget | undefined;
+    let near = reach;
+    for (const t of this.targets) {
+      const d = Math.hypot(t.x - x, t.y - y, t.z - z);
+      if (t.mood === "angry" && !t.mocked && d < near) {
+        near = d;
+        best = t;
+      }
+    }
+    if (best === undefined) return undefined;
+    best.mocked = true;
+    best.left = RULES.angry;
+    best.nextThrow = Math.min(best.nextThrow, 0.5);
+    return { target: best, points: near < 5 ? 150 : 80 };
   }
 
   /** The target the player is most likely thinking of: close, and in front. */

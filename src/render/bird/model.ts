@@ -522,6 +522,9 @@ export class BirdRig {
     this.skeleton = new Skeleton(this.bones, inverse);
     this.pose(REST);
   }
+  get head(): Bone {
+    return this.bone(B.head);
+  }
   bone(i: number): Bone {
     return this.bones[i] as Bone;
   }

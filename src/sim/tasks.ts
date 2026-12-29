@@ -1,7 +1,7 @@
 // The koel's to-do list. A task counts up through `add`; the last one done wakes Singapore.
 import type { ITask } from "../state.js";
 
-export type TaskId = "sleepers" | "kiss" | "zen" | "wedding" | "exam" | "phone" | "full" | "dodge";
+export type TaskId = "sleepers" | "kiss" | "zen" | "wedding" | "exam" | "phone" | "full" | "dodge" | "food" | "mock";
 const LIST: readonly [TaskId, string, number][] = [
   ["sleepers", "Wake four sleepers in Block 118", 4],
   ["kiss", "Ruin a kiss at the very last second", 1],
@@ -9,6 +9,8 @@ const LIST: readonly [TaskId, string, number][] = [
   ["wedding", "Ruin the wedding photo", 1],
   ["exam", "Make the students give up", 1],
   ["phone", "Poop on the very important call", 1],
+  ["food", "Steal breakfast from pigeons and eat it, three times", 3],
+  ["mock", "Laugh in three angry faces", 3],
   ["full", "Sing the FULL UWU, seven calls on the beat", 1],
   ["dodge", "Dodge five slippers", 5],
 ];

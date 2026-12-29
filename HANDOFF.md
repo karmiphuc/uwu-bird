@@ -45,9 +45,18 @@ own pictures, then merge both into `bird`, then `bird` into `main`.
 - People: merged; look at them with `?scene=people` (`HANDOFF-people.md` has the commands and weak points). `Play.ts` does
   not use them yet. After new files land in `assets/`, the dev server needs a moment before the page starts without errors.
 
+- The rules, on `bird`, still among plain blocks: noise wakes sleepers and quiet people, lovers lean in until they kiss,
+  the angry throw slippers (hit or dodge), droppings, stealing food from pigeons (F), laughing at the angry (Q), ten tasks, points.
+  Rules: `src/sim/residents.ts`, `pigeons.ts`, `tasks.ts`. On screen: `src/entities/Crowd.ts`, `Flocks.ts`, `Sounds.ts`.
+- `node --test tests/*.test.mjs`: 19 pass. In the browser with `main.html?test=1`: `tools/visit.mjs` (six victims looked at,
+  steady 60 fps at 1600x900) and `tools/rob.mjs` (steal, chase, eat, laugh with real keys).
+- Couples are adults only; a test guards it.
+- `vite.config.ts` must keep ignoring `.pnpm-store` and `.wt`, or the dev server eats two processor cores and the game drops to 42 fps.
+
 ## Written, but not checked
-- Sounds from `tools/make-sounds.mjs` in `assets/audio`: computed, nobody has listened to them, nothing plays them yet.
-- Being hit by a slipper, seen on screen (only its numbers are tested).
+- Sounds are computed and played, but nobody has listened to them.
+- In the browser, not looked at yet: the sleepers in their beds, students, chess, tai chi, `lovers-2`, a dropping hitting somebody,
+  pigeons robbing the food back, running out of feathers, finishing all tasks.
 
 ## Broken or missing
 - **You can fly and call, nothing more.** No people, pigeons, food, tasks, sound, title, pause or ending.

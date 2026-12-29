@@ -2,11 +2,13 @@ import { Scene, type SceneFrame, debugValue } from "@threenative/core";
 import type { IPhysicsContext } from "@threenative/physics";
 import { type PerspectiveCamera, Vector3 } from "three";
 import { Crowd, Droppings } from "../entities/Crowd.js";
+import { Flocks, foodMesh } from "../entities/Flocks.js";
 import { Koel } from "../entities/Koel.js";
 import { type SoundName, Sounds, loadSounds } from "../entities/Sounds.js";
 import { loadPeople } from "../entities/people/index.js";
 import { Song } from "../sim/call.js";
 import { Flight, type IControls, angleTo } from "../sim/flight.js";
+import { FOOD_NAME, Pigeons } from "../sim/pigeons.js";
 import { type IBirdPoint, type ITarget, Residents } from "../sim/residents.js";
 import { Tasks } from "../sim/tasks.js";
 import { type GameState, type IBubble, type INews, INITIAL_STATE } from "../state.js";
@@ -53,6 +55,9 @@ export class Play extends Scene<GameState, IPhysicsContext> {
     const droppings = new Droppings();
     ctx.add(crowd.root);
     ctx.add(droppings.root);
+    const pigeons = new Pigeons(() => ctx.random());
+    const flocks = new Flocks(pigeons);
+    ctx.add(flocks.root);
     const tasks = new Tasks();
     const camera = ctx.camera as PerspectiveCamera;
     camera.near = 0.05;
@@ -114,6 +119,7 @@ export class Play extends Scene<GameState, IPhysicsContext> {
       stage.focus(at);
       city.update(camera, at, elapsed, dt);
       crowd.update(dt, camera.position, at);
+      flocks.update(camera.position);
     });
 
     let score = 0;
@@ -157,6 +163,7 @@ export class Play extends Scene<GameState, IPhysicsContext> {
           finish(tasks.add("dodge"));
         } else if (e.type === "hit") {
           sounds.play("slap", 0.9);
+          pigeons.drop();
           feathers -= 1;
           say("Slipper!", -30, "bad");
           const n = Math.hypot(e.slipper.vx, e.slipper.vz) || 1;
@@ -170,11 +177,32 @@ export class Play extends Scene<GameState, IPhysicsContext> {
       }
     };
 
+    const robbery = (): void => {
+      for (const e of pigeons.events.splice(0)) {
+        if (e.type === "steal") {
+          koel.hold(foodMesh(e.food.kind));
+          sounds.play("peck", 0.7);
+          say(`Stole a ${FOOD_NAME[e.food.kind]}`, e.points, "good");
+        } else if (e.type === "eat") {
+          koel.hold(undefined);
+          sounds.play("peck", 0.7);
+          feathers = Math.min(5, feathers + 1);
+          say(`Ate a ${FOOD_NAME[e.kind]}`, e.points, "good");
+          finish(tasks.add("food"));
+        } else if (e.type === "lost") {
+          koel.hold(undefined);
+          say(`Lost the ${FOOD_NAME[e.kind]}`, 0, "bad");
+        } else {
+          const b = pigeons.birds.find((p) => p.flock === e.flock);
+          if (b !== undefined) sounds.at("flap-2", new Vector3(b.x, 1, b.z), 1, 6);
+        }
+      }
+    };
     // main.html?test=1 lets tools/visit.mjs put the bird in front of somebody.
     if (debugValue("test") !== undefined)
       Object.assign(globalThis, {
         uwu: {
-          flight, residents, tasks,
+          flight, residents, tasks, pigeons, view: { set: (y: number, p: number): void => void ([yaw, pitch] = [y, p]) },
           visit: (id: string): void => {
             const t = residents.targets.find((other) => other.id === id);
             const m = t?.members[0];
@@ -216,6 +244,7 @@ export class Play extends Scene<GameState, IPhysicsContext> {
           mark = result.full ? "full" : result.perfect ? "perfect" : "good";
           sounds.play(result.full ? "koel-full" : (`koel-${result.step}` as SoundName), 0.75);
           residents.noise(flight.x, flight.y, flight.z, result.reach, result.power);
+          if (result.step >= 4) pigeons.scare(flight.x, flight.z, 6);
           if (result.full) {
             say("FULL UWU", 100, "good");
             finish(tasks.add("full"));
@@ -252,7 +281,22 @@ export class Play extends Scene<GameState, IPhysicsContext> {
         },
         (where) => sounds.at("splat", where.clone(), 0.8, 3),
       );
+      if (input.justPressed("grab")) pigeons.grab(me);
+      if (input.justPressed("mock")) {
+        koel.sing(0.3);
+        sounds.play("hen", 0.7);
+        const laugh = residents.mock(me.x, me.y, me.z);
+        if (laugh !== undefined) {
+          say(`Laughed at: ${laugh.target.name}`, laugh.points, "joke");
+          finish(tasks.add("mock"));
+        }
+      }
       residents.update(dt, me);
+      pigeons.update(dt, me);
+      robbery();
+      const snack = pigeons.reach(me);
+      if (snack !== undefined) prompt = `F  steal the ${FOOD_NAME[snack.kind]}`;
+      else if (pigeons.carrying !== undefined) prompt = still ? "Eating..." : "Get away and perch to eat";
       crowd.step(dt, me, (hand) => sounds.at("whoosh", hand.clone(), 0.8, 4));
       events();
       // A rest on a perch mends one feather at a time.
@@ -284,7 +328,7 @@ export class Play extends Scene<GameState, IPhysicsContext> {
       frame.state.set({
         loaded: true, phase: "play", mode: flight.mode, speed: flight.speed, height: flight.y, x: flight.x, y: flight.y, z: flight.z,
         distance: flight.distance, prompt, songStep: song.step, songPhase: song.phase, songMark: mark,
-        score, feathers, awake: Math.round(tasks.share * 100), tasks: tasks.list.map((t) => ({ ...t })), news: news.map(({ left: _, ...n }) => n), bubbles: shown,
+        carrying: pigeons.carrying ?? "", score, feathers, awake: Math.round(tasks.share * 100), tasks: tasks.list.map((t) => ({ ...t })), news: news.map(({ left: _, ...n }) => n), bubbles: shown,
         meterName: focus?.name ?? "", meter: focus?.meter ?? -1, meterHot: focus?.kind === "lovers",
       });
     };
