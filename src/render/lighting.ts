@@ -35,7 +35,16 @@ const FINEST = 5.5;
 type ShadowRenderer = { shadowMap: { enabled: boolean; type: number } };
 // The engine's `VirtualShadowNode` class. The scene passes it in, because this folder imports no
 // framework package.
-type VirtualShadowClass<T> = new (light: DirectionalLight, options: { clipExtents: number[] }) => T;
+interface IShadowDetail {
+  readonly mapSize?: number | readonly number[];
+  readonly refreshStep?: number | readonly number[];
+  readonly moverMapSize?: number;
+  readonly maxLevelRatio?: number;
+}
+type VirtualShadowClass<T> = new (
+  light: DirectionalLight,
+  options: { clipExtents: number[] } & IShadowDetail,
+) => T;
 
 export function setupLighting<T extends Node = never>(
   scene: Scene,
@@ -43,7 +52,7 @@ export function setupLighting<T extends Node = never>(
   mobile = false,
   shadowExtents?: readonly number[],
   VirtualShadowNode?: VirtualShadowClass<T>,
-  options: ISceneResourceOptions = {},
+  options: ISceneResourceOptions & { readonly shadowDetail?: IShadowDetail } = {},
 ): { key: DirectionalLight; shadows?: T; dispose: () => void } {
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = PCFShadowMap;
@@ -85,7 +94,7 @@ export function setupLighting<T extends Node = never>(
       throw new RangeError(
         `setupLighting: shadowExtents must increase past ${extent} m, got [${shadowExtents.join(", ")}].`,
       );
-    shadows = new VirtualShadowNode(key, { clipExtents });
+    shadows = new VirtualShadowNode(key, { clipExtents, ...options.shadowDetail });
     key.shadow.shadowNode = shadows;
   }
   scene.add(key);

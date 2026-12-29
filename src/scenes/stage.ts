@@ -26,6 +26,11 @@ export interface IStage {
   dispose(): void;
 }
 
+/**
+ * Left to itself the shadow node picks far larger maps and draws the whole city once per page of them:
+ * 230 million triangles in a frame, and 32 fps in flight instead of 61. `tools/stutter.mjs` measures it.
+ */
+const SHADOW_DETAIL = { mapSize: 2048, maxLevelRatio: Number.POSITIVE_INFINITY } as const;
 function aimSun(): void {
   const a = (SUN.azimuth * Math.PI) / 180;
   const e = (SUN.elevation * Math.PI) / 180;
@@ -78,7 +83,7 @@ export function createStage(ctx: GameCtx, sample: IEnvironmentSample | undefined
     // Half-widths: the bird and its perch, the bench and its tree, the block, the town.
     [22, 80, 280],
     VirtualShadowNode,
-    { sceneResources: ctx.sceneResources },
+    { sceneResources: ctx.sceneResources, shadowDetail: SHADOW_DETAIL },
   );
   if (shadows === undefined) throw new Error("The stage needs its clipmap shadows.");
   ctx.add(key.target);

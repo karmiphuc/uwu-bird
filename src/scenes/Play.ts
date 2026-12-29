@@ -218,7 +218,7 @@ export class Play extends Scene<GameState, IPhysicsContext> {
     if (debugValue("test") !== undefined)
       Object.assign(globalThis, {
         uwu: {
-          flight, residents, tasks, pigeons, city, crowd, stage, view: { set: (y: number, p: number): void => void ([yaw, pitch] = [y, p]) },
+          flight, residents, tasks, pigeons, city, crowd, flocks, stage, view: { set: (y: number, p: number): void => void ([yaw, pitch] = [y, p]) },
           visit: (id: string): void => {
             const t = residents.targets.find((other) => other.id === id);
             const m = t?.members[0];
