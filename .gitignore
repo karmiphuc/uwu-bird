@@ -18,3 +18,7 @@ public/bake.receipt.json
 shots/
 dist/
 .wt/
+
+# dev server copies of assets/people
+public/people/
+public/shared/

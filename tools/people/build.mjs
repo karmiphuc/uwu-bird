@@ -267,7 +267,7 @@ async function write(kind, k, p, B, baked, blanket) {
     images, samplers: [{ magFilter: 9729, minFilter: 9987, wrapS: 33071, wrapT: 33071 }], textures: images.map((_, i) => ({ source: i, sampler: 0 })),
     materials: [
       { name: "person", doubleSided: true, pbrMetallicRoughness: { baseColorTexture: { index: 0 }, metallicRoughnessTexture: { index: 2 }, metallicFactor: 0, roughnessFactor: 1 }, normalTexture: { index: 1 } },
-      { name: "hair", doubleSided: true, alphaMode: "MASK", alphaCutoff: 0.42, pbrMetallicRoughness: { baseColorTexture: { index: 3 }, metallicFactor: 0, roughnessFactor: 0.48 } },
+      { name: "hair", doubleSided: true, alphaMode: "MASK", alphaCutoff: 0.42, pbrMetallicRoughness: { baseColorTexture: { index: 3 }, metallicFactor: 0, roughnessFactor: 0.68 } },
       { name: "blanket", doubleSided: true, pbrMetallicRoughness: { baseColorFactor: [0.62, 0.68, 0.74, 1], metallicFactor: 0, roughnessFactor: 0.95 } },
     ],
   };

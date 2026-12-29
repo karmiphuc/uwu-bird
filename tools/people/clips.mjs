@@ -19,7 +19,7 @@ export function clipsFor(B) {
   const { sh } = B;
 
   // ---- building blocks
-  const hang = (side, m, sway = 0) => ({ space: "hips", dirs: "world", at: [m * (B.hipX + 0.06), R("pelvis").y - 0.135 * s, 0.045 + sway], point: [m * 0.04, -1, 0.12], palm: [-m, 0, -0.28], elbow: [m * 0.25, 0, -1], curl: 0.3, thumb: 0.25 });
+  const hang = (side, m, sway = 0) => ({ space: "hips", dirs: "world", at: [m * (B.hipX + 0.06), B.hangY, 0.035 + sway], point: [m * 0.04, -1, 0.12], palm: [-m, 0, -0.28], elbow: [m * 0.25, 0, -1], curl: 0.3, thumb: 0.25 });
   const onLap = (side, m, f = 0.62) => ({ space: `thigh_${side}`, at: B.lap(side, f), point: [-m * 0.22, -1, 0], palm: [0, 0, -1], elbow: [m * 0.7, -0.3, -0.6], curl: 0.16, thumb: 0.2 });
   const fist = { curl: [0.95, 0.95, 0.97, 1], thumb: 0.95 };
   const stand = { hips: [0, standY, 0], hipsRot: [0, 0, 0], spine: [2, 0, 0], head: [2, 0, 0], ...feet((q, m) => ({ at: [m * 0.115, 0], yaw: 9 })), ...sides(hang) };
@@ -80,7 +80,7 @@ export function clipsFor(B) {
   const lean = (m, base, height, settle, free, near) => {
     const apart = { ...base, spine: [10, -m * 8, 0], head: [2, -m * 22, 0], face: { smile: 0.55, lid: 0.12, brow: 0.2 } };
     const towards = (x) => ({
-      ...base, hips: [base.hips[0], base.hips[1] + x[3], base.hips[2]], hipsRot: [base.hipsRot[0], -m * near.hips, 0],
+      ...base, ...(x[3] > 0 ? feet((q) => ({ ...base[`foot_${q}`], pitch: x[3] * 430 })) : {}), hips: [base.hips[0], base.hips[1] + x[3], base.hips[2]], hipsRot: [base.hipsRot[0], -m * near.hips, 0],
       spine: [near.pitch + x[0], -m * near.spine, m * x[1]], head: [x[2], -m * near.head, 14], face: { smile: 0.3, lid: 0.96, brow: 0.15 }, ...near.hands,
     });
     return {
@@ -94,7 +94,7 @@ export function clipsFor(B) {
     };
   };
   const bothWays = (name, make) => ({ [`${name}_l`]: make(1, "r", "l"), [`${name}_r`]: make(-1, "l", "r") });
-  const free = (knees) => [{ step: 1, give: 20, min: -30, max: 40 }, { step: 1, give: 20, min: -35, max: 35 }, { step: 1, give: 9, min: -25, max: 25 }, { step: 0.005, give: knees ? 0.05 : 1e-6, min: knees ? -0.16 : 0, max: 0 }];
+  const free = (knees) => [{ step: 1, give: 20, min: -30, max: 40 }, { step: 1, give: 20, min: -35, max: 35 }, { step: 1, give: 9, min: -25, max: 25 }, { step: 0.005, give: knees ? 0.05 : 1e-6, min: knees ? -0.16 : 0, max: knees ? 0.055 : 0 }];
   // Inner hand to the partner's arm, outer hand to the partner's shoulder.
   const hold = (m, inner, outer, y, z) => ({
     [`hand_${inner}`]: { at: [-m * 0.36, y - 0.36 * s, z + 0.1], point: [-m * 0.75, 0.15, 0.55], palm: [-m * 0.3, -0.9, 0.1], elbow: [m * 0.2, -1, -0.3], curl: 0.3 },
@@ -169,8 +169,8 @@ export function clipsFor(B) {
       return mix(a, b, up);
     } },
     ...bothWays("lean_bench", (m, i, o) => lean(m, sit, 1.08, { y: SEAT, maxZ: 0.2 }, free(false), { hips: 12, spine: 34, head: 34, pitch: 14, z: 0.06, hands: hold(m, i, o, 1.0, 0.06) })),
-    ...bothWays("lean_mat", (m, i, o) => lean(m, mat, 0.66, { y: 0 }, free(false), { hips: 10, spine: 34, head: 36, pitch: 14, z: 0.06, hands: hold(m, i, o, 0.6, 0.06) })),
-    ...bothWays("lean_stand", (m, i, o) => lean(m, { ...stand, ...feet((q, n) => ({ at: [n * 0.1, n * m * 0.05], yaw: 8 - n * m * 24 })) }, 1.485, undefined, free(true), { hips: 34, spine: 24, head: 24, pitch: 4, z: 0.05, hands: hold(m, i, o, 1.42, 0.05) })),
+    ...bothWays("lean_mat", (m, i, o) => lean(m, mat, 0.63, { y: 0 }, free(false), { hips: 10, spine: 34, head: 36, pitch: 14, z: 0.06, hands: hold(m, i, o, 0.6, 0.06) })),
+    ...bothWays("lean_stand", (m, i, o) => lean(m, { ...stand, ...feet((q, n) => ({ at: [n * 0.1, n * m * 0.05], yaw: 8 - n * m * 24 })) }, 1.475, undefined, free(true), { hips: 34, spine: 24, head: 24, pitch: 4, z: 0.05, hands: hold(m, i, o, 1.42, 0.05) })),
   };
 }
 const blink = (t, at) => at.reduce((a, x) => Math.max(a, bump(t, x, x + 0.012, x + 0.014, x + 0.03)), 0.08);

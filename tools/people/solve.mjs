@@ -108,6 +108,9 @@ export class Body {
       const k = r(`calf_${s}`);
       return [k.x, k.y - 0.03, this.lap(s, 0.97)[2] + 0.012];
     };
+    // Where the palm ends up on a loosely hanging arm.
+    const arm = r("upperarm_l").distanceTo(r("lowerarm_l")) + r("lowerarm_l").distanceTo(r("hand_l")) + r("hand_l").distanceTo(this.palm.l.at);
+    this.hangY = this.shoulderY - arm * 0.965;
     this.hipX = 0;
     const hipY = r("pelvis").y;
     for (let i = 0; i < count; i++)
@@ -155,7 +158,7 @@ export class Body {
     set("head", hq);
 
     // Face. lid 0 open 1 closed, brow -1 down 1 up, jaw 0..1, smile -1..1, eyes [left, down] degrees.
-    const f = { lid: 0.06, brow: 0, browTilt: 0, frown: 0, jaw: 0, smile: 0, eyes: [0, 0], ...spec.face };
+    const f = { lid: 0.05, brow: 0.3, browTilt: -3, frown: 0, jaw: 0, smile: 0.14, eyes: [0, 0], ...spec.face };
     const size = this.p.face;
     const slide = (n, d) => pos.get(n).add(d.applyQuaternion(hq));
     set("jaw", hq.clone().multiply(euler([(f.jaw * size.jaw) / D, 0, 0])));
@@ -292,8 +295,7 @@ export class Body {
   }
 
   /** Opaque vertices in a solved pose: [x, y, z, index]. */
-  skin(pose, filter) {
-    const { pos, wei } = this.p.opaque;
+  skin(pose, filter, { pos, wei } = this.p.opaque) {
     const out = [];
     const t = new Vector3();
     const a = new Vector3();
@@ -310,13 +312,14 @@ export class Body {
     return out;
   }
 
-  /** How far the hips must move up so that the parts named rest on a surface at height `y`. */
-  settle(spec, { y, on = /pelvis|thigh/, press = 0.012, maxZ = 9 }) {
+  /** Measured on the bare body: a skirt's hem says nothing about where one sits.
+   *  How far the hips must move up so that the parts named rest on a surface at height `y`. */
+  settle(spec, { y, on = /pelvis|thigh/, press = 0.006, maxZ = 9 }) {
     let shift = 0;
     for (let n = 0; n < 3; n++) {
       const pose = this.solve({ ...spec, hips: [spec.hips[0], spec.hips[1] + shift, spec.hips[2]] }, "settle");
       let low = 9;
-      for (const v of this.skin(pose, (w) => w.reduce((s, [b, x]) => s + (on.test(b) ? x : 0), 0) > 0.6)) if (v[2] < maxZ) low = Math.min(low, v[1]);
+      for (const v of this.skin(pose, (w) => w.reduce((s, [b, x]) => s + (on.test(b) ? x : 0), 0) > 0.6, this.p.bare)) if (v[2] < maxZ) low = Math.min(low, v[1]);
       shift += y - press - low;
     }
     for (const k of [...this.warn.keys()]) if (k.startsWith("settle:")) this.warn.delete(k);

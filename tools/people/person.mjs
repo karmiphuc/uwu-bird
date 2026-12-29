@@ -117,7 +117,7 @@ async function skinPicture(k, body, bodyFaces, weights) {
   // The source skins are rosier than people look in daylight.
   for (let i = 0; i < out.length; i += 3) {
     const l = 0.3 * out[i] + 0.59 * out[i + 1] + 0.11 * out[i + 2];
-    for (let c = 0; c < 3; c++) out[i + c] = clamp(l + (out[i + c] - l) * 0.84, 0, 255);
+    for (let c = 0; c < 3; c++) out[i + c] = clamp(l + (out[i + c] - l) * (k.sat ?? 0.84), 0, 255);
   }
   const pic = { data: out, w: S, h: S, c: 3 };
   await paintBrows(k, pic, body, bodyFaces, weights);
@@ -241,7 +241,7 @@ async function clothPicture(k, part, kindOfFace) {
       const d = clamp(lum(i) / broad[i], 0.4, 1.6) ** 0.6;
       for (let c = 0; c < 3; c++) out[i * 3 + c] = clamp(toSrgb(part.legs[c]) * 255 * d * shade ** 0.7, 0, 255);
     } else if (part.recolour === "all") {
-      const d = clamp(lum(i) / 90, 0.25, 1.5) ** 0.6;
+      const d = clamp(lum(i) / (mean[0] / n[0]), 0.45, 1.5) ** 0.45;
       for (let c = 0; c < 3; c++) out[i * 3 + c] = clamp(toSrgb(part.rgb[c]) * 255 * d, 0, 255);
     }
   }
@@ -330,8 +330,9 @@ async function skinRelief(pic, strength) {
   const { w, h } = pic;
   const grey = Buffer.alloc(w * h);
   for (let i = 0; i < grey.length; i++) grey[i] = 0.35 * pic.data[i * 3] + 0.55 * pic.data[i * 3 + 1] + 0.1 * pic.data[i * 3 + 2];
+  const fine = await sharp(grey, { raw: { width: w, height: h, channels: 1 } }).blur(1.1).toColourspace("b-w").raw().toBuffer();
   const broad = await sharp(grey, { raw: { width: w, height: h, channels: 1 } }).blur(7).toColourspace("b-w").raw().toBuffer();
-  const at = (x, y) => { const i = clamp(y, 0, h - 1) * w + clamp(x, 0, w - 1); return clamp(grey[i] - broad[i], -22, 22); };
+  const at = (x, y) => { const i = clamp(y, 0, h - 1) * w + clamp(x, 0, w - 1); return clamp(fine[i] - broad[i], -18, 18); };
   const out = Buffer.alloc(w * h * 3);
   for (let y = 0; y < h; y++)
     for (let x = 0; x < w; x++) {
@@ -356,6 +357,85 @@ function eyePicture(pic, k) {
 }
 const smoothstep = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
 
+/** A long-sleeved bodice and a flared skirt to the floor, from the helper surfaces of the base mesh. */
+function gown(base, body, weights, list, cut) {
+  const at = (n) => list.find((j) => j.name === n).pos;
+  const neck = at("neck_01"), waist = at("spine_01")[1] + 0.035, hip = at("thigh_l")[1];
+  const take = (group, keep) => {
+    const used = new Map(), v = [], w = [], faces = [], from = [];
+    for (const [g, vi] of base.faces) {
+      if (g !== group || !keep(vi)) continue;
+      const map = vi.map((i) => {
+        if (!used.has(i)) used.set(i, v.length / 3), v.push(body[i * 3], body[i * 3 + 1], body[i * 3 + 2]), w.push(weights[i]), from.push(i);
+        return used.get(i);
+      });
+      faces.push([g, map, map]);
+    }
+    return { v: Float64Array.from(v), faces, weights: w, from };
+  };
+  // Round neckline: everything nearer to the throat than this is open.
+  const open = (x, y, z) => Math.hypot(x / 1.25, (y - neck[1] - 0.01) * 0.8, z - neck[2] - 0.02) - 0.088;
+  const o = (i) => open(body[i * 3], body[i * 3 + 1], body[i * 3 + 2]);
+  const top = take("helper-tights", (vi) => vi.every((i) => body[i * 3 + 1] > waist - 0.06 || Math.abs(body[i * 3]) > 0.22) && vi.some((i) => o(i) > 0));
+  // The opening is cut exactly along its line: faces that cross it get new corners there.
+  {
+    const V = [...top.v], P = (i) => [V[i * 3], V[i * 3 + 1], V[i * 3 + 2]], made = new Map(), faces = [];
+    const cross = (a, b) => {
+      const id = a < b ? `${a}/${b}` : `${b}/${a}`;
+      if (!made.has(id)) {
+        const p = P(a), q = P(b), da = open(...p), t = da / (da - open(...q));
+        made.set(id, V.length / 3);
+        V.push(...p.map((x, c) => x + (q[c] - x) * t));
+        top.weights.push(top.weights[t < 0.5 ? a : b]);
+      }
+      return made.get(id);
+    };
+    for (const [g, vi] of top.faces) {
+      const out = [];
+      vi.forEach((a, n) => {
+        const b = vi[(n + 1) % vi.length], ia = open(...P(a)) >= 0, ib = open(...P(b)) >= 0;
+        if (ia) out.push(a);
+        if (ia !== ib) out.push(cross(a, b));
+      });
+      if (out.length > 2) faces.push([g, out, out]);
+    }
+    top.v = Float64Array.from(V);
+    top.faces = faces;
+  }
+  const n = normals(top.v, top.faces);
+  for (let i = 0; i < top.v.length; i++) top.v[i] += n[i] * 0.0035;
+  const skirt = take("helper-skirt", () => true);
+  let hem = 9;
+  for (let i = 1; i < skirt.v.length; i += 3) hem = Math.min(hem, skirt.v[i]);
+  const cz = at("pelvis")[2];
+  for (let i = 0; i < skirt.v.length; i += 3) {
+    const y = skirt.v[i + 1], t = clamp((hip + 0.06 - y) / (hip + 0.06 - hem));
+    const x = skirt.v[i], z = skirt.v[i + 2] - cz, r = Math.hypot(x, z) || 1, a = Math.atan2(x, z);
+    const out = 1 + (0.17 * t ** 1.25 + 0.014 * t * Math.sin(a * 7 + 0.6) + 0.004) / r;
+    skirt.v[i] = x * out;
+    skirt.v[i + 2] = cz + z * out;
+    if (y < hip) skirt.v[i + 1] = hip - (hip - y) * ((hip - 0.018) / (hip - hem));
+  }
+  // Skin under the dress goes: the legs, and whatever lies close below the bodice.
+  const cells = new Map(), key = (x, y, z) => `${Math.floor(x / 0.03)},${Math.floor(y / 0.03)},${Math.floor(z / 0.03)}`;
+  for (let i = 0; i < top.v.length; i += 3) {
+    const q = key(top.v[i], top.v[i + 1], top.v[i + 2]);
+    if (!cells.has(q)) cells.set(q, []);
+    cells.get(q).push(i);
+  }
+  for (let i = 0; i < 13380; i++) {
+    const p = [body[i * 3], body[i * 3 + 1], body[i * 3 + 2]], r = regionOf(weights[i]);
+    if (r === "head" || r.startsWith("hand")) continue;
+    if (/^(leg|torso)/.test(r) && p[1] < waist && p[1] > 0.13) { cut.add(i); continue; }
+    if (o(i) < 0.012) continue;
+    let near = 9;
+    for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) for (let c = -1; c < 2; c++)
+      for (const j of cells.get(key(p[0] + a * 0.03, p[1] + b * 0.03, p[2] + c * 0.03)) ?? []) near = Math.min(near, Math.hypot(top.v[j] - p[0], top.v[j + 1] - p[1], top.v[j + 2] - p[2]));
+    if (near < 0.022) cut.add(i);
+  }
+  return [["bodice", top, 2600], ["skirt", skirt, 1800]].map(([name, g, budget]) => ({ name, role: "gown", ...g, vt: new Float64Array((g.v.length / 3) * 2).fill(0.5), budget }));
+}
+
 export async function buildPerson(kindName, k) {
   const base = loadBase();
   const body = shapeBody(k);
@@ -373,26 +453,20 @@ export async function buildPerson(kindName, k) {
     parts.push(p);
     return p;
   };
-  const outfit = wear(k.outfit, { role: "cloth", budget: 5200, recolour: k.keepCloth ? "none" : "top", legs: k.legs?.rgb });
+  const outfit = k.outfit && wear(k.outfit, { role: "cloth", budget: 4600, recolour: k.keepCloth ? "none" : "top", legs: k.legs?.rgb });
   wear(k.shoes, { role: "shoes", budget: 1100, recolour: k.shoesRgb ? "all" : "none", rgb: k.shoesRgb });
   if (k.hat) wear(k.hat, { role: "hat", budget: 700, recolour: "all", rgb: k.hatRgb });
-  if (k.gown) {
-    const used = new Map();
-    const v = [], vt = [], w = [], faces = [];
-    for (const [g, vi, ti] of base.faces) {
-      if (g !== "helper-skirt") continue;
-      const map = vi.map((i) => {
-        if (!used.has(i)) {
-          used.set(i, v.length / 3);
-          v.push(body[i * 3], body[i * 3 + 1], body[i * 3 + 2]);
-          vt.push(0.5, 0.5);
-          w.push(weights[i]);
-        }
-        return used.get(i);
-      });
-      faces.push([g, map, map]);
+  if (k.gown) for (const p of gown(base, body, weights, list, cut)) parts.push(p);
+  // A collar stands off the neck: keep the skin a little way down inside it.
+  {
+    const throat = list.find((j) => j.name === "neck_01").pos;
+    const back = new Set();
+    for (let ring = 0; ring < 3; ring++) {
+      const open = new Set();
+      for (const [, vi] of bodyFaces) if (vi.some((i) => !cut.has(i) || back.has(i))) for (const i of vi) if (cut.has(i) && !back.has(i) && Math.hypot(body[i * 3], body[i * 3 + 2] - throat[2]) < 0.1 && body[i * 3 + 1] > throat[1] - 0.09) open.add(i);
+      for (const i of open) back.add(i);
     }
-    parts.push({ name: "gown", role: "gown", v: Float64Array.from(v), vt: Float64Array.from(vt), faces, weights: w, budget: 1400 });
+    for (const i of back) cut.delete(i);
   }
 
   // Shirt or legs, per connected piece of the outfit.
@@ -411,7 +485,7 @@ export async function buildPerson(kindName, k) {
 
   // -- pieces of the opaque mesh: { faces: [vi, ti], v, n, w, vt, item }
   const skin = await skinPicture(k, body, base.faces, weights);
-  const relief = await skinRelief(skin, 0.028 + 0.05 * k.age);
+  const relief = await skinRelief(skin, 0.011 + 0.009 * k.age);
   const pieces = [];
   const items = [];
   const item = (o) => (items.push(o), o);
@@ -435,7 +509,7 @@ export async function buildPerson(kindName, k) {
       groups.get(key).faces.push(f);
     }
     const scale = { head: 1, hand: 0.62, arm: 0.6, leg: 0.6, torso: 0.55 };
-    const budget = { head: 5200, hand: 1300, arm: 500, leg: 900, torso: 500 };
+    const budget = { head: 4400, hand: 1300, arm: 500, leg: 900, torso: 500 };
     const perRegion = new Map();
     for (const g of groups.values()) {
       const c = cropOf(base.vt, g.faces);
@@ -474,7 +548,7 @@ export async function buildPerson(kindName, k) {
   const { pad, factor } = pack(items, W, H);
   const colour = await draw(items, W, H, 3, (it) => (it.what === "skin" ? skin : it.what === "inner" ? it.pic : it.what === "gown" ? blank(4, 4, 3, [238, 236, 232]) : it.part.pics.colour), [110, 90, 80], pad);
   const normal = await draw(items, W, H, 3, (it) => (it.what === "cloth" ? it.part.pics.normal : it.what === "skin" ? relief : null), [128, 128, 255], pad);
-  const rough = { skin: 118, eyes: 26, teeth: 70, tongue: 70, cloth: 218, gown: 150, shoes: 130, hat: 215 };
+  const rough = { skin: 142, eyes: 26, teeth: 70, tongue: 70, cloth: 218, gown: 150, shoes: 130, hat: 215 };
   const orm = await draw(items, W, H, 3, (it) => {
     const r = rough[it.what === "skin" ? "skin" : it.role];
     if (it.what !== "cloth") return blank(4, 4, 3, [it.what === "gown" ? 255 : 0, r, 0]);
@@ -493,6 +567,23 @@ export async function buildPerson(kindName, k) {
   {
     const h = fit(k.hair, body, weights);
     const chin = centre(body, "joint-jaw")[1] - 0.05;
+    const eye = centre(body, "joint-l-eye");
+    if (k.fringe) {
+      // The source styles hang over one eye: cut them off at the brows, leave the sides alone.
+      const line = eye[1] + 0.019;
+      for (let i = 0; i < h.v.length; i += 3) {
+        if (h.v[i + 2] < eye[2] - 0.045 || h.v[i + 1] > line) continue;
+        const t = 1 - smoothstep(0.05, 0.07, Math.abs(h.v[i]));
+        h.v[i + 1] += (line - (line - h.v[i + 1]) * 0.1 - h.v[i + 1]) * t;
+      }
+    }
+    const hat = parts.find((p) => p.role === "hat");
+    if (hat) {
+      let brim = 9;
+      for (let i = 1; i < hat.v.length; i += 3) brim = Math.min(brim, hat.v[i]);
+      h.faces = h.faces.filter(([, vi]) => vi.some((i) => h.v[i * 3 + 1] < brim - 0.004));
+      for (let i = 0; i < h.v.length; i += 3) h.v[i + 1] = Math.min(h.v[i + 1], brim + 0.001);
+    }
     h.weights = Array.from({ length: h.v.length / 3 }, (_, i) => {
       // Long hair follows the head at the top and the back lower down.
       const d = clamp((chin - h.v[i * 3 + 1]) / 0.22);
@@ -511,7 +602,7 @@ export async function buildPerson(kindName, k) {
     const c = cropOf(h.vt, h.faces);
     const it = { pic: { data, w: src.w, h: src.h, c: 4 }, crop: c, want: [c[2] * 960, c[3] * 960] };
     hairItems.push(it);
-    hairPieces.push({ name: h.name, faces: h.faces.map((f) => [f[1], f[2], it]), v: h.v, n: normals(h.v, h.faces), w: h.weights, vt: h.vt, budget: 3600 });
+    hairPieces.push({ name: h.name, faces: h.faces.map((f) => [f[1], f[2], it]), v: h.v, n: normals(h.v, h.faces), w: h.weights, vt: h.vt, budget: 2800 });
     const e = fit("eyelashes/eyelashes01", body, weights);
     const es = await raw(file("eyelashes/eyelashes01", /\.png$/), 512, 4);
     const ed = Buffer.from(es.data);
@@ -526,7 +617,8 @@ export async function buildPerson(kindName, k) {
   const hair = assemble(hairPieces, (it, u, v) => uvIn(it, u, v, 1024, 1024));
 
   const soles = Math.min(...parts.filter((p) => p.role === "shoes").flatMap((p) => { let m = 9; for (let i = 1; i < p.v.length; i += 3) m = Math.min(m, p.v[i]); return m; }));
-  return { kind: kindName, joints: list, face, opaque, hair, pics: { colour, normal, orm, hair: hairPic }, soles, factor, outfitPieces: outfit.pieces };
+  const bare = { pos: Float32Array.from(body.subarray(0, 13380 * 3)), wei: weights.slice(0, 13380) };
+  return { kind: kindName, bare, joints: list, face, opaque, hair, pics: { colour, normal, orm, hair: hairPic }, soles, factor, outfitPieces: outfit?.pieces };
 }
 
 /** Joins pieces into one indexed mesh, each reduced to its own triangle budget. */
