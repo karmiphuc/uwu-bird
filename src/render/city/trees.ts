@@ -573,31 +573,25 @@ function frangipani(b: City, leaves: Leaves, t: ITree, seed: number): void {
 
 /** A crown for the thousands of street trees, 10 m tall, standing at the origin: a heap of sprays. */
 function farTree(leaves: Leaves, seed: number, cards: number, flat: number): void {
-  const [x, z, h] = [0, 0, 10];
-  const heart = V(x, h * 0.62, z);
+  const h = 10;
+  const heart = V(0, h * 0.62, 0);
+  // A third of the sprays lie flat over the middle, or a bird looks down into an empty basket.
+  const caps = Math.round(cards * 0.32);
   for (let k = 0; k < cards; k += 1) {
+    const cap = k < caps;
     const a = k * 2.39996;
-    const y = 1 - ((k + 0.5) / cards) * 1.5;
-    const out = Math.sqrt(Math.max(0.05, 1 - y * y));
+    const y = cap ? 1 - (0.55 * k) / caps : 0.72 - ((k - caps + 0.5) / (cards - caps)) * 1.22;
+    const out = cap ? Math.sqrt((k + 0.4) / caps) * 0.72 : Math.sqrt(Math.max(0.05, 1 - y * y));
     const n = V(Math.sin(a) * out, y, Math.cos(a) * out);
-    const o = heart.clone().add(V(n.x * h * flat, n.y * h * (0.44 - flat * 0.5), n.z * h * flat));
+    const o = heart.clone().add(V(n.x * h * flat, n.y * h * (0.56 - flat * 0.68), n.z * h * flat));
     // Fewer sprays must be larger to fill the same crown.
-    const size = h * (0.2 + rand(seed, k) * 0.1) * Math.sqrt(60 / cards) ** 0.8;
-    const up = V(n.x * 0.7, 0.55, n.z * 0.7)
-      .normalize()
-      .multiplyScalar(size);
-    const side = V(Math.cos(a), (rand(seed, k, 2) - 0.5) * 0.8, -Math.sin(a))
+    const size = h * (0.2 + rand(seed, k) * 0.1) * Math.sqrt(60 / cards) ** 0.8 * (cap ? 1.25 : 1);
+    const up = V(Math.sin(a), cap ? 0.28 : 0.6, Math.cos(a)).normalize().multiplyScalar(size);
+    const side = V(Math.cos(a), (rand(seed, k, 2) - 0.5) * (cap ? 0.35 : 0.8), -Math.sin(a))
       .normalize()
       .multiplyScalar(size * 1.25);
-    leaves.card(
-      o,
-      side,
-      up,
-      [n, n],
-      k % 3 ? 0xffffff : 0xe2edbe,
-      0.62 + 0.38 * Math.max(0, y),
-      1.2,
-    );
+    if (cap) o.addScaledVector(up, -0.5);
+    leaves.card(o, side, up, [n, n], k % 3 ? 0xffffff : 0xe2edbe, 0.62 + 0.38 * Math.max(0, y), 1.2);
   }
 }
 

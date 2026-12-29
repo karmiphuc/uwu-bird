@@ -48,9 +48,9 @@ function groundMaterial(t: CityTextures, shore: boolean): MeshPhysicalNodeMateri
   const wide = texture(t["grime.webp"], vec2(p.x.div(171), p.y.div(139))).r;
 
   const tar = texture(t["asphalt.webp"], p.div(4)).rgb.mul(vec3(0.92, 0.94, 0.98));
-  const slabs = texture(t["bay-pavement.webp"], p.div(2.2)).rgb;
+  const slabs = mix(texture(t["bay-pavement.webp"], p.div(1.3)).rgb, texture(t["bay-pavement.webp"], vec2(p.x.add(p.y.mul(0.6)), p.y.sub(p.x.mul(0.6))).div(6.7)).rgb, 0.4);
   // Broad bands of darker granite, as the promenades have them.
-  const tone = mix(vec3(0.76, 0.73, 0.68), vec3(0.95, 0.88, 0.78), smoothstep(0.35, 0.65, wide));
+  const tone = mix(vec3(0.5, 0.49, 0.47), vec3(0.68, 0.62, 0.55), smoothstep(0.35, 0.65, wide));
   const course = band(fract(p.x.add(p.y).div(9.9)).sub(0.5).mul(9.9), -0.33, 0.33).mul(0.16);
   const paving = slabs.mul(tone).mul(float(1).sub(course));
   const turf = (size: number) => texture(t["tex-grass.webp"], p.div(size)).rgb;
@@ -75,8 +75,8 @@ function groundMaterial(t: CityTextures, shore: boolean): MeshPhysicalNodeMateri
   material.roughnessNode = mix(mix(float(0.8), float(0.95), onLawn), float(0.88), onRoad).sub(
     patches.sub(0.5).mul(0.2),
   );
-  const relief = float(1).sub(onLawn).mul(float(1).sub(onRoad)).mul(0.8);
-  material.normalNode = normalMap(texture(t["bay-pavement-normal.webp"], p.div(2.2)), vec2(relief, relief));
+  const relief = float(1).sub(onLawn).mul(float(1).sub(onRoad)).mul(0.3);
+  material.normalNode = normalMap(texture(t["bay-pavement-normal.webp"], p.div(1.3)), vec2(relief, relief));
   if (shore) {
     material.opacityNode = step(water, 0);
     material.alphaTest = 0.5;
@@ -218,11 +218,10 @@ function buildQuays(b: City): void {
       const long = Math.hypot(bx - ax, bz - az);
       if (long < 0.01) continue;
       b.district = tileOf("quay", ax, az);
-      // Whichever way the line runs, the wall faces the water.
-      const [nx, nz] = [-(bz - az) / long, (bx - ax) / long];
-      const wet = isWater((ax + bx) / 2 + nx * 1.5, (az + bz) / 2 + nz * 1.5);
-      const [p, r] = wet ? [V(ax, BED, az), V(bx, BED, bz)] : [V(bx, BED, bz), V(ax, BED, az)];
+      // Both faces: the lines run either way round, and nobody ever sees the one in the soil.
+      const [p, r] = [V(ax, BED, az), V(bx, BED, bz)];
       b.face("stone", p, r.clone().sub(p), V(0, -BED, 0), 0xb6ada0);
+      b.face("stone", r, p.clone().sub(r), V(0, -BED, 0), 0xb6ada0);
     }
   }
 }

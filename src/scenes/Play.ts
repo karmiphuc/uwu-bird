@@ -13,7 +13,8 @@ import { type IBirdPoint, type ITarget, Residents } from "../sim/residents.js";
 import { type TaskId, Tasks } from "../sim/tasks.js";
 import { type GameState, type IBubble, type INews, INITIAL_STATE } from "../state.js";
 import type { ICity, IPeople } from "../world/contracts.js";
-import { ROOST, SLEEPER_WINDOWS } from "../world/layout.js";
+import { ROOST, SLEEPER_WINDOWS, WATER } from "../world/layout.js";
+import { insideSolid } from "../world/solids.js";
 import { createCity } from "../render/city/index.js";
 import { type GameCtx, type IStage, createStage, loadStage } from "./stage.js";
 
@@ -24,7 +25,7 @@ const SHOUTS: Record<ITarget["kind"], readonly string[]> = {
     "Wah lau eh! Six a.m. leh!",
     "SHUT UP LAH!",
     "Every morning also like that!",
-    "I call Town Council!",
+    "Front desk! Got bird!",
     "Aiyo, my sleep!",
   ],
   lovers: [
@@ -40,7 +41,7 @@ const SHOUTS: Record<ITarget["kind"], readonly string[]> = {
     "Who teach you sing one?!",
   ],
 };
-/** The man on the void deck bench sleeps without a bedside lamp. */
+/** The man on the park bench sleeps without a bedside lamp. */
 const hasLamp = (t: ITarget): boolean => SLEEPER_WINDOWS.some((w) => w.id === t.id);
 const clamp = (v: number, a: number, b: number): number => Math.max(a, Math.min(b, v));
 
@@ -136,17 +137,7 @@ export class Play extends Scene<GameState, IPhysicsContext> {
         const y = eye.y + back.y * d;
         const z = eye.z + back.z * d;
         const blocked =
-          (y < 0.12 && z < 80) ||
-          city.boxes.some(
-            (b) =>
-              x > b.minX - 0.12 &&
-              x < b.maxX + 0.12 &&
-              y > b.minY - 0.12 &&
-              y < b.maxY + 0.12 &&
-              z > b.minZ - 0.12 &&
-              z < b.maxZ + 0.12,
-          ) ||
-          city.pillars.some((p) => y < p.maxY && Math.hypot(x - p.x, z - p.z) < p.radius + 0.12);
+          y < (city.water?.(x, z) ? WATER.level : 0) + 0.12 || insideSolid(city, x, y, z, 0.12);
         if (blocked) {
           room = Math.max(0.35, d - 0.12);
           break;

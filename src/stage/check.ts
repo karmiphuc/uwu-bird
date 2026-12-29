@@ -4,6 +4,7 @@
 import { type Object3D, Raycaster, Vector3 } from "three";
 import type { ICity } from "../world/contracts.js";
 import { ANCHORS } from "../world/layout.js";
+import { insideSolid } from "../world/solids.js";
 
 const DOWN = new Vector3(0, -1, 0);
 export function checkCity(city: ICity): string[] {
@@ -19,11 +20,7 @@ export function checkCity(city: ICity): string[] {
     ray.far = far;
     return ray.intersectObjects(solid, false)[0]?.distance;
   };
-  const inside = (x: number, y: number, z: number): boolean =>
-    city.boxes.some(
-      (b) => x > b.minX && x < b.maxX && y > b.minY && y < b.maxY && z > b.minZ && z < b.maxZ,
-    ) ||
-    city.pillars.some((p) => Math.hypot(x - p.x, z - p.z) < p.radius && y > p.minY && y < p.maxY);
+  const inside = (x: number, y: number, z: number): boolean => insideSolid(city, x, y, z);
   const seen = new Set<string>();
   for (const p of city.perches) {
     if (seen.has(p.id)) wrong.push(`perch ${p.id}: id used twice`);

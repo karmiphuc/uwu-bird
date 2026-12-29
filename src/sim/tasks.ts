@@ -14,7 +14,7 @@ export type TaskId =
   | "mock"
   | "lookouts";
 const LIST: readonly [TaskId, string, number][] = [
-  ["sleepers", "Wake four sleepers in Block 118", 4],
+  ["sleepers", "Wake four guests of the Fullerton Hotel", 4],
   ["kiss", "Ruin a kiss at the very last second", 1],
   ["zen", "Break the meditation circle", 1],
   ["wedding", "Ruin the wedding photo", 1],

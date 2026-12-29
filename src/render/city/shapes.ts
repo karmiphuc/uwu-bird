@@ -146,10 +146,11 @@ export function walls(
     b.face(key, V(p[0], y0, p[1]), V(q[0] - p[0], 0, q[1] - p[1]), V(0, y1 - y0, 0), color);
   });
 }
-/** Walls with windows in them, whole bays and storeys. */
-export function fronts(
+/** One wall with windows in it, whole bays and storeys, from `p` to `q`: outside on the right of someone inside. */
+export function front(
   b: City,
-  ring: Outline,
+  p: readonly [number, number],
+  q: readonly [number, number],
   y0: number,
   y1: number,
   style: number,
@@ -160,22 +161,25 @@ export function fronts(
 ): void {
   const floors = Math.max(1, Math.round((y1 - y0) / storey));
   const base = lobby ? 0 : ALOFT;
-  ring.forEach((p, i) => {
-    const q = ring[(i + 1) % ring.length] as readonly [number, number];
-    const bays = Math.max(1, Math.round(Math.hypot(q[0] - p[0], q[1] - p[1]) / bay));
-    const u = style * STRIDE + 1;
-    b.quad(
-      "facade",
-      [V(p[0], y0, p[1]), V(q[0], y0, q[1]), V(q[0], y1, q[1]), V(p[0], y1, p[1])],
-      [
-        [u, base],
-        [u + bays, base],
-        [u + bays, base + floors],
-        [u, base + floors],
-      ],
-      color,
-    );
-  });
+  const long = Math.hypot(q[0] - p[0], q[1] - p[1]);
+  // Too narrow for a window: the pier between two of them.
+  const [u0, u1] = long < bay * 0.5 ? [0.999, 1.001] : [1, 1 + Math.max(1, Math.round(long / bay))];
+  const u = style * STRIDE;
+  b.quad(
+    "facade",
+    [V(p[0], y0, p[1]), V(q[0], y0, q[1]), V(q[0], y1, q[1]), V(p[0], y1, p[1])],
+    [
+      [u + u0, base],
+      [u + u1, base],
+      [u + u1, base + floors],
+      [u + u0, base + floors],
+    ],
+    color,
+  );
+}
+type Rest = [y0: number, y1: number, style: number, bay: number, storey: number, color: number, lobby?: boolean];
+export function fronts(b: City, ring: Outline, ...rest: Rest): void {
+  ring.forEach((p, i) => front(b, p, ring[(i + 1) % ring.length] as readonly [number, number], ...rest));
 }
 export const lid = (
   b: City,

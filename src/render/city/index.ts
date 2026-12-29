@@ -5,11 +5,15 @@ import type { ICity } from "../../world/contracts.js";
 import { isGrass, isWater } from "../../world/land.js";
 import type { IAnchor } from "../../world/layout.js";
 import { Builder } from "./builder.js";
+import { buildCivic } from "./civic.js";
 import { furnish } from "./furniture.js";
 import { buildGardens } from "./gardens.js";
 import { grassBlade, grassMaterial } from "./grass.js";
 import { buildGround, createLand } from "./ground.js";
 import { buildMarina } from "./marina.js";
+import { buildMarket } from "./market.js";
+import { buildQuayside } from "./quayside.js";
+import { createTraffic } from "./traffic.js";
 import { type ITextureSource, type SurfaceKey, createSurfaces, loadTextures } from "./materials.js";
 import { buildRooms } from "./rooms.js";
 import { buildTowers, tileOf } from "./towers.js";
@@ -28,13 +32,17 @@ export async function createCity(
   options: { mirror?: boolean } = {},
 ): Promise<ICity> {
   const textures = await loadTextures(ctx.assets);
-  const b = new Builder<SurfaceKey>(createSurfaces(textures));
+  const surfaces = createSurfaces(textures);
+  const b = new Builder<SurfaceKey>(surfaces);
   const root = new Group();
   root.name = "city";
   buildGround(b);
   buildTowers(b);
+  buildCivic(b);
   buildMarina(b);
   buildGardens(b);
+  buildMarket(b);
+  buildQuayside(b);
   furnish(b, districtOf);
   const lamps = buildRooms(b, root);
   const trees = buildTrees(b, textures);
@@ -45,7 +53,8 @@ export async function createCity(
     if (/^city:(beyond|paint|farland|ground)/.test(mesh.name)) mesh.castShadow = false;
     if (/^city:(beyond|town|quay|bridge|hero)/.test(mesh.name)) mirrored(mesh);
   }
-  root.add(fixed, ...trees.meshes);
+  const traffic = createTraffic(surfaces);
+  root.add(fixed, ...trees.meshes, ...traffic.meshes);
   markStatic(fixed);
 
   const water = createWater(textures["ripples.png"], textures["grime.webp"], options.mirror);
@@ -98,7 +107,8 @@ export async function createCity(
     root,
     setLamp,
     water: isWater,
-    update(camera, bird) {
+    update(camera, bird, _elapsed, dt) {
+      traffic.update(camera, dt);
       grass.pushers[0]?.set(bird.x, bird.y, bird.z, 0.45);
       grass.update(camera);
       trees.update(camera);

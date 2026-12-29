@@ -2,6 +2,7 @@
 // storey, with parapets, plant rooms and tiled roofs. Sorted into tiles, so only what is in view is drawn.
 import { Color, Vector3 } from "three";
 import { BEYOND, BUILDINGS, type IBuilding } from "../../world/land.js";
+import { LAU_PA_SAT } from "../../world/layout.js";
 import { inRing } from "../../world/solids.js";
 import { rand } from "./builder.js";
 import { ALOFT, STRIDE, STYLES } from "./facade.js";
@@ -289,12 +290,21 @@ function building(b: City, raw: IBuilding): void {
 
 /** The paint the mappers gave the supertrees; gardens.ts grows those. */
 export const SUPERTREE = 0x7ed631;
+/** Parts on the map that the landmark files build by hand. */
+const SCULPTED = new Set(["The Canopy", "DBS Foundation Outdoor Theatre"]);
+/** What the photographs show and the map does not say: style and paint. */
+const SEEN: Readonly<Record<string, readonly [style: number, color: number]>> = {
+  "Esplanade Theatres on the Bay": [2, 0xb48f80],
+};
 export function buildTowers(b: City): void {
   for (const h of BUILDINGS) {
     // A plain shaft on the map right beside the Merlion, which no photograph shows.
-    if (h.c === SUPERTREE || h.n === "The Canopy" || (h.t === 11.1 && h.p[0] === -52)) continue;
+    if (h.c === SUPERTREE || SCULPTED.has(h.n) || (h.t === 11.1 && h.p[0] === -52)) continue;
+    // The market is sculpted whole; the map has its annexes as plain boxes.
+    if (Math.hypot((h.p[0] as number) / 10 - LAU_PA_SAT.x, (h.p[1] as number) / 10 - LAU_PA_SAT.z) < 44 && h.t < 30) continue;
     b.district = tileOf("town", (h.p[0] as number) / 10, (h.p[1] as number) / 10);
-    building(b, h);
+    const seen = SEEN[h.n];
+    building(b, seen === undefined ? h : { ...h, c: seen[1], s: seen[0] });
   }
   for (const h of BEYOND) {
     b.district = tileOf("beyond", (h.p[0] as number) / 10, (h.p[1] as number) / 10, 2400);
