@@ -1,0 +1,448 @@
+// Paints the city's own textures into assets/city/ and copies the bundled photo textures it uses.
+// node tools/textures/make.mjs [name ...]     (no name = all; about ten seconds)
+// Uses the sharp that the asset compiler already installed; no new package. Same seed, same picture.
+import { copyFileSync, mkdirSync, readdirSync } from "node:fs";
+import { createRequire } from "node:module";
+import { resolve } from "node:path";
+
+const store = readdirSync("node_modules/.pnpm").find((d) => d.startsWith("sharp@"));
+const sharp = createRequire(import.meta.url)(resolve(`node_modules/.pnpm/${store}/node_modules/sharp`));
+const OUT = "assets/city";
+const KIT = "node_modules/create-threenative/template-assets/assets";
+mkdirSync(OUT, { recursive: true });
+
+let seed = 1;
+const reseed = (n) => {
+  seed = n >>> 0;
+};
+const rnd = () => {
+  seed = (seed + 0x6d2b79f5) >>> 0;
+  let t = seed;
+  t = Math.imul(t ^ (t >>> 15), t | 1);
+  t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+};
+const range = (a, b) => a + (b - a) * rnd();
+const pick = (list) => list[Math.floor(rnd() * list.length)];
+const f = (n) => n.toFixed(1);
+const svg = (w, h, body, defs = "") =>
+  Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}"><defs>${defs}</defs>${body}</svg>`);
+const esc = (s) => s.replace(/&/g, "&amp;");
+
+/** Periodic value noise in 0..1, `k` cells across a tile of n texels. */
+function noiseTile(n, octaves, s = 7) {
+  const out = new Float32Array(n * n);
+  let total = 0;
+  for (const [k, w] of octaves) {
+    total += w;
+    reseed(s * 1013 + k * 31);
+    const lat = Float32Array.from({ length: k * k }, rnd);
+    for (let y = 0; y < n; y += 1)
+      for (let x = 0; x < n; x += 1) {
+        const u = (x / n) * k;
+        const v = (y / n) * k;
+        const i = Math.floor(u);
+        const j = Math.floor(v);
+        const a = (u - i) ** 2 * (3 - 2 * (u - i));
+        const b = (v - j) ** 2 * (3 - 2 * (v - j));
+        const h = (p, q) => lat[(q % k) * k + (p % k)];
+        out[y * n + x] +=
+          w * ((h(i, j) * (1 - a) + h(i + 1, j) * a) * (1 - b) + (h(i, j + 1) * (1 - a) + h(i + 1, j + 1) * a) * b);
+      }
+  }
+  return out.map((v) => v / total);
+}
+const saveRaw = (data, n, name, channels = 3) =>
+  sharp(Buffer.from(data), { raw: { width: n, height: n, channels } }).webp({ quality: 90 }).toFile(`${OUT}/${name}.webp`);
+
+/** Cut-out art: transparent texels take the mean leaf colour, so mip levels never go dark at the rim. */
+async function saveCutout(buffer, name) {
+  const { data, info } = await sharp(buffer).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+  let r = 0;
+  let g = 0;
+  let b = 0;
+  let c = 0;
+  for (let i = 0; i < data.length; i += 4)
+    if (data[i + 3] > 200) {
+      r += data[i];
+      g += data[i + 1];
+      b += data[i + 2];
+      c += 1;
+    }
+  for (let i = 0; i < data.length; i += 4)
+    if (data[i + 3] < 128) {
+      data[i] = r / c;
+      data[i + 1] = g / c;
+      data[i + 2] = b / c;
+    }
+  await sharp(data, { raw: { width: info.width, height: info.height, channels: 4 } }).png().toFile(`${OUT}/${name}.png`);
+}
+
+const hsl = (h, s, l) => `hsl(${f(h)},${f(s)}%,${f(l)}%)`;
+/** One pointed leaf from (x, y) at an angle in degrees. */
+function leaf(x, y, angle, length, width, fill, vein = "rgba(225,235,150,.35)") {
+  const w = width / 2;
+  return `<g transform="translate(${f(x)} ${f(y)}) rotate(${f(angle)})"><path d="M0 0C${f(length * 0.2)} ${f(-w * 1.25)} ${f(length * 0.65)} ${f(-w * 1.15)} ${f(length)} 0C${f(length * 0.65)} ${f(w * 1.15)} ${f(length * 0.2)} ${f(w * 1.25)} 0 0Z" fill="${fill}"/><path d="M0 0L${f(length * 0.94)} 0" stroke="${vein}" stroke-width="${f(Math.max(0.8, width * 0.06))}" fill="none"/></g>`;
+}
+
+const jobs = {
+  async copies() {
+    for (const name of [
+      "bay-ground", "bay-metal", "bay-pavement", "bay-pavement-normal", "bay-plaster", "bay-plaster-normal", "bay-wood",
+      "bay-wood-normal", "tex-bark", "tex-bark-normal", "tex-birch-bark", "tex-grass", "tex-planks", "tex-planks-normal",
+      "tex-roof-tiles", "tex-roof-tiles-normal", "tex-stone-wall", "tex-stone-wall-normal",
+    ])
+      copyFileSync(`${KIT}/${name}.webp`, `${OUT}/${name}.webp`);
+    copyFileSync(`${KIT}/bay-PROVENANCE.md`, `${OUT}/bay-PROVENANCE.md`);
+    copyFileSync(`${KIT}/tex-PROVENANCE.md`, `${OUT}/tex-PROVENANCE.md`);
+  },
+
+  /** Rain tree: feathery twice-divided leaves on forking twigs. */
+  async "leaf-rain"() {
+    reseed(11);
+    const n = 1024;
+    let twigs = "";
+    let leaves = "";
+    const frond = (x, y, angle, length) => {
+      const a = (angle * Math.PI) / 180;
+      twigs += `<path d="M${f(x)} ${f(y)}l${f(Math.cos(a) * length)} ${f(Math.sin(a) * length)}" stroke="#5d6a2c" stroke-width="3"/>`;
+      const pairs = 8;
+      for (let i = 1; i <= pairs; i += 1) {
+        const t = i / pairs;
+        const size = (26 + 20 * Math.sin(t * 2.4)) * range(0.85, 1.15);
+        for (const side of [-1, 1])
+          leaves += leaf(
+            x + Math.cos(a) * length * t, y + Math.sin(a) * length * t, angle + side * range(48, 68), size, size * 0.52,
+            hsl(range(78, 98), range(46, 62), range(24, 40)),
+          );
+      }
+    };
+    for (let k = 0; k < 7; k += 1) {
+      const base = -90 + (k - 3) * 25 + range(-6, 6);
+      const a = (base * Math.PI) / 180;
+      const reach = range(300, 430);
+      twigs += `<path d="M512 960Q${f(512 + Math.cos(a) * reach * 0.5)} ${f(900 + Math.sin(a) * reach * 0.6)} ${f(512 + Math.cos(a) * reach)} ${f(930 + Math.sin(a) * reach)}" stroke="#57452f" stroke-width="7" fill="none"/>`;
+      for (let i = 1; i <= 5; i += 1) {
+        const t = i / 5;
+        const x = 512 + Math.cos(a) * reach * t;
+        const y = 935 + Math.sin(a) * reach * t;
+        frond(x, y, base + range(-12, 12) + (i % 2 ? 42 : -42), range(130, 210));
+        if (i === 5) frond(x, y, base, range(200, 260));
+      }
+    }
+    await saveCutout(svg(n, n, `<g fill="none">${twigs}</g>${leaves}`), "leaf-rain");
+  },
+
+  /** Angsana and hedge plants: a spray of broad glossy leaves. */
+  async "leaf-broad"() {
+    reseed(23);
+    const n = 1024;
+    let twigs = "";
+    let leaves = "";
+    for (let k = 0; k < 9; k += 1) {
+      const base = -90 + (k - 4) * 20 + range(-5, 5);
+      const a = (base * Math.PI) / 180;
+      const reach = range(480, 800) * (1 - Math.abs(k - 4) * 0.06);
+      twigs += `<path d="M512 985L${f(512 + Math.cos(a) * reach)} ${f(985 + Math.sin(a) * reach)}" stroke="#5b4a30" stroke-width="7"/>`;
+      for (let i = 2; i <= 9; i += 1) {
+        const t = i / 9;
+        const size = range(105, 160);
+        leaves += leaf(
+          512 + Math.cos(a) * reach * t, 985 + Math.sin(a) * reach * t, base + (i % 2 ? 1 : -1) * range(30, 62), size, size * 0.55,
+          hsl(range(84, 108), range(42, 60), range(20, 37)),
+        );
+      }
+      leaves += leaf(512 + Math.cos(a) * reach, 985 + Math.sin(a) * reach, base, 130, 68, hsl(80, 58, 41));
+    }
+    await saveCutout(svg(n, n, twigs + leaves), "leaf-broad");
+  },
+
+  /** One palm frond along the texture's length: stalk at the left, tip at the right. */
+  async "leaf-palm"() {
+    reseed(31);
+    let body = "";
+    for (let i = 0; i < 74; i += 1) {
+      const t = i / 74;
+      const x = 40 + t * 930;
+      const length = 122 * Math.min(1, 0.45 + t * 2.4) * (1 - Math.max(0, t - 0.72) * 2.1);
+      for (const side of [-1, 1])
+        body += leaf(x, 128, side * range(34, 50) * (1 - t * 0.45), length * range(1.05, 1.25), 11.5, hsl(range(76, 100), range(38, 56), range(25, 42)));
+    }
+    body += `<path d="M0 128L1000 128" stroke="#8d9447" stroke-width="7"/>`;
+    await saveCutout(svg(1024, 256, body), "leaf-palm");
+  },
+
+  /** Frangipani: a rosette of long leaves with white and yellow flowers. */
+  async "leaf-frangipani"() {
+    reseed(41);
+    let body = "";
+    for (let i = 0; i < 17; i += 1) {
+      const angle = i * 137.5;
+      const size = range(170, 240);
+      body += leaf(256, 256, angle, size, size * 0.3, hsl(range(92, 112), range(38, 52), range(22, 36)));
+    }
+    for (const [cx, cy, s] of [[230, 236, 40], [292, 262, 36], [252, 300, 38], [300, 208, 32]])
+      for (let p = 0; p < 5; p += 1)
+        body += `<ellipse cx="${s * 0.62}" cy="0" rx="${s * 0.62}" ry="${s * 0.36}" fill="url(#p)" transform="translate(${cx} ${cy}) rotate(${p * 72 + s})"/>`;
+    const defs = `<radialGradient id="p" cx="0" cy=".5" r="1"><stop offset="0" stop-color="#f7b52c"/><stop offset=".45" stop-color="#fff3c9"/><stop offset="1" stop-color="#fffdf6"/></radialGradient>`;
+    await saveCutout(svg(512, 512, body, defs), "leaf-frangipani");
+  },
+
+  /** 8 x 4 windows seen from outside in the morning: curtains, blinds, dark rooms. */
+  async windows() {
+    reseed(51);
+    const colours = ["#d9cbb0", "#b9c9d6", "#d9a9a0", "#a8bf9b", "#e8e0d2", "#8b9fc0", "#caa66a", "#b98fb0", "#e6d9a8", "#7fa3a0"];
+    let body = "";
+    let defs = `<linearGradient id="room" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2b2d2d"/><stop offset=".6" stop-color="#1b1c1d"/><stop offset="1" stop-color="#101112"/></linearGradient>`;
+    for (let row = 0; row < 4; row += 1)
+      for (let col = 0; col < 8; col += 1) {
+        const x = col * 256;
+        const y = row * 256;
+        let cell = `<rect width="256" height="256" fill="url(#room)"/>`;
+        const kind = (row * 8 + col) % 8;
+        if (kind === 3 || kind === 6) {
+          const c = pick(["#e4dfd2", "#cfc8b4", "#c4ccd0"]);
+          const drop = kind === 3 ? 256 : range(90, 180);
+          for (let s = 0; s < drop; s += 9) cell += `<rect y="${f(s)}" width="256" height="7" fill="${c}"/><rect y="${f(s + 5.4)}" width="256" height="1.8" fill="#8f897b"/>`;
+          cell += `<path d="M60 0V${f(drop)}M196 0V${f(drop)}" stroke="#a39c8a" stroke-width="2"/>`;
+        } else {
+          const c = pick(colours);
+          const patterned = rnd() < 0.4;
+          const open = kind === 1 || kind === 5 ? range(60, 130) : range(0, 26);
+          cell += `<rect x="150" y="150" width="70" height="106" fill="#3a3026" opacity=".7"/><rect x="40" y="60" width="50" height="38" fill="#4a4a44" opacity=".6"/>`;
+          for (const side of [0, 1]) {
+            const w = (256 - open) / 2;
+            const x0 = side ? 256 - w : 0;
+            const folds = Math.max(3, Math.round(w / 17));
+            for (let k = 0; k < folds; k += 1) {
+              const fw = w / folds;
+              cell += `<rect x="${f(x0 + k * fw)}" width="${f(fw + 0.6)}" height="256" fill="${c}"/><rect x="${f(x0 + k * fw)}" width="${f(fw * 0.42)}" height="256" fill="#000" opacity="${f(range(0.18, 0.4))}"/><rect x="${f(x0 + (k + 0.66) * fw)}" width="${f(fw * 0.22)}" height="256" fill="#fff" opacity=".2"/>`;
+            }
+            if (patterned)
+              for (let q = 0; q < 26; q += 1)
+                cell += `<circle cx="${f(x0 + range(6, w - 6))}" cy="${f(range(6, 250))}" r="${f(range(4, 8))}" fill="${pick(colours)}" opacity=".75"/>`;
+          }
+          cell += `<rect width="256" height="9" fill="#cfc9ba"/>`;
+        }
+        // Glass: a soft shade from the reveal above, a pale sheen of sky.
+        cell += `<rect width="256" height="256" fill="url(#shade)"/>`;
+        body += `<svg x="${x}" y="${y}" width="256" height="256" viewBox="0 0 256 256">${cell}</svg>`;
+      }
+    defs += `<linearGradient id="shade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#000" stop-opacity=".55"/><stop offset=".35" stop-color="#000" stop-opacity=".2"/><stop offset="1" stop-color="#000" stop-opacity=".28"/></linearGradient>`;
+    await sharp(svg(2048, 1024, body, defs)).webp({ quality: 90 }).toFile(`${OUT}/windows.webp`);
+  },
+
+  /** 4 x 4 things on a laundry pole, hung from the top edge. */
+  async laundry() {
+    reseed(61);
+    const c = ["#e9e6dd", "#c44a3f", "#2f5d8c", "#e0b23d", "#3f7f6b", "#d98aa0", "#4b4b55", "#8fb7d1", "#7a4f8a", "#f1f1ee"];
+    let body = "";
+    const folds = (w) => Array.from({ length: 7 }, (_, i) => `<path d="M${f(30 + (i * (w - 60)) / 6)} 26q${f(range(-7, 7))} 90 ${f(range(-9, 9))} 168" stroke="#000" stroke-opacity=".13" stroke-width="${f(range(4, 9))}" fill="none"/>`).join("");
+    for (let i = 0; i < 16; i += 1) {
+      const fill = c[i % c.length];
+      const second = c[(i * 3 + 4) % c.length];
+      let art;
+      const kind = i % 5;
+      if (kind === 0) art = `<path d="M88 14Q128 40 168 14L240 52 214 98 188 84V232Q128 242 68 232V84L42 98 16 52Z" fill="${fill}"/><path d="M68 130H188V160H68Z" fill="${second}"/>`;
+      else if (kind === 1) art = `<path d="M22 8H234V236Q128 246 22 236Z" fill="${fill}"/>${[40, 60, 190, 210].map((y) => `<rect x="22" y="${y}" width="212" height="9" fill="${second}"/>`).join("")}`;
+      else if (kind === 2) art = `<path d="M58 8H198L214 238H142L128 80 114 238H42Z" fill="${fill}"/>`;
+      else if (kind === 3) art = `<path d="M8 8H248V200Q128 212 8 200Z" fill="${fill}"/>${Array.from({ length: 30 }, () => `<circle cx="${f(range(18, 238))}" cy="${f(range(18, 192))}" r="${f(range(5, 11))}" fill="${pick(c)}"/>`).join("")}`;
+      else art = `<path d="M100 10L104 60 60 236Q128 250 196 236L152 60 156 10H138Q128 40 118 10Z" fill="${fill}"/><path d="M92 110H164" stroke="${second}" stroke-width="9"/>`;
+      body += `<svg x="${(i % 4) * 256}" y="${Math.floor(i / 4) * 256}" width="256" height="256" viewBox="0 0 256 256"><defs><clipPath id="k${i}"><rect x="4" y="4" width="248" height="248"/></clipPath></defs><g clip-path="url(#k${i})">${art}</g></svg>`;
+      body += `<g transform="translate(${(i % 4) * 256} ${Math.floor(i / 4) * 256})" opacity=".9" clip-path="url(#none)">${kind === 1 || kind === 3 ? folds(256) : ""}</g>`;
+    }
+    await saveCutout(svg(1024, 1024, body), "laundry");
+  },
+
+  /** 2 x 2 Peranakan tile designs, each a panel of 4 x 4 glazed tiles. */
+  async "tiles-peranakan"() {
+    const sets = [
+      ["#e9efe2", "#2f8f83", "#d9587a", "#f1c84b"], ["#f3e6d3", "#c2503c", "#2d6a9f", "#7fae6d"],
+      ["#dfe9f0", "#3a6ea5", "#e8a13a", "#ffffff"], ["#eef0d8", "#5e8c3a", "#c75b8f", "#f4d35e"],
+    ];
+    let body = "";
+    sets.forEach(([bg, a, b, d], s) => {
+      const ox = (s % 2) * 512;
+      const oy = Math.floor(s / 2) * 512;
+      for (let i = 0; i < 16; i += 1) {
+        const x = ox + (i % 4) * 128;
+        const y = oy + Math.floor(i / 4) * 128;
+        const petals = Array.from({ length: 8 }, (_, k) => `<ellipse cx="0" cy="-25" rx="9" ry="19" fill="${k % 2 ? a : b}" transform="rotate(${k * 45})"/>`).join("");
+        const corner = [0, 90, 180, 270].map((r) => `<path d="M-62 -62H-22Q-26 -26 -62 -22Z" fill="${a}" transform="rotate(${r})"/><circle cx="-46" cy="-46" r="7" fill="${d}" transform="rotate(${r})"/>`).join("");
+        body += `<g transform="translate(${x + 64} ${y + 64})"><rect x="-64" y="-64" width="128" height="128" fill="#a9a79c"/><rect x="-62" y="-62" width="124" height="124" rx="2" fill="${bg}"/>${corner}${petals}<circle r="11" fill="${d}"/><path d="M-60 -60H60" stroke="#fff" stroke-opacity=".6" stroke-width="3"/></g>`;
+      }
+    });
+    await sharp(svg(1024, 1024, body)).webp({ quality: 92 }).toFile(`${OUT}/tiles-peranakan.webp`);
+  },
+
+  /** Floor of void decks and the hawker centre: 30 cm quarry tiles, 8 x 8 on the texture. */
+  async "tiles-floor"() {
+    reseed(71);
+    let body = `<rect width="1024" height="1024" fill="#8b8579"/>`;
+    for (let y = 0; y < 8; y += 1)
+      for (let x = 0; x < 8; x += 1) {
+        const l = range(66, 73);
+        body += `<rect x="${x * 128 + 2}" y="${y * 128 + 2}" width="124" height="124" rx="2" fill="${hsl(range(28, 38), 14, l)}"/>`;
+        for (let q = 0; q < 24; q += 1)
+          body += `<circle cx="${f(x * 128 + range(6, 122))}" cy="${f(y * 128 + range(6, 122))}" r="${f(range(0.8, 2.4))}" fill="${pick(["#6f675b", "#f3eee2", "#9a7d62"])}" opacity=".5"/>`;
+      }
+    await sharp(svg(1024, 1024, body)).webp({ quality: 90 }).toFile(`${OUT}/tiles-floor.webp`);
+  },
+
+  /** 4 x 2 shutters and doors, near white so the vertex colour paints them. */
+  async shutters() {
+    let body = "";
+    for (let i = 0; i < 8; i += 1) {
+      const x = (i % 4) * 256;
+      const y = Math.floor(i / 4) * 512;
+      let art = `<rect width="256" height="512" fill="#e4e4e0"/>`;
+      if (i < 4) {
+        for (const lx of [10, 134]) {
+          art += `<rect x="${lx}" y="12" width="112" height="488" fill="#f2f2ee" stroke="#77776f" stroke-width="3"/>`;
+          for (const [y0, y1] of i % 2 ? [[34, 236], [270, 480]] : [[34, 330], [362, 480]])
+            for (let s = y0; s < y1; s += 13) art += `<rect x="${lx + 14}" y="${s}" width="84" height="8" fill="#fbfbf8"/><rect x="${lx + 14}" y="${s + 8}" width="84" height="5" fill="#63635c"/>`;
+        }
+        art += `<rect x="124" y="12" width="8" height="488" fill="#4b4b46"/><circle cx="118" cy="262" r="5" fill="#8d7a3e"/><circle cx="138" cy="262" r="5" fill="#8d7a3e"/>`;
+      } else if (i === 4) {
+        // Roller shutter.
+        for (let s = 0; s < 512; s += 16) art += `<rect y="${s}" width="256" height="10" fill="#d9d9d5"/><rect y="${s + 10}" width="256" height="6" fill="#84847e"/>`;
+        art += `<rect x="112" y="470" width="32" height="14" fill="#55554f"/>`;
+      } else if (i === 5) {
+        // Pintu pagar: carved half doors.
+        for (const lx of [10, 134]) art += `<rect x="${lx}" y="12" width="112" height="488" fill="#efefe9" stroke="#6b6b62" stroke-width="4"/><rect x="${lx + 16}" y="40" width="80" height="150" fill="#3a3a36"/><path d="M${lx + 56} 46l34 68-34 68-34-68z" fill="#e9e9e2"/><rect x="${lx + 16}" y="220" width="80" height="250" fill="#dcdcd4" stroke="#77776c" stroke-width="4"/><circle cx="${lx + 56}" cy="345" r="26" fill="#c9b26a"/>`;
+      } else if (i === 6) {
+        // Flat door with a grille gate in front.
+        art = `<rect width="256" height="512" fill="#c8c8c2"/><rect x="14" y="10" width="228" height="502" fill="#e8e8e2"/>`;
+        for (let g = 24; g < 240; g += 22) art += `<rect x="${g}" y="16" width="6" height="490" fill="#6c6c68"/>`;
+        for (const gy of [20, 130, 250, 370, 490]) art += `<rect x="18" y="${gy}" width="220" height="7" fill="#5d5d59"/>`;
+        art += `<rect x="196" y="256" width="24" height="40" fill="#8d8468"/>`;
+      } else {
+        // Shopfront glass with frames and posters.
+        art = `<rect width="256" height="512" fill="#2a2c2b"/><rect y="0" width="256" height="70" fill="#3c4040"/><rect x="24" y="250" width="70" height="96" fill="#c9b27a"/><rect x="140" y="230" width="88" height="60" fill="#a95a48"/><rect x="0" y="380" width="256" height="132" fill="#c9c6bb"/>`;
+        for (const g of [0, 124, 248]) art += `<rect x="${g}" width="8" height="512" fill="#dcd9cf"/>`;
+        art += `<rect y="66" width="256" height="8" fill="#dcd9cf"/><rect y="376" width="256" height="8" fill="#dcd9cf"/>`;
+      }
+      body += `<svg x="${x}" y="${y}" width="256" height="512" viewBox="0 0 256 512">${art}</svg>`;
+    }
+    await sharp(svg(1024, 1024, body)).webp({ quality: 92 }).toFile(`${OUT}/shutters.webp`);
+  },
+
+  /** Asphalt with patches, and a grey stain map used over every wall and floor. */
+  async asphalt() {
+    const n = 512;
+    const big = noiseTile(n, [[4, 1], [9, 0.6], [21, 0.4]], 3);
+    reseed(81);
+    const data = new Uint8Array(n * n * 3);
+    for (let i = 0; i < n * n; i += 1) {
+      const g = 74 + (big[i] - 0.5) * 34 + (rnd() - 0.5) * 34 + (rnd() < 0.02 ? 38 : 0);
+      data.set([g, g * 0.985, g * 0.95], i * 3);
+    }
+    await saveRaw(data, n, "asphalt");
+  },
+  async grime() {
+    const n = 512;
+    const a = noiseTile(n, [[3, 1], [7, 0.8], [15, 0.5], [37, 0.35], [83, 0.2]], 5);
+    const b = noiseTile(n, [[5, 1], [11, 0.7], [29, 0.5]], 9);
+    // Runs of dirty water: noise that is fine across and long down the wall.
+    reseed(91);
+    const columns = Float32Array.from({ length: n }, rnd);
+    const smooth = columns.map((_, i) => (columns[i] * 2 + columns[(i + 1) % n] + columns[(i + n - 1) % n]) / 4);
+    const data = new Uint8Array(n * n * 3);
+    for (let y = 0; y < n; y += 1)
+      for (let x = 0; x < n; x += 1) {
+        const i = y * n + x;
+        const streak = Math.max(0, smooth[x] - 0.42) * 1.9 * (0.35 + b[i]);
+        data.set([a[i] * 255, Math.min(255, streak * 255), b[i] * 255], i * 3);
+      }
+    await saveRaw(data, n, "grime");
+  },
+
+  /** Far buildings: 2 x 2 facades (glass tower, stone-fin tower, flats, hotel). */
+  async facades() {
+    reseed(101);
+    let body = "";
+    const cell = (ox, oy, w, h, paint) => {
+      for (let y = 0; y < 512; y += h) for (let x = 0; x < 512; x += w) body += paint(ox + x, oy + y, w, h);
+    };
+    cell(0, 0, 32, 32, (x, y, w, h) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${hsl(range(198, 212), range(16, 30), range(30, 46))}"/><rect x="${x}" y="${y + h - 6}" width="${w}" height="6" fill="#5f6b73"/><rect x="${x}" y="${y}" width="2.5" height="${h}" fill="#97a3aa"/>`);
+    cell(512, 0, 32, 32, (x, y, w, h) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="#c9c2b4"/><rect x="${x + 9}" y="${y + 4}" width="${w - 14}" height="${h - 9}" fill="${hsl(205, 14, range(22, 38))}"/>`);
+    cell(0, 512, 64, 32, (x, y, w, h) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="#e4ded2"/><rect x="${x}" y="${y + h - 4}" width="${w}" height="4" fill="#b8b1a4"/><rect x="${x + 8}" y="${y + 6}" width="20" height="15" fill="${hsl(200, 10, range(20, 48))}"/><rect x="${x + 37}" y="${y + 6}" width="18" height="15" fill="${hsl(30, 12, range(24, 60))}"/><rect x="${x + 30}" y="${y + 19}" width="6" height="6" fill="#f3f1ea"/>`);
+    cell(512, 512, 64, 32, (x, y, w, h) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="#aeb9bd"/><rect x="${x}" y="${y + 7}" width="${w}" height="${h - 9}" fill="${hsl(203, 20, range(28, 42))}"/><rect x="${x}" y="${y + 22}" width="${w}" height="3" fill="#dfe5e6"/><rect x="${x}" y="${y}" width="4" height="${h}" fill="#e7e9e6"/>`);
+    await sharp(svg(1024, 1024, body)).webp({ quality: 90 }).toFile(`${OUT}/facades.webp`);
+  },
+
+  /** Signs with invented names. See src/render/city/atlas.ts for the slots. */
+  async signs() {
+    reseed(111);
+    let body = "";
+    const plate = (x, y, w, h, inner) => {
+      body += `<svg x="${x}" y="${y}" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">${inner}</svg>`;
+    };
+    const text = (s, x, y, size, fill, font, extra = "") =>
+      `<text x="${x}" y="${y}" font-size="${size}" fill="${fill}" font-family="${font}" text-anchor="middle" ${extra}>${esc(s)}</text>`;
+    const zh = "Hiragino Sans GB, STHeiti, sans-serif";
+    // 18 shopfront signs, 512 x 128, slots 0-19.
+    const shops = [
+      ["TIONG HUAT TRADING", "中发贸易", "#7d1c1a", "#f3d27a", "Georgia"], ["Kopi Pagi", "早晨咖啡店", "#f2ead6", "#7b2d1d", "Cooper Black, Georgia"],
+      ["AH LOONG HARDWARE", "亚龙五金", "#1f4f86", "#ffffff", "Arial Black"], ["Bunga Raya Florist", "大红花花店", "#f7dfe5", "#9c2551", "Snell Roundhand, Georgia"],
+      ["SELERA NASI PADANG", "", "#1d6a45", "#fff3c4", "Arial Black"], ["Merpati Records", "白鸽唱片", "#1c1c1f", "#f29e38", "Futura"],
+      ["WING ON TAILOR", "永安洋服", "#27313f", "#e9dfc6", "Didot, Georgia"], ["Little Lorong Books", "小巷书店", "#e8e2cf", "#2d4a3b", "Baskerville, Georgia"],
+      ["SRI MELATI FLOWERS", "", "#f3b52f", "#7a1f3d", "Arial Black"], ["Old Durian Stand", "老榴莲", "#315c2b", "#f6e58d", "Impact"],
+      ["PASAR CLAY POTS", "巴刹陶瓷", "#8b4a2b", "#f7ead2", "Futura"], ["Fan Fan Lamps", "凡凡灯饰", "#ffffff", "#c43a2e", "Arial Rounded MT Bold, Arial"],
+      ["CHIN SENG CLOCKS", "振成钟表", "#3c2415", "#e6c06b", "Georgia"], ["Umbrella & Sons", "伞记", "#264653", "#f4e8c1", "Baskerville, Georgia"],
+      ["RUMAH KUEH", "娘惹糕", "#f6d7c3", "#0f6b63", "Arial Rounded MT Bold, Arial"], ["Two Cats Kopitiam", "双猫咖啡店", "#fff8e6", "#253a5e", "Chalkboard, Arial"],
+      ["HOCK LEE MEDICAL HALL", "福利药行", "#5b1212", "#f7cf66", "Georgia"], ["Seaside Kite Shop", "海边风筝", "#cfe8ef", "#c5422f", "Futura"],
+      ["LORONG BARBER", "巷口理发", "#ffffff", "#1d3f8a", "Arial Black"], ["Mynah Provision Shop", "八哥杂货", "#ffd84d", "#a01f1f", "Arial Black"],
+    ];
+    shops.forEach(([en, cn, bg, ink, font], i) => {
+      const size = Math.min(50, 640 / en.length);
+      plate((i % 4) * 512, Math.floor(i / 4) * 128, 512, 128,
+        `<rect width="512" height="128" fill="${bg}"/><rect x="7" y="7" width="498" height="114" fill="none" stroke="${ink}" stroke-width="4"/>${cn ? text(cn, 256, 52, 38, ink, zh, 'letter-spacing="10" font-weight="700"') + text(en, 256, 102, size * 0.86, ink, font) : text(en, 256, 80, size, ink, font)}`);
+    });
+    // 8 hawker stall signs, slots at y 640.
+    const stalls = [
+      ["AUNTIE MEI CHICKEN RICE", "美姨鸡饭", "#c8281e", "#fff6d8"], ["WOK HEI FRIED NOODLES", "镬气炒粿条", "#f4c21f", "#8a1414"],
+      ["LAKSA CORNER", "叻沙角落", "#e8641b", "#fff"], ["PRATA PAGI", "", "#1a5fa8", "#ffe45e"],
+      ["SATAY SENJA", "", "#1f7a3d", "#fff2b0"], ["FISH SOUP LAU", "刘记鱼汤", "#0f7f8c", "#fff"],
+      ["KOPI TEH COLD DRINKS", "咖啡茶冷饮", "#ffffff", "#c1261c"], ["ICE KACANG & CHENDOL", "红豆冰", "#d94f8a", "#fff"],
+    ];
+    stalls.forEach(([en, cn, bg, ink], i) => {
+      const size = Math.min(40, 470 / en.length);
+      plate((i % 4) * 512, 640 + Math.floor(i / 4) * 128, 512, 128,
+        `<rect width="512" height="128" fill="${bg}"/><circle cx="58" cy="64" r="44" fill="#fbf6ea"/><circle cx="58" cy="64" r="33" fill="${["#e7c98f", "#6d3a1c", "#e58a3a", "#dba95a", "#8c4a22", "#e9ead9", "#5a2f1a", "#e76aa0"][i]}"/><circle cx="48" cy="56" r="11" fill="#7fae4b"/><circle cx="68" cy="72" r="9" fill="#d8472f"/>${text(`${String(i + 1).padStart(2, "0")}`, 474, 80, 44, ink, "Arial Black")}${cn ? text(cn, 276, 52, 38, ink, zh, 'font-weight="700" letter-spacing="8"') + text(en, 276, 100, size * 0.82, ink, "Arial Black") : text(en, 276, 80, size, ink, "Arial Black")}`);
+    });
+    // 256 x 256 plates at y 896: block numbers, notices.
+    const plates = [
+      `<rect width="256" height="256" fill="#ffffff" fill-opacity="0"/>${text("118", 128, 176, 142, "#7b3f1d", "Helvetica Neue, Arial", 'font-weight="700"')}`,
+      `${text("119", 128, 176, 142, "#1f5561", "Helvetica Neue, Arial", 'font-weight="700"')}`,
+      `${text("120", 128, 176, 142, "#8a3a2b", "Helvetica Neue, Arial", 'font-weight="700"')}`,
+      `<rect width="256" height="256" fill="#fff"/><rect x="8" y="8" width="240" height="240" fill="none" stroke="#c81f1f" stroke-width="10"/><circle cx="128" cy="100" r="62" fill="none" stroke="#c81f1f" stroke-width="13"/><path d="M92 112q10-34 44-30l24 6-16 12q-4 26-30 26z" fill="#222"/><path d="M84 56l88 88" stroke="#c81f1f" stroke-width="13"/>${text("DO NOT FEED THE BIRDS", 128, 200, 17, "#222", "Arial Black")}${text("请勿喂鸟", 128, 230, 24, "#222", zh)}`,
+      `<rect width="256" height="256" fill="#fff"/><rect x="8" y="8" width="240" height="240" fill="none" stroke="#c81f1f" stroke-width="10"/><circle cx="128" cy="96" r="56" fill="none" stroke="#c81f1f" stroke-width="13"/><circle cx="128" cy="96" r="24" fill="#333"/><path d="M89 57l78 78" stroke="#c81f1f" stroke-width="13"/>${text("NO BALL GAMES", 128, 192, 25, "#222", "Arial Black")}${text("KEEP QUIET 10PM - 7AM", 128, 226, 16, "#222", "Arial Black")}`,
+      `<rect width="256" height="256" fill="#1c5b3a"/>${text("THE GREEN", 128, 96, 34, "#fff", "Futura")}${text("NEIGHBOURHOOD PARK", 128, 130, 17, "#dfeedd", "Futura")}<path d="M60 170h136M176 154l20 16-20 16" stroke="#fff" stroke-width="7" fill="none"/>${text("BAY 250 m", 128, 222, 24, "#fff", "Futura")}`,
+      `<rect width="256" height="256" fill="#f4efe1"/>${text("RESIDENTS' CORNER", 128, 40, 20, "#7a2f1b", "Arial Black")}${Array.from({ length: 6 }, (_, i) => `<rect x="${18 + (i % 3) * 76}" y="${58 + Math.floor(i / 3) * 96}" width="66" height="84" fill="${["#fff", "#ffe7a3", "#d6e9ff", "#ffd4cf", "#fff", "#dcf2d4"][i]}" stroke="#999"/><path d="M${26 + (i % 3) * 76} ${76 + Math.floor(i / 3) * 96}h48m-48 14h40m-40 14h48m-48 14h30" stroke="#666" stroke-width="4"/>`).join("")}`,
+      `<rect width="256" height="256" fill="#0f6fb5"/>${text("MULTI-PURPOSE", 128, 110, 26, "#fff", "Arial Black")}${text("COURT", 128, 150, 34, "#fff", "Arial Black")}<rect x="16" y="16" width="224" height="224" fill="none" stroke="#fff" stroke-width="6"/>`,
+    ];
+    // Vertical signs, 128 x 512, at y 1152.
+    const tall = [["永发", "#a51d1d", "#ffe08a"], ["茶室", "#0f5e4f", "#fff"], ["五金", "#1f4f86", "#fff"], ["花店", "#b23a6f", "#fff"], ["洋服", "#222b3a", "#f1dfae"], ["书局", "#3b5a2d", "#fff"], ["药行", "#7d1414", "#ffd257"], ["灯饰", "#f7f1df", "#a02a1c"], ["钟表", "#3c2415", "#e6c06b"], ["餐室", "#d9531e", "#fff"], ["唱片", "#171719", "#f29e38"], ["理发", "#f4f4f4", "#1d3f8a"], ["杂货", "#f2c230", "#8a1414"], ["糕点", "#0f6b63", "#fbe6c8"], ["伞记", "#264653", "#f4e8c1"], ["陶瓷", "#8b4a2b", "#f7ead2"]];
+    tall.forEach(([cn, bg, ink], i) =>
+      plate(i * 128, 1152, 128, 512, `<rect width="128" height="512" fill="${bg}"/><rect x="7" y="7" width="114" height="498" fill="none" stroke="${ink}" stroke-width="4"/>${text(cn[0], 64, 210, 96, ink, zh, 'font-weight="700"')}${text(cn[1], 64, 370, 96, ink, zh, 'font-weight="700"')}`));
+    // Menu boards, 512 x 384, at y 1664.
+    const dish = (x, y, c1, c2) => `<rect x="${x}" y="${y}" width="112" height="86" fill="#2b1c14"/><ellipse cx="${x + 56}" cy="${y + 46}" rx="46" ry="32" fill="#f5f0e4"/><ellipse cx="${x + 56}" cy="${y + 44}" rx="34" ry="22" fill="${c1}"/><circle cx="${x + 44}" cy="${y + 38}" r="9" fill="${c2}"/><circle cx="${x + 68}" cy="${y + 50}" r="8" fill="#7fae4b"/>`;
+    for (let m = 0; m < 4; m += 1) {
+      const bg = ["#fff4d6", "#7a1712", "#12372a", "#ffffff"][m];
+      const ink = ["#7a1712", "#ffe9b0", "#fff3c4", "#1d3f8a"][m];
+      let art = `<rect width="512" height="384" fill="${bg}"/>`;
+      for (let i = 0; i < 8; i += 1) art += dish(12 + (i % 4) * 124, 14 + Math.floor(i / 4) * 128, pick(["#e2b46b", "#b5642c", "#d9882f", "#8c4a22", "#e8d9a8", "#c23b26"]), pick(["#f7e27a", "#d8472f", "#fff"])) + text(`$${pick(["3.50", "4.00", "4.50", "5.00", "2.80"])}`, 68 + (i % 4) * 124, 122 + Math.floor(i / 4) * 128, 20, ink, "Arial Black");
+      for (let i = 0; i < 4; i += 1) art += `<path d="M20 ${288 + i * 24}h${f(range(200, 300))}M410 ${288 + i * 24}h70" stroke="${ink}" stroke-width="8"/>`;
+      plate(m * 512, 1664, 512, 384, art);
+    }
+    plates.forEach((inner, i) => plate(i * 256, 896, 256, 256, inner));
+    await sharp(svg(2048, 2048, body)).png().toFile(`${OUT}/signs.png`);
+  },
+};
+
+const wanted = process.argv.slice(2);
+await Promise.all(Object.entries(jobs).filter(([name]) => wanted.length === 0 || wanted.includes(name)).map(async ([name, run]) => {
+  await run();
+  console.log("painted", name);
+}));

@@ -1,0 +1,232 @@
+// The city's materials. Photo textures give the grain; a world-wide stain map breaks up every
+// repeat and runs dirt down the walls; the vertex colour is the paint.
+import {
+  Color,
+  DoubleSide,
+  FrontSide,
+  RepeatWrapping,
+  SRGBColorSpace,
+  type Texture,
+  Vector2,
+} from "three";
+import {
+  abs,
+  float,
+  mix,
+  normalWorld,
+  positionWorld,
+  smoothstep,
+  texture,
+  uv,
+  vec2,
+  vec3,
+} from "three/tsl";
+import { MeshStandardNodeMaterial } from "three/webgpu";
+import type { ISurface } from "./builder.js";
+
+/** What the city needs from `ctx.assets`. */
+export interface ITextureSource {
+  texture(path: string): Promise<Texture>;
+}
+
+const COLOUR = [
+  "asphalt.webp",
+  "bay-ground.webp",
+  "bay-metal.webp",
+  "bay-pavement.webp",
+  "bay-plaster.webp",
+  "bay-wood.webp",
+  "facades.webp",
+  "laundry.png",
+  "leaf-broad.png",
+  "leaf-frangipani.png",
+  "leaf-palm.png",
+  "leaf-rain.png",
+  "shutters.webp",
+  "signs.png",
+  "tex-bark.webp",
+  "tex-birch-bark.webp",
+  "tex-grass.webp",
+  "tex-planks.webp",
+  "tex-roof-tiles.webp",
+  "tex-stone-wall.webp",
+  "tiles-floor.webp",
+  "tiles-peranakan.webp",
+  "windows.webp",
+] as const;
+const LINEAR = [
+  "bay-pavement-normal.webp",
+  "bay-plaster-normal.webp",
+  "bay-wood-normal.webp",
+  "grime.webp",
+  "tex-bark-normal.webp",
+  "tex-planks-normal.webp",
+  "tex-roof-tiles-normal.webp",
+  "tex-stone-wall-normal.webp",
+] as const;
+type TextureName = (typeof COLOUR)[number] | (typeof LINEAR)[number];
+export type CityTextures = Readonly<Record<TextureName, Texture>>;
+
+export async function loadTextures(source: ITextureSource): Promise<CityTextures> {
+  const load = async (name: TextureName, colour: boolean): Promise<[TextureName, Texture]> => {
+    const map = await source.texture(`city/${name}`);
+    map.wrapS = RepeatWrapping;
+    map.wrapT = RepeatWrapping;
+    map.anisotropy = 8;
+    if (colour) map.colorSpace = SRGBColorSpace;
+    return [name, map];
+  };
+  const all = await Promise.all([
+    ...COLOUR.map((name) => load(name, true)),
+    ...LINEAR.map((name) => load(name, false)),
+  ]);
+  return Object.fromEntries(all) as CityTextures;
+}
+
+interface ILook {
+  roughness: number;
+  metalness?: number;
+  color?: number;
+  normal?: Texture;
+  bump?: number;
+  /** 0..1: how much dirt and rain streaks show. */
+  dirt?: number;
+}
+
+function stained(map: Texture | undefined, grime: Texture, look: ILook): MeshStandardNodeMaterial {
+  const material = new MeshStandardNodeMaterial({
+    color: look.color ?? 0xffffff,
+    metalness: look.metalness ?? 0,
+    roughness: look.roughness,
+    vertexColors: true,
+  });
+  if (look.normal !== undefined) {
+    material.normalMap = look.normal;
+    material.normalScale = new Vector2(look.bump ?? 1, look.bump ?? 1);
+  }
+  const dirt = look.dirt ?? 0;
+  const base = map === undefined ? vec3(1, 1, 1) : texture(map, uv()).rgb;
+  const paint = new Color(look.color ?? 0xffffff);
+  const painted = base.mul(vec3(paint.r, paint.g, paint.b));
+  if (dirt === 0) {
+    material.colorNode = painted;
+    return material;
+  }
+  const flat = smoothstep(0.5, 0.8, abs(normalWorld.y));
+  const along = positionWorld.x.add(positionWorld.z);
+  const wall = texture(grime, vec2(along.div(7.3), positionWorld.y.div(19)));
+  const floor = texture(grime, vec2(positionWorld.x.div(23), positionWorld.z.div(19)));
+  const patches = mix(wall.r, floor.r, flat);
+  const streaks = wall.g.mul(float(1).sub(flat));
+  const shade = float(1)
+    .sub(smoothstep(0.42, 0.75, patches).mul(0.34 * dirt))
+    .sub(streaks.mul(0.42 * dirt));
+  material.colorNode = painted.mul(mix(vec3(0.62, 0.58, 0.5), vec3(1, 1, 1), shade));
+  material.roughnessNode = float(look.roughness).sub(patches.sub(0.5).mul(0.22));
+  return material;
+}
+
+/** Leaves: cut out by the picture's alpha, sun shining through them, shadowed like anything else. */
+export function leafMaterial(map: Texture, through: number, cut = 0.4): MeshStandardNodeMaterial {
+  const material = new MeshStandardNodeMaterial({
+    alphaTest: cut,
+    map,
+    roughness: 0.62,
+    side: DoubleSide,
+    vertexColors: true,
+  });
+  material.shadowSide = DoubleSide;
+  material.twoSidedFoliage = true;
+  material.subsurfaceColor = new Color(through);
+  return material;
+}
+
+export function createSurfaces(t: CityTextures) {
+  const grime = t["grime.webp"];
+  const cloth = leafMaterial(t["laundry.png"], 0x5a5448, 0.5);
+  cloth.roughness = 0.9;
+  const signs = new MeshStandardNodeMaterial({
+    alphaTest: 0.5,
+    map: t["signs.png"],
+    roughness: 0.42,
+    vertexColors: true,
+  });
+  const windows = new MeshStandardNodeMaterial({
+    map: t["windows.webp"],
+    roughness: 0.08,
+    vertexColors: true,
+  });
+  const glass = new MeshStandardNodeMaterial({
+    color: 0x2b3a3e,
+    metalness: 0.55,
+    roughness: 0.07,
+    vertexColors: true,
+  });
+  const lit = new MeshStandardNodeMaterial({
+    color: 0xffffff,
+    emissive: 0xffe2b8,
+    emissiveIntensity: 1.6,
+    roughness: 0.5,
+    vertexColors: true,
+  });
+  const facade = stained(t["facades.webp"], grime, { roughness: 0.34, metalness: 0.2 });
+  const plain = stained(undefined, grime, { roughness: 0.62, dirt: 0.5 });
+  const gloss = stained(undefined, grime, { roughness: 0.22 });
+  for (const m of [plain, gloss, lit, glass]) m.side = FrontSide;
+  const surface = (material: MeshStandardNodeMaterial, tile: number, rest: Partial<ISurface> = {}): ISurface => ({
+    material,
+    tile,
+    ...rest,
+  });
+  return {
+    asphalt: surface(stained(t["asphalt.webp"], grime, { roughness: 0.9, dirt: 0.7 }), 4, { castShadow: false }),
+    bark: surface(
+      stained(t["tex-bark.webp"], grime, { bump: 1.3, normal: t["tex-bark-normal.webp"], roughness: 0.92 }),
+      1.3,
+    ),
+    palmBark: surface(stained(t["tex-birch-bark.webp"], grime, { roughness: 0.9, dirt: 1 }), 1.1),
+    broadLeaf: surface(leafMaterial(t["leaf-broad.png"], 0x7f9a28), 1, { atlas: [1024, 1024] }),
+    cloth: surface(cloth, 1, { atlas: [1024, 1024] }),
+    concrete: surface(stained(t["bay-ground.webp"], grime, { roughness: 0.88, dirt: 1 }), 3.4),
+    facade: surface(facade, 1, { atlas: [1024, 1024] }),
+    floor: surface(stained(t["tiles-floor.webp"], grime, { roughness: 0.38, dirt: 0.5 }), 2.4, { castShadow: false }),
+    glass: surface(glass, 2),
+    gloss: surface(gloss, 1),
+    grassGround: surface(stained(t["tex-grass.webp"], grime, { color: 0xc6c98f, roughness: 0.95, dirt: 0.9 }), 2.3, { castShadow: false }),
+    lit: surface(lit, 1, { castShadow: false }),
+    metal: surface(stained(t["bay-metal.webp"], grime, { metalness: 0.35, roughness: 0.42, dirt: 0.5 }), 2),
+    paving: surface(
+      stained(t["bay-pavement.webp"], grime, { bump: 0.8, normal: t["bay-pavement-normal.webp"], roughness: 0.82, dirt: 0.8 }),
+      2.2,
+      { castShadow: false },
+    ),
+    plain: surface(plain, 1),
+    planks: surface(
+      stained(t["tex-planks.webp"], grime, { bump: 0.8, normal: t["tex-planks-normal.webp"], roughness: 0.68, dirt: 0.4 }),
+      0.62,
+    ),
+    plaster: surface(
+      stained(t["bay-plaster.webp"], grime, { bump: 0.6, normal: t["bay-plaster-normal.webp"], roughness: 0.86, dirt: 1 }),
+      3.1,
+    ),
+    peranakan: surface(stained(t["tiles-peranakan.webp"], grime, { roughness: 0.16 }), 1.2, { atlas: [1024, 1024] }),
+    roof: surface(
+      stained(t["tex-roof-tiles.webp"], grime, { bump: 1.2, normal: t["tex-roof-tiles-normal.webp"], roughness: 0.8, dirt: 0.8 }),
+      2.6,
+    ),
+    shutters: surface(stained(t["shutters.webp"], grime, { roughness: 0.55, dirt: 0.5 }), 1, { atlas: [1024, 1024] }),
+    signs: surface(signs, 1, { atlas: [2048, 2048] }),
+    steel: surface(stained(t["bay-metal.webp"], grime, { metalness: 0.9, roughness: 0.28 }), 2),
+    stone: surface(
+      stained(t["tex-stone-wall.webp"], grime, { normal: t["tex-stone-wall-normal.webp"], roughness: 0.9, dirt: 0.6 }),
+      2.4,
+    ),
+    windows: surface(windows, 1, { atlas: [2048, 1024] }),
+    wood: surface(
+      stained(t["bay-wood.webp"], grime, { bump: 0.8, normal: t["bay-wood-normal.webp"], roughness: 0.7, dirt: 0.4 }),
+      1.4,
+    ),
+  };
+}
+export type Surfaces = ReturnType<typeof createSurfaces>;
+export type SurfaceKey = keyof Surfaces;
