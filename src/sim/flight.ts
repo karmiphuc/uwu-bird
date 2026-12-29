@@ -66,7 +66,10 @@ export class Flight {
   bumped = 0;
   distance = 0;
 
-  constructor(private readonly world: IFlightWorld) {}
+  private readonly world: IFlightWorld;
+  constructor(world: IFlightWorld) {
+    this.world = world;
+  }
 
   place(x: number, y: number, z: number, yaw: number, mode: FlightMode = "fly"): void {
     Object.assign(this, { x, y, z, yaw, mode, pitch: 0, roll: 0, vx: 0, vy: 0, vz: 0, lift: 0, tumble: 0 });

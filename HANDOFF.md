@@ -39,9 +39,12 @@ own pictures, then merge both into `bird`, then `bird` into `main`.
   off, cruise at 40 km/h, dive at 73, brake to 10. No errors, 55 fps at 1600x900, but only plain blocks stand in for the
   city (`src/world/standin.ts`).
 
+- By real mouse and keys: steering, braking down to a landing, walking, take-off, E to perch, R for home.
+- `node --test tests/sim.test.mjs`: 8 tests of flying, walls, landing and the song pass.
+
 ## Written, but not checked
-- Steering with the mouse, landing, walking, perching with E, bumping into walls, falling after a slipper, R for home.
-  `src/sim/flight.ts` and `src/sim/call.ts` have no tests yet.
+- Sounds from `tools/make-sounds.mjs` in `assets/audio`: computed, nobody has listened to them, nothing plays them yet.
+- Being hit by a slipper, seen on screen (only its numbers are tested).
 
 ## Broken or missing
 - **You can fly and call, nothing more.** No people, pigeons, food, tasks, sound, title, pause or ending.
@@ -54,7 +57,7 @@ own pictures, then merge both into `bird`, then `bird` into `main`.
 - Shadow edges showed steps in the aviary (view `back`, `crow`). Cause not looked into.
 
 ## Next, in this order
-1. Check and fix the unchecked flying above, and write tests for it.
+1. A better dive pose.
 2. Rules, sound, HUD (design below).
 3. Merge people and city. Tune look and speed together: whole frame under 16.6 ms at 1600x900.
 4. New playtests, `CREDITS.md`, a long play, the real window opened once.
