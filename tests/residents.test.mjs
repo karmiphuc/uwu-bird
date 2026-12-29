@@ -102,3 +102,7 @@ test("tasks count each sleeper once and finish", () => {
   assert.ok(t.finished);
   assert.equal(t.share, 1);
 });
+test("couples are adults", () => {
+  for (const t of fresh().targets.filter((x) => x.kind === "lovers"))
+    for (const m of t.members) assert.ok(!["student", "studentgirl"].includes(m.kind), `${t.id} uses ${m.kind}`);
+});

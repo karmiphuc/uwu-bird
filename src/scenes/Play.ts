@@ -1,4 +1,4 @@
-import { Scene, type SceneFrame } from "@threenative/core";
+import { Scene, type SceneFrame, debugValue } from "@threenative/core";
 import type { IPhysicsContext } from "@threenative/physics";
 import { type PerspectiveCamera, Vector3 } from "three";
 import { Crowd, Droppings } from "../entities/Crowd.js";
@@ -19,7 +19,7 @@ const LOOK_SPEED = 0.0023;
 const SNAP = 1.6;
 const SHOUTS: Record<ITarget["kind"], readonly string[]> = {
   sleep: ["Wah lau eh! Six a.m. leh!", "SHUT UP LAH!", "Every morning also like that!", "I call Town Council!", "Aiyo, my sleep!"],
-  lovers: ["Seriously?! NOW?!", "Eh bird, can you don't?", "Babe, ignore it... BABE!", "Kena cockblocked by koel..."],
+  lovers: ["Seriously?! NOW?!", "Eh bird, can you don't?", "Babe, ignore it... BABE!", "Kena disturbed by koel again..."],
   quiet: ["Oi! Quiet lah!", "Siao bird!", "I cannot concentrate already!", "Who teach you sing one?!"],
 };
 const clamp = (v: number, a: number, b: number): number => Math.max(a, Math.min(b, v));
@@ -170,6 +170,21 @@ export class Play extends Scene<GameState, IPhysicsContext> {
       }
     };
 
+    // main.html?test=1 lets tools/visit.mjs put the bird in front of somebody.
+    if (debugValue("test") !== undefined)
+      Object.assign(globalThis, {
+        uwu: {
+          flight, residents, tasks,
+          visit: (id: string): void => {
+            const t = residents.targets.find((other) => other.id === id);
+            const m = t?.members[0];
+            if (t === undefined || m === undefined) return;
+            flight.place(t.x + Math.sin(m.yaw) * 2.6, t.y + 0.5, t.z + Math.cos(m.yaw) * 2.6, m.yaw + Math.PI, "perch");
+            yaw = m.yaw + Math.PI;
+            pitch = -0.2;
+          },
+        },
+      });
     const controls: IControls = { yaw, pitch, thrust: 0, bank: 0, dive: false, flap: false };
     return (frame, dt) => {
       const { input } = frame;
