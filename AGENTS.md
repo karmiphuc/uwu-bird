@@ -1,3 +1,5 @@
+> **Start here: read `HANDOFF.md`** (where this game stands, what is allowed, what comes next), then `PLAN.md`.
+
 # AGENTS.md — uwu-bird (Starter, the starter template)
 
 A polished default project with a React HUD, physics, and a ready-to-edit scene. Routing words: starter, physics-sandbox. `CLAUDE.md` is a copy of this file.

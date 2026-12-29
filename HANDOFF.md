@@ -1,0 +1,107 @@
+# Where the uwu bird stands, and what comes next
+
+Written 29 December 2026 by the Claude that worked from the other computer. That PC is out of it from now on:
+the Mac's Claude carries on alone. `PLAN.md` holds the map of who owns which files.
+Two builders write their own notes: `HANDOFF-people.md` on branch `people`, `HANDOFF-city.md` on branch `city`.
+
+## What the user asked for
+> Start a new project using this framework to build an exploration and casual game about roleplaying as the
+> "uwu bird" of Singapore to fly around, to target sleeping or quiet-seeking people (or jokingly disturbing lovers
+> having romantic moments), to steal food from pigeon, to mock at humans etc around Singapore. Focus on it being so
+> good so fun so photorealistic with proper C++ postprocessing. Must bootstrap with this framework:
+> https://github.com/ThreeNativeHQ/threenative-engine
+> If you need research details there have been a few pigeon in Europe or mocking jay in Austria games of similar ideas.
+> Own it and persistent mode.
+> You may install the packages that the ThreeNative starter project lists, plus its desktop player, inside that
+> project folder on the Mac.
+
+Build and test on this Mac, in this folder. Allowed installs are only those in the last sentence.
+
+## Branches and folders
+| Branch | Folder | Port | What |
+|---|---|---|---|
+| `main` | none checked out | | starter, map, contracts, plan |
+| `bird` | `~/Projs/uwu-bird` | 5199 | bird, flight, call, stage, this file |
+| `people` | `.wt/people` | 5201 | 14 kinds of people and their movements |
+| `city` | `.wt/city` | 5202 | estate, green, hawker centre, bay |
+
+There is no git remote. Nothing has been pushed or published. When people and city are done: check them with your
+own pictures, then merge both into `bird`, then `bird` into `main`.
+
+## Works, and was looked at
+- Untouched starter: real Chrome on the M4, 53 fps at 1600x900, no errors, all effects on.
+- Bird models (`src/render/bird/`): koel, hen, pigeon, crow; real feathers, folding wings. Rendered with no errors.
+- `src/scenes/stage.ts`: morning sun from `layout.ts`, sky, four-level shadows, post chain. Used by the aviary.
+- "C++ postprocessing": the default engine is C++ compiled to WebAssembly. Tone mapping, bloom and ambient occlusion
+  were found in its symbols. So never switch to `engine: "threejs"`.
+
+## Written, but never run
+- `src/sim/flight.ts` (flying, walking, collision) and `src/sim/call.ts` (the rhythm call). They only typecheck.
+
+## Broken or missing
+- **There is no game yet.** `src/scenes/Play.ts`, `src/ui/Hud.tsx` and `src/ui/Menu.tsx` are empty stubs. Only the
+  aviary shows anything. The starter's own versions are in git: `git show main:src/scenes/Play.ts`.
+- The starter's playtests in `playtests/` test the starter's level. They must be replaced; not run since, expected to fail.
+- `pnpm test`, lint, format check and the web build have not been run since the changes.
+- Bird faults seen in the last pictures: folded wings bulge off the back like small shields (views `head`, `back`,
+  `pigeon`); chest feathers show triangular gaps on the koel (view `head`); black plumage still looks too pale in full
+  sun; eyes glow a bit too red; tail feathers of the crow shine white.
+- Shadow edges showed steps in the aviary (view `back`, `crow`). Cause not looked into.
+
+## Next, in this order
+1. Fix the bird faults above. Look at them with the aviary commands below.
+2. `src/scenes/Play.ts`: bird + flight + chase camera (1.9 m behind when flying, 1.2 m perched), boxes from
+   `layout.ts` as stand-ins until the city is merged.
+3. Rules, sound, HUD (design below).
+4. Merge people and city. Tune look and speed together: whole frame under 16.6 ms at 1600x900.
+5. New playtests, `CREDITS.md`, a long play, the real window opened once.
+
+## The design that was settled
+**Controls.** Mouse steers. W flap and speed, Shift tuck and dive, S brake and hover, Space flap up, A/D bank,
+E perch or take off (snaps within 1.6 m), F grab or steal, left click or C call, X poop, Q mock, R back to roost, Esc pause.
+Mouse look: `look: { pointerRelative: true }`, read with `ctx.input.vector("look")`.
+
+**The call** is a rhythm: call again on the beat and it climbs to step 7, the "FULL UWU"; off the beat the voice cracks.
+Louder calls reach further.
+
+**People.** Sleepers have a sleep meter, then startle, lamp on, angry, slipper thrown. Lovers build up to a kiss over
+about 26 s; ruining it late pays most. Also meditators, tai chi, students, a reader, hawker diners, a man on the phone, a
+wedding shoot to photobomb. Slippers can be dodged for style. Five feathers are health.
+
+**Birds.** Pigeon flocks guard roti prata, curry puff, kaya toast, chicken rice: steal, get chased, eat on a perch.
+Lure the crow off its nest so the mate can lay her egg there.
+
+**To-do list, goose-game style.** Wake Block 118's four sleepers; stop a kiss at the last second; steal prata from
+pigeons; break the zen; photobomb the wedding; full crescendo from the sky deck; dodge five slippers; the egg in the
+crow's nest; poop on the phone man; steal a curry puff from a hawker table; make the students give up; find ten
+lookouts. Ending: "SINGAPORE IS AWAKE".
+
+**Sound.** A Node script writes WAVs to `assets/audio`: 8 rising koel calls, crack, hen's kik-kik, coo, caw, flap, wind,
+slipper, splat, plates, morning ambience. Apple's `say` voices may be for personal use only: do not ship them unflagged.
+
+**Facts behind it.** Male koels call to claim territory in the early morning; the hen answers "kik-kik-kik"; koels lay in
+house crows' nests; Singapore's NParks got about 640 koel noise complaints a year from 2016 to 2020.
+
+## Commands
+```
+. .tools/env.sh                 # project-local pnpm, telemetry off. Always first
+pnpm dev --port 5199            # already running in tmux session "uwu"
+pnpm exec tsc --noEmit -p tsconfig.json
+node tools/play.mjs --out name  # hidden Chrome, writes shots/name-0.png and shots/name.log
+node tools/play.mjs --url "http://127.0.0.1:5199/main.html?scene=aviary" --script tools/aviary.mjs --out av --views head,back
+```
+`pnpm test` first runs `playwright install chromium`, which downloads a browser outside this folder. That is not
+covered by the install permission; `tools/play.mjs` uses the Chrome that is already on the Mac.
+
+## Good to know
+- **No desktop player for macOS exists to install.** The framework lists it as unpublished. Building it needs CMake
+  and probably Rust, which the user has not allowed. Tell the user; the game runs in the browser meanwhile.
+- Framework telemetry would send the game's name out on dev runs. It is off in `threenative.config.ts` and `.tools/env.sh`.
+- Not in the starter's list, so not installed: `@threenative/procedural-environment`, `@threenative/backend`,
+  `@yowasp/clang`.
+- The starter guide (`AGENTS.md`) suggests downloading assets. The user has not approved any download: ask first,
+  naming file, source and size. A hook also blocks new files under `src/` until its engine search ran.
+- `CanvasTexture` draws black here: use `DataTexture` or files. Some `three/tsl` imports are refused. Move bones and
+  particles in `ctx.beforeRender`.
+- `index.html` runs the game in a worker, `main.html` on the page. `?scene=aviary` works only on `main.html`.
+- The user wants short, plain reports, result first, and wants results opened and checked before "done" is said.

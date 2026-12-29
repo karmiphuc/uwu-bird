@@ -1,38 +1,105 @@
 import type { IInputBindingDescription } from "@threenative/core";
 
+export type Phase = "title" | "play" | "ending";
+export interface ITask {
+  id: string;
+  text: string;
+  /** How far along, and what it takes. */
+  have: number;
+  need: number;
+  done: boolean;
+}
+/** One line of news in the corner: points, or what somebody shouted. */
+export interface INews {
+  id: number;
+  text: string;
+  points: number;
+  tone: "good" | "joke" | "bad";
+}
+/** Words over somebody's head, in screen fractions. */
+export interface IBubble {
+  id: string;
+  text: string;
+  x: number;
+  y: number;
+  size: number;
+  angry: boolean;
+}
+/** Everything the interface shows. The game writes it, React and the tests read it. */
 export type GameState = {
-  /** `input.describeBindings()` for the menu's control hint, so it follows the live bindings. */
-  controls: IInputBindingDescription[];
-  coyoteJumps: number;
-  entityCount: number;
-  flagDisplacement: number;
-  flagGusts: number;
-  flagReadbacks: number;
-  flagSteps: number;
-  jumps: number;
-  levelX: number;
-  lives: number;
-  /** The lowest value the loading bar painted during the latest load; a restart resets it to 1. */
-  loadLowest: number;
-  odometer: number;
-  /** True on a console (`isConsole()`): the menu shows pad prompts instead of keyboard ones. */
-  pad: boolean;
-  /** Set from the UI's pause and resume intents, and read back by the menu. */
+  phase: Phase;
   paused: boolean;
-  /** True once the UI layer has rendered and published its interactive rectangles. */
-  uiReady: boolean;
-  peakRise: number;
-  playerX: number;
-  progress: number;
-  respawns: number;
-  /** Set on resume when the run saved on the last background is in `localStorage`. */
-  restored: boolean;
-  /** Runs saved by `applicationPaused`: a phone may reclaim a game while it is away. */
-  saves: number;
+  loaded: boolean;
   score: number;
-  sceneGeneration: number;
-  sceneResourcesLive: number;
-  sceneResourcesTotalLive: number;
-  /** The run: "playing" until the flag is reached ("won") or the last life is gone ("lost"). */
-  status: "lost" | "playing" | "won";
+  best: number;
+  feathers: number;
+  /** 0..100: how much of Singapore is up. */
+  awake: number;
+  tasks: ITask[];
+  news: INews[];
+  bubbles: IBubble[];
+  /** What E, F would do right now. */
+  prompt: string;
+  /** Song: step sung, 0..1 place in the beat, and the last mark. */
+  songStep: number;
+  songPhase: number;
+  songMark: "" | "good" | "perfect" | "crack" | "full";
+  /** Nearest target's meter (sleep, romance, patience), -1 when none. */
+  meterName: string;
+  meter: number;
+  meterHot: boolean;
+  carrying: string;
+  place: string;
+  lookouts: number;
+  mode: "fly" | "perch" | "walk" | "tumble";
+  speed: number;
+  height: number;
+  x: number;
+  y: number;
+  z: number;
+  distance: number;
+  /** Where the next open task is: signed angle from the view, metres. */
+  guideAngle: number;
+  guideDistance: number;
+  guideName: string;
+  captured: boolean;
+  clock: string;
+  muted: boolean;
+  controls: IInputBindingDescription[];
+};
+export const INITIAL_STATE: GameState = {
+  phase: "title",
+  paused: false,
+  loaded: false,
+  score: 0,
+  best: 0,
+  feathers: 5,
+  awake: 0,
+  tasks: [],
+  news: [],
+  bubbles: [],
+  prompt: "",
+  songStep: 0,
+  songPhase: 0,
+  songMark: "",
+  meterName: "",
+  meter: -1,
+  meterHot: false,
+  carrying: "",
+  place: "",
+  lookouts: 0,
+  mode: "perch",
+  speed: 0,
+  height: 0,
+  x: 0,
+  y: 0,
+  z: 0,
+  distance: 0,
+  guideAngle: 0,
+  guideDistance: -1,
+  guideName: "",
+  captured: false,
+  clock: "5:58",
+  muted: false,
+  controls: [],
 };

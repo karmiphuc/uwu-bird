@@ -4,6 +4,7 @@ import type { IPhysicsContext } from "@threenative/physics";
 import { rapier } from "@threenative/physics";
 import config from "../threenative.config.js";
 import { observeQualityWindow } from "./render/postprocessing.js";
+import { Aviary } from "./scenes/Aviary.js";
 import { Play } from "./scenes/Play.js";
 import type { GameState } from "./state.js";
 
@@ -31,9 +32,9 @@ const game = defineGame<GameState, IPhysicsContext>({
   plugins: [rapier(), replay(), playtest()],
   display: config.display,
   renderer: config.renderer,
-  scenes: { play: Play },
+  scenes: { aviary: Aviary, play: Play },
   seed: 90210,
-  start: "play",
+  start: new URLSearchParams(globalThis.location?.search ?? "").get("scene") === "aviary" ? "aviary" : "play",
 });
 
 export default game;
@@ -52,7 +53,7 @@ game.ui.onIntent((intent) => {
   game.state.set({
     // `game.ui.connected` is true only once the UI announced itself, which is what tells an
     // overlay that never came up apart from a game whose HUD is simply empty.
-    uiReady: game.ui.connected,
+    
     ...(intent === "pause" || intent === "resume" ? { paused: intent === "pause" } : {}),
   });
   game.state.flush();

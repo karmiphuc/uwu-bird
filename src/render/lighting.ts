@@ -6,7 +6,6 @@
 import { type ISceneResourceOptions, useRoughDiffuse } from "@threenative/core";
 import { Color, DirectionalLight, type Object3D, PCFShadowMap, type Scene, Vector3 } from "three";
 import type { Node } from "three/webgpu";
-import { ARENA, GROUND_Y } from "./arena.js";
 import {
   SUN_ILLUMINANCE,
   SUN_KELVIN,
@@ -31,6 +30,8 @@ function atmosphereSun(): DirectionalLight {
   return key;
 }
 
+/** Half-width of the finest shadow window, metres. */
+const FINEST = 5.5;
 type ShadowRenderer = { shadowMap: { enabled: boolean; type: number } };
 // The engine's `VirtualShadowNode` class. The scene passes it in, because this folder imports no
 // framework package.
@@ -49,7 +50,7 @@ export function setupLighting<T extends Node = never>(
 
   // The photo sky keeps the warm white matched by eye to its photographed midday sun.
   const key = SKY_OPTIONS.sky === "photo" ? new DirectionalLight(0xfff1e0, 4.5) : atmosphereSun();
-  key.position.copy(SUN_DIRECTION).multiplyScalar(30);
+  key.position.copy(SUN_DIRECTION).multiplyScalar(300);
   key.castShadow = true;
   // One map fitted to the 28 m arena: 4096² is under a centimetre a texel, so every shadow has the
   // same softness. Camera-centred cascades (`VirtualShadowNode`) are for open worlds; here their
@@ -58,13 +59,9 @@ export function setupLighting<T extends Node = never>(
   key.shadow.mapSize.set(size, size);
   key.shadow.radius = 2;
   key.shadow.camera.near = 1;
-  key.shadow.camera.far = 80;
-  // Cover the arena's diagonal in light space, so a wall shadow cannot stop at the map edge.
-  const extent = Math.hypot(
-    ARENA.halfX + ARENA.thickness / 2,
-    ARENA.halfZ + ARENA.thickness / 2,
-    Math.max(Math.abs(GROUND_Y), Math.abs(ARENA.wallTop)),
-  );
+  key.shadow.camera.far = 900;
+  // The finest window is for a bird 43 cm long: 4096 texels over 11 m keep the quills in its shadow.
+  const extent = FINEST;
   key.shadow.camera.left = -extent;
   key.shadow.camera.right = extent;
   key.shadow.camera.top = extent;
