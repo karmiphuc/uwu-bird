@@ -59,8 +59,9 @@ own pictures, then merge both into `bird`, then `bird` into `main`.
   pigeons robbing the food back, running out of feathers, finishing all tasks.
 
 ## Broken or missing
-- **You can fly and call, nothing more.** No people, pigeons, food, tasks, sound, title, pause or ending.
-  `src/ui/Menu.tsx` is an empty stub. The starter's own versions are in git: `git show main:src/scenes/Play.ts`.
+- Still plain blocks: the real city is on branch `city`, being polished, not merged. `HANDOFF-city.md` there lists four things
+  the game scene must do for it (post chain, shadows, haze, sun).
+- No title, pause, ending or guide arrow. `src/ui/Menu.tsx` is an empty stub. No crow, no egg, no hawker diners, no lookouts.
 - When the bird dives it looks like a small ball from behind: give it a longer, clearer dive pose or move the camera.
 - The starter's playtests in `playtests/` test the starter's level. They must be replaced; not run since, expected to fail.
 - `pnpm test`, lint, format check and the web build have not been run since the changes.
@@ -70,7 +71,7 @@ own pictures, then merge both into `bird`, then `bird` into `main`.
 
 ## Next, in this order
 1. A better dive pose.
-2. Rules, sound, HUD (design below).
+2. Title, pause, ending, guide arrow; crow and egg, hawker diners, lookouts (design below).
 3. Merge the city. Tune look and speed together: whole frame under 16.6 ms at 1600x900.
 4. New playtests, `CREDITS.md`, a long play, the real window opened once.
 
