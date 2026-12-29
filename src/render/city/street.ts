@@ -96,8 +96,8 @@ function shophouse(b: City, i: number, id: string): void {
   }
   // Beam and signboard over the walkway.
   b.box("plaster", 0, FLOOR1 - 0.75, -0.2, 6, 0.75, 0.4, { color: TRIM });
-  b.box("wood", 0, FLOOR1 - 0.78, 0.04, 4.3, 0.98, 0.07, { color: 0x4a3626 });
-  b.panel("signs", 0, FLOOR1 - 0.29, 0.082, 4.1, 0.88, shopSign(i));
+  b.box("wood", 0, FLOOR1 - 1.03, 0.04, 4.3, 0.98, 0.07, { color: 0x4a3626 });
+  b.panel("signs", 0, FLOOR1 - 0.54, 0.082, 4.1, 0.88, shopSign(i));
   if (i % 2 === 0) {
     b.box("metal", 2.72, 4.7, 0.62, 0.1, 2.4, 0.66, { color: 0x3b3b3b });
     for (const s of [-1, 1]) b.panel("signs", 2.72 + s * 0.056, 5.9, 0.62, 0.6, 2.32, tallSign(i), { yaw: (s * Math.PI) / 2 });
@@ -146,7 +146,7 @@ function shophouse(b: City, i: number, id: string): void {
   for (let s = 0; s < 4; s += 1) b.solid(0, eave, -6, 6, ((s + 1) * (ridge - eave)) / 4 - 0.1, 12.4 - (s + 0.6) * 3.1);
 
   if (i % 2) {
-    b.ball("gloss", 0, 2.85, -1.1, 0.24, 0xc6281e, 0.86, 14);
+    b.ball("lantern", 0, 2.85, -1.1, 0.24, 0xc6281e, 0.86, 18);
     for (const ly of [2.6, 3.04]) b.cylinder("gloss", 0, ly, -1.1, 0.1, 0.05, 10, 0xe0b040);
     b.bar("metal", V(0, 3.09, -1.1), V(0, FLOOR1 - 0.3, -1.1), 0.008, 0x333333, 4);
   }
@@ -200,7 +200,10 @@ export function buildStreet(b: City): void {
     for (let n = 1; n < 10; n += 1) {
       const x = 78 + n * 2;
       const top = sag(x) - 0.06;
-      b.lathe("gloss", x, z, [[0.09, top - 0.52], [0.2, top - 0.42], [0.25, top - 0.26], [0.2, top - 0.1], [0.09, top]], 12, n % 3 === 1 ? 0xe5b03c : 0xc9291f);
+      b.lathe("lantern", x, z, Array.from({ length: 9 }, (_, k): [number, number] => {
+        const a = ((k - 4) / 4) * 1.25;
+        return [0.27 * Math.cos(a) + 0.005, top - 0.26 + 0.27 * Math.sin(a)];
+      }), 18, n % 3 === 1 ? 0xe5b03c : 0xc9291f);
       b.cylinder("gloss", x, top, z, 0.095, 0.05, 10, 0xe0b040);
       b.cylinder("gloss", x, top - 0.8, z, 0.014, 0.29, 5, 0xe0b040);
     }

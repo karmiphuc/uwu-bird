@@ -13,9 +13,16 @@ function stall(b: City, i: number, span: number): void {
   const tx = (i % 2) * 512;
   const ty = (Math.floor(i / 2) % 2) * 512;
   b.box("plaster", -span / 2, 0, -2, 0.12, 3.6, 3.9, { color: 0xeae5d9 });
-  b.panel("peranakan", 0, 1.7, -3.86, span - 0.14, 3.4, [tx, ty, 512, 440], { color: [0xd9e8e4, 0xf0e4c4, 0xe9d3cd, 0xd3dfec][i % 4] });
+  // Tiles 20 cm wide: the pattern is laid again and again, never stretched.
+  const tiles = (cx: number, y0: number, z: number, w: number, rows: number, color?: number): void => {
+    const n = Math.round(w / 0.82);
+    for (let c = 0; c < n; c += 1)
+      for (let r = 0; r < rows; r += 1) b.panel("peranakan", cx - w / 2 + ((c + 0.5) * w) / n, y0 + 0.205 + r * 0.41, z, w / n, 0.41, [tx, ty, 512, 256], { color });
+  };
+  b.face("plaster", V(-span / 2 + 0.07, 0, -3.87), V(span - 0.14, 0, 0), V(0, 3.6, 0), [0xd9e8e4, 0xf0e4c4, 0xe9d3cd, 0xd3dfec][i % 4]);
+  tiles(0, 0.85, -3.86, span - 0.14, 4);
   b.box("steel", 0, 0, 0, span - 0.2, 0.9, 0.6);
-  b.panel("peranakan", 0, 0.45, 0.306, span - 0.22, 0.84, [512 - tx, ty, 512, 115]);
+  tiles(0, 0.04, 0.306, span - 0.22, 2);
   b.box("steel", 0, 0.9, 0.04, span - 0.16, 0.05, 0.76);
   // Display shelf with food, lit from its top rail.
   b.box("steel", -0.7, 1.55, -0.02, 1.75, 0.05, 0.5);
@@ -106,9 +113,12 @@ export function buildHawker(b: City): void {
   // The two free seats at every used table, and more tables beyond them.
   for (const x of [70, 78, 86]) {
     for (const z of [-31, -24, -17]) for (const dz of [-0.64, 0.64]) stool(b, x, z + dz, 0xd0492e);
-    for (const z of [-37, -11.5]) {
-      table(b, x, z, "hawker", x + z);
-      for (const [dx, dz] of [[-0.62, 0], [0.62, 0], [0, 0.64], [0, -0.64]] as const) stool(b, x + dx, z + dz, 0x2f8a82);
+    for (const z of [-37, -27.5, -20.5, -11.5]) {
+      const shift = z > -30 && z < -15 ? 4 : 0;
+      if (x + shift > 86.5) continue;
+      table(b, x + shift, z, "hawker", x + z);
+      const color = shift ? 0xe0a02f : 0x2f8a82;
+      for (const [dx, dz] of [[-0.62, 0], [0.62, 0], [0, 0.64], [0, -0.64]] as const) stool(b, x + shift + dx, z + dz, color);
     }
   }
   // Tray return and bins.

@@ -92,7 +92,7 @@ function ribbon(b: City, key: SurfaceKey, points: readonly Vector3[], from: numb
     return V(p.x + ((c.z - a.z) / len) * off, y, p.z - ((c.x - a.x) / len) * off);
   };
   for (let i = 0; i < points.length - 1; i += 1) {
-    const q = [side(i, from), side(i, to), side(i + 1, to), side(i + 1, from)] as const;
+    const q = [side(i, to), side(i, from), side(i + 1, from), side(i + 1, to)] as const;
     b.quad(key, q, q.map((p) => [p.x / t, -p.z / t] as const), color);
   }
 }
@@ -100,6 +100,8 @@ function ribbon(b: City, key: SurfaceKey, points: readonly Vector3[], from: numb
 export function buildGround(b: City): void {
   b.district = "ground";
   for (const part of subtract(area(-600, 600, -520, 80), [...ROADS, ...PAVED])) slab(b, "grassGround", part, LAWN_Y);
+  // Land out to where the haze takes it, or the sea shows behind the void decks.
+  for (const far of [area(-3600, 3600, -3600, -520), area(-3600, -600, -520, 80), area(600, 3600, -520, 80)]) slab(b, "grassGround", far, LAWN_Y);
   for (const r of ROADS) slab(b, "asphalt", r, -0.12);
   for (const [i, p] of PAVED.entries()) slab(b, "paving", p, 0, [0xd9d2c4, 0xd9d2c4, 0xe3d6c2, 0xe6dccb, 0xd9d2c4][i], i === 2);
   // A darker granite strip down the shophouse street, set a hair above the paving.
@@ -120,5 +122,5 @@ export function buildGround(b: City): void {
     ribbon(b, "concrete", c.points, w, w + 0.12, 0.004, 0xb7b0a3);
   }
   // Seawall down into the bay.
-  b.face("stone", V(-600, -4, 80), V(1200, 0, 0), V(0, 4, 0), 0xb9b0a0);
+  b.face("stone", V(-3600, -4, 80), V(7200, 0, 0), V(0, 4, 0), 0xb9b0a0);
 }

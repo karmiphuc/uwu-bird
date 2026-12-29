@@ -32,8 +32,8 @@ export function bench(b: City, id: string): void {
 }
 
 export function stool(b: City, x: number, z: number, color: number): void {
-  b.cylinder("gloss", x, 0.405, z, 0.165, 0.045, 14, color);
-  b.lathe("gloss", x, z, [[0.17, -0.02], [0.15, 0.03], [0.1, 0.2], [0.13, 0.405]], 12, color);
+  b.cylinder("gloss", x, 0.405, z, 0.165, 0.045, 22, color);
+  b.lathe("gloss", x, z, [[0.17, -0.02], [0.16, 0.03], [0.115, 0.14], [0.1, 0.21], [0.108, 0.3], [0.135, 0.405]], 20, color);
 }
 
 const DISHES = [
@@ -86,15 +86,15 @@ export function tray(b: City, x: number, y: number, z: number, yaw: number, kind
 export function table(b: City, x: number, z: number, look: "stone" | "marble" | "hawker", seed = 0): void {
   const top = { hawker: 0xf3efe2, marble: 0xeceae4, stone: 0xc9c3b6 }[look];
   const r = look === "marble" ? 0.38 : 0.44;
-  b.lathe(look === "stone" ? "concrete" : "gloss", x, z, [[r - 0.02, 0.69], [r, 0.7], [r, 0.735], [r - 0.01, 0.74], [0, 0.7401]], 24, top);
+  b.lathe(look === "stone" ? "concrete" : "gloss", x, z, [[r - 0.02, 0.69], [r, 0.7], [r, 0.735], [r - 0.01, 0.74], [0, 0.7401]], 36, top);
   b.lathe(look === "stone" ? "concrete" : "gloss", x, z, [[0, 0.689], [r - 0.02, 0.69]], 24, top);
-  if (look === "hawker") b.lathe("gloss", x, z, [[r + 0.001, 0.7], [r + 0.006, 0.718], [r + 0.001, 0.736]], 24, 0xd0492e);
+  if (look === "hawker") b.lathe("gloss", x, z, [[r + 0.001, 0.7], [r + 0.006, 0.718], [r + 0.001, 0.736]], 36, 0xd0492e);
   b.lathe(
     look === "stone" ? "concrete" : "metal",
     x,
     z,
     look === "stone" ? [[0.2, -0.1], [0.17, 0.3], [0.2, 0.69]] : [[0.24, -0.02], [0.22, 0.03], [0.045, 0.06], [0.04, 0.69]],
-    12,
+    20,
     look === "stone" ? 0xb8b1a2 : 0x3a3a38,
   );
   b.solid(x, 0.6, z, r * 1.5, 0.14, r * 1.5);

@@ -45,7 +45,7 @@ const COLOUR = [
   "shutters.webp",
   "signs.png",
   "tex-bark.webp",
-  "tex-birch-bark.webp",
+  "palm-bark.webp",
   "tex-grass.webp",
   "tex-planks.webp",
   "tex-roof-tiles.webp",
@@ -92,6 +92,8 @@ interface ILook {
   bump?: number;
   /** 0..1: how much dirt and rain streaks show. */
   dirt?: number;
+  /** Break up a tiling picture with a larger copy of itself. */
+  readonly macro?: boolean;
 }
 
 function stained(map: Texture | undefined, grime: Texture, look: ILook): MeshStandardNodeMaterial {
@@ -106,7 +108,11 @@ function stained(map: Texture | undefined, grime: Texture, look: ILook): MeshSta
     material.normalScale = new Vector2(look.bump ?? 1, look.bump ?? 1);
   }
   const dirt = look.dirt ?? 0;
-  const base = map === undefined ? vec3(1, 1, 1) : texture(map, uv()).rgb;
+  const at = uv();
+  const near = map === undefined ? vec3(1, 1, 1) : texture(map, at).rgb;
+  // The same picture again, larger and turned: from above no tile repeats.
+  const broad = vec2(at.x.mul(0.21).sub(at.y.mul(0.08)), at.y.mul(0.21).add(at.x.mul(0.08)));
+  const base = look.macro && map !== undefined ? near.mul(0.45).add(texture(map, broad).rgb.mul(0.55)) : near;
   const paint = new Color(look.color ?? 0xffffff);
   const painted = base.mul(vec3(paint.r, paint.g, paint.b));
   if (dirt === 0) {
@@ -115,13 +121,13 @@ function stained(map: Texture | undefined, grime: Texture, look: ILook): MeshSta
   }
   const flat = smoothstep(0.5, 0.8, abs(normalWorld.y));
   const along = positionWorld.x.add(positionWorld.z);
-  const wall = texture(grime, vec2(along.div(7.3), positionWorld.y.div(19)));
+  const wall = texture(grime, vec2(along.div(17), positionWorld.y.div(37)));
   const floor = texture(grime, vec2(positionWorld.x.div(23), positionWorld.z.div(19)));
   const patches = mix(wall.r, floor.r, flat);
   const streaks = wall.g.mul(float(1).sub(flat));
   const shade = float(1)
     .sub(smoothstep(0.42, 0.75, patches).mul(0.34 * dirt))
-    .sub(streaks.mul(0.42 * dirt));
+    .sub(streaks.mul(0.3 * dirt));
   material.colorNode = painted.mul(mix(vec3(0.62, 0.58, 0.5), vec3(1, 1, 1), shade));
   material.roughnessNode = float(look.roughness).sub(patches.sub(0.5).mul(0.22));
   return material;
@@ -131,6 +137,8 @@ function stained(map: Texture | undefined, grime: Texture, look: ILook): MeshSta
 export function leafMaterial(map: Texture, through: number, cut = 0.4): MeshStandardNodeMaterial {
   const material = new MeshStandardNodeMaterial({
     alphaTest: cut,
+    // Tropical leaves in the sun are deep olive; the pictures are brighter than that.
+    color: 0xb9bc96,
     map,
     roughness: 0.62,
     side: DoubleSide,
@@ -139,7 +147,7 @@ export function leafMaterial(map: Texture, through: number, cut = 0.4): MeshStan
   material.shadowSide = DoubleSide;
   material.twoSidedFoliage = true;
   // The engine adds this light without dividing by pi, so the leaf colour goes in small.
-  material.subsurfaceColor = new Color(through).multiplyScalar(0.14);
+  material.subsurfaceColor = new Color(through).multiplyScalar(0.085);
   return material;
 }
 
@@ -171,6 +179,8 @@ export function createSurfaces(t: CityTextures) {
     roughness: 0.5,
     vertexColors: true,
   });
+  // Paper with the sun behind it.
+  const lantern = new MeshStandardNodeMaterial({ emissive: 0x3a0d06, roughness: 0.55, vertexColors: true });
   const facade = stained(t["facades.webp"], grime, { roughness: 0.34, metalness: 0.2 });
   const plain = stained(undefined, grime, { roughness: 0.62, dirt: 0.5 });
   const gloss = stained(undefined, grime, { roughness: 0.22 });
@@ -186,7 +196,7 @@ export function createSurfaces(t: CityTextures) {
       stained(t["tex-bark.webp"], grime, { bump: 1.3, normal: t["tex-bark-normal.webp"], roughness: 0.92 }),
       1.3,
     ),
-    palmBark: surface(stained(t["tex-birch-bark.webp"], grime, { roughness: 0.9, dirt: 1 }), 1.1),
+    palmBark: surface(stained(t["palm-bark.webp"], grime, { roughness: 0.9, dirt: 0.8 }), 1.2),
     broadLeaf: surface(leafMaterial(t["leaf-broad.png"], 0x7f9a28), 1, { atlas: [1024, 1024] }),
     cloth: surface(cloth, 1, { atlas: [1024, 1024] }),
     concrete: surface(stained(t["bay-ground.webp"], grime, { roughness: 0.88, dirt: 1 }), 3.4),
@@ -194,7 +204,8 @@ export function createSurfaces(t: CityTextures) {
     floor: surface(stained(t["tiles-floor.webp"], grime, { roughness: 0.38, dirt: 0.5 }), 2.4, { castShadow: false }),
     glass: surface(glass, 2),
     gloss: surface(gloss, 1),
-    grassGround: surface(stained(t["tex-grass.webp"], grime, { color: 0xc6c98f, roughness: 0.95, dirt: 0.9 }), 2.3, { castShadow: false }),
+    grassGround: surface(stained(t["tex-grass.webp"], grime, { color: 0xb9bd84, macro: true, roughness: 0.95, dirt: 0.9 }), 1.7, { castShadow: false }),
+    lantern: surface(lantern, 1),
     lit: surface(lit, 1, { castShadow: false }),
     metal: surface(stained(t["bay-metal.webp"], grime, { metalness: 0.35, roughness: 0.42, dirt: 0.5 }), 2),
     paving: surface(
@@ -225,7 +236,7 @@ export function createSurfaces(t: CityTextures) {
     ),
     windows: surface(windows, 1, { atlas: [2048, 1024] }),
     wood: surface(
-      stained(t["bay-wood.webp"], grime, { bump: 0.8, normal: t["bay-wood-normal.webp"], roughness: 0.7, dirt: 0.4 }),
+      stained(t["bay-wood.webp"], grime, { bump: 0.22, normal: t["bay-wood-normal.webp"], roughness: 0.7, dirt: 0.4 }),
       1.4,
     ),
   };

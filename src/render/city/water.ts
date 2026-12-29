@@ -72,7 +72,7 @@ export function createWater(ripples: Texture, grime: Texture, mirrorOn = true): 
   const facing = saturate(dot(normal, eye.div(away)));
   const fresnel = pow(float(1).sub(facing), 5).mul(0.98).add(0.02);
   if (mirror !== undefined) material.emissiveNode = mirror.reflectionAt(tilt.mul(0.1)).mul(fresnel);
-  const surface = new Mesh(new PlaneGeometry(1200, FAR_SHORE_Z - WATER.edgeZ), material);
+  const surface = new Mesh(new PlaneGeometry(7200, FAR_SHORE_Z - WATER.edgeZ), material);
   surface.geometry.rotateX(-Math.PI / 2);
   surface.position.set(0, WATER.level, (FAR_SHORE_Z + WATER.edgeZ) / 2);
   surface.receiveShadow = true;

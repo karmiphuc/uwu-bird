@@ -89,7 +89,7 @@ const jobs = {
   async copies() {
     for (const name of [
       "bay-ground", "bay-metal", "bay-pavement", "bay-pavement-normal", "bay-plaster", "bay-plaster-normal", "bay-wood",
-      "bay-wood-normal", "tex-bark", "tex-bark-normal", "tex-birch-bark", "tex-grass", "tex-planks", "tex-planks-normal",
+      "bay-wood-normal", "tex-bark", "tex-bark-normal", "tex-grass", "tex-planks", "tex-planks-normal",
       "tex-roof-tiles", "tex-roof-tiles-normal", "tex-stone-wall", "tex-stone-wall-normal",
     ])
       copyFileSync(`${KIT}/${name}.webp`, `${OUT}/${name}.webp`);
@@ -139,20 +139,20 @@ const jobs = {
     const n = 1024;
     let twigs = "";
     let leaves = "";
-    for (let k = 0; k < 9; k += 1) {
-      const base = -90 + (k - 4) * 20 + range(-5, 5);
+    for (let k = 0; k < 15; k += 1) {
+      const base = -90 + (k - 7) * 12.5 + range(-5, 5);
       const a = (base * Math.PI) / 180;
-      const reach = range(480, 800) * (1 - Math.abs(k - 4) * 0.06);
-      twigs += `<path d="M512 985L${f(512 + Math.cos(a) * reach)} ${f(985 + Math.sin(a) * reach)}" stroke="#5b4a30" stroke-width="7"/>`;
-      for (let i = 2; i <= 9; i += 1) {
-        const t = i / 9;
-        const size = range(105, 160);
+      const reach = range(420, 850) * (1 - Math.abs(k - 7) * 0.035);
+      twigs += `<path d="M512 985L${f(512 + Math.cos(a) * reach)} ${f(985 + Math.sin(a) * reach)}" stroke="#5b4a30" stroke-width="4"/>`;
+      for (let i = 4; i <= 17; i += 1) {
+        const t = i / 17;
+        const size = range(62, 98);
         leaves += leaf(
           512 + Math.cos(a) * reach * t, 985 + Math.sin(a) * reach * t, base + (i % 2 ? 1 : -1) * range(30, 62), size, size * 0.55,
           hsl(range(84, 108), range(42, 60), range(20, 37)),
         );
       }
-      leaves += leaf(512 + Math.cos(a) * reach, 985 + Math.sin(a) * reach, base, 130, 68, hsl(80, 58, 41));
+      leaves += leaf(512 + Math.cos(a) * reach, 985 + Math.sin(a) * reach, base, 84, 42, hsl(82, 50, 38));
     }
     await saveCutout(svg(n, n, twigs + leaves), "leaf-broad");
   },
@@ -355,6 +355,25 @@ const jobs = {
         data.set([a[i] * 255, Math.min(255, streak * 255), b[i] * 255], i * 3);
       }
     await saveRaw(data, n, "grime");
+  },
+
+  /** Palm trunk: grey-brown, a ring where every old frond sat, fine cracks up the stem. */
+  async "palm-bark"() {
+    const n = 512;
+    const a = noiseTile(n, [[4, 1], [9, 0.7], [31, 0.5], [90, 0.35]], 41);
+    const c = noiseTile(n, [[64, 1], [128, 0.8]], 43);
+    const data = new Uint8Array(n * n * 3);
+    for (let y = 0; y < n; y += 1)
+      for (let x = 0; x < n; x += 1) {
+        const i = y * n + x;
+        const ring = ((y + a[(((y >> 5) << 5) % n) * n + x] * 26) % 64) / 64;
+        const scar = Math.exp(-(((ring - 0.1) / 0.07) ** 2));
+        const lip = Math.exp(-(((ring - 0.24) / 0.09) ** 2));
+        const crack = Math.max(0, c[((y >> 3) % n) * n + x] - 0.6) * 1.6;
+        const v = 0.62 + (a[i] - 0.5) * 0.34 - scar * 0.27 + lip * 0.13 - crack * 0.45;
+        data.set([v * 214, v * 199, v * 176].map((k) => Math.max(0, Math.min(255, k))), i * 3);
+      }
+    await saveRaw(data, n, "palm-bark");
   },
 
   /** The bay's ripples: slope in red and green, height in blue; tiles. */

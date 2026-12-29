@@ -1,7 +1,7 @@
 // Camera tour of the city stage, for tools/play.mjs. Named views, far and close, bird height.
 // node tools/play.mjs --out tour --script tools/textures/look.mjs \
 //   --url http://127.0.0.1:5202/src/stage/city.html --views green,street   (no --views = all)
-const VIEWS = {
+export const VIEWS = {
   green: [-6, 5, 41, 0, 5, 0],
   greenlow: [3, 0.9, 14, -14, 2.4, 4],
   bench: [-13.2, 1.5, 6.2, -14.2, 0.9, 9.2],

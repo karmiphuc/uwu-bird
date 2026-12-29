@@ -169,7 +169,7 @@ function skyDeck(b: City): void {
   for (let i = 0; i < n; i += 1) {
     const [p, q] = [section(i), section(i + 1)];
     const uv = [[0, 0], [1, 0], [1, 1], [0, 1]] as const;
-    b.quad("metal", [V(q.x, top, z - q.hw), V(p.x, top, z - p.hw), V(p.x, top, z + p.hw), V(q.x, top, z + q.hw)].reverse() as unknown as [Vector3, Vector3, Vector3, Vector3], uv, 0xd9cdb8);
+    b.quad("metal", [V(q.x, top, z - q.hw), V(p.x, top, z - p.hw), V(p.x, top, z + p.hw), V(q.x, top, z + q.hw)], uv, 0xd9cdb8);
     for (const s of [-1, 1]) {
       const rim = [V(p.x, top - 1.5, z + s * p.hw), V(q.x, top - 1.5, z + s * q.hw), V(q.x, top + 1, z + s * q.hw), V(p.x, top + 1, z + s * p.hw)] as const;
       const hull = [V(p.x, p.low, z + s * p.hw * 0.4), V(q.x, q.low, z + s * q.hw * 0.4), rim[1].clone(), rim[0].clone()] as const;
@@ -180,13 +180,14 @@ function skyDeck(b: City): void {
     b.quad("metal", [V(p.x, p.low, z - p.hw * 0.4), V(q.x, q.low, z - q.hw * 0.4), V(q.x, q.low, z + q.hw * 0.4), V(p.x, p.low, z + p.hw * 0.4)], uv, 0xd5d2ca);
   }
   b.solid(x + 6, h, z, deckLength, 5, deckWidth);
-  b.box("gloss", x - 8, top + 0.02, z - 5, 62, 0.1, 2.6, { color: 0x4fb4c8 });
+  b.box("gloss", x - 8, top + 0.02, z - 5, 62, 0.1, 2.6, { color: 0x2b8ea6 });
   for (let i = 0; i < 26; i += 1) {
     const px = x + 6 - half + 12 + i * 4;
     b.cylinder("palmBark", px, top, z + 3.2, 0.16, 3.2, 6, 0xb9a888);
     for (let k = 0; k < 4; k += 1) b.panel("broadLeaf", px, top + 4, z + 3.2, 3.4, 2.6, [0, 0, 1024, 1024], { yaw: k * 0.8 + i });
   }
-  b.box("glass", x + 22, top, z, 14, 3.6, 7, { color: 0xcfdcd9 });
+  tower(b, x + 22, z, 14, 6, 3.6, 0, 0xffffff, 0, top);
+  b.box("metal", x + 22, top + 3.6, z, 16, 0.25, 8, { color: 0xf0eee8 });
   b.perch("sky-deck-bow", x + 6 + half - 4, top + 1, z - 4.4, Math.PI, "Bow of the sky deck");
   b.perch("sky-deck", x - 20, top + 1, z - deckWidth / 2, Math.PI, "The infinity pool's edge");
 }
@@ -194,7 +195,7 @@ function skyDeck(b: City): void {
 function lotus(b: City): void {
   const { x, z, radius, height } = LOTUS;
   b.lathe("concrete", x, z, [[radius * 1.25, -0.4], [radius * 1.25, 0.6], [0, 0.61]], 48, 0xc9c4b8);
-  b.lathe("gloss", x, z, [[radius * 1.1, 0.62], [0, 0.63]], 48, 0x3f8f96);
+  b.lathe("gloss", x, z, [[radius * 1.1, 0.62], [0, 0.63]], 48, 0x1b3f42);
   for (let k = 0; k < 10; k += 1) {
     const h = height * (0.62 + 0.38 * Math.abs(Math.cos(k * 1.1)));
     const reach = radius * (0.82 + 0.18 * rand(k));
@@ -290,15 +291,22 @@ export function buildBay(b: City): void {
   statue(b);
 
   b.district = "farshore";
-  b.face("grassGround", V(-700, 0, 700), V(1400, 0, 0), V(0, 0, FAR_SHORE_Z - 700), 0xffffff);
-  b.face("stone", V(700, -4, FAR_SHORE_Z), V(-1400, 0, 0), V(0, 4, 0), 0xb9b0a0);
+  b.face("grassGround", V(-3600, 0, 3600), V(7200, 0, 0), V(0, 0, FAR_SHORE_Z - 3600), 0xffffff);
+  b.face("stone", V(3600, -4, FAR_SHORE_Z), V(-7200, 0, 0), V(0, 4, 0), 0xb9b0a0);
   b.face("paving", V(-300, 0.05, 202), V(600, 0, 0), V(0, 0, -10), 0xe3d8c5);
   skyDeck(b);
   lotus(b);
   theatre(b);
   wheel(b);
-  b.box("glass", 50, 0, 206, 96, 12, 14, { color: 0xb7c6c4 });
-  b.box("metal", 50, 12, 206, 100, 1, 18, { color: 0xe9e7e0 });
+  // The mall at the towers' feet: a glass front with ribs, under a roof that swells like a wave.
+  tower(b, 50, 206, 96, 14, 11.5, 0, 0xffffff);
+  for (let i = 0; i <= 24; i += 1) b.box("metal", 2 + i * 4, 0, 198.7, 0.35, 11.6, 0.7, { color: 0xf0eee8 });
+  const swell = (i: number): number => 11.6 + 2.4 * Math.sin((i / 24) * Math.PI) + 0.7 * Math.sin((i / 24) * Math.PI * 5);
+  for (let i = 0; i < 24; i += 1) {
+    const [x0, x1, y0, y1] = [i * 4.17, (i + 1) * 4.17, swell(i), swell(i + 1)];
+    b.face("metal", V(x0, y0, 215), V(x1 - x0, y1 - y0, 0), V(0, 1.2, -18.5), 0xf3f1ea);
+    b.face("metal", V(x0, y0 + 0.4, 196.5), V(x1 - x0, y1 - y0, 0), V(0, 0.8, 0), 0xd9d6cc, true);
+  }
   b.solid(50, 0, 206, 100, 13, 18);
 
   // The business district and beyond, thinning into the haze.

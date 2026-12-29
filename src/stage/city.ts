@@ -17,6 +17,7 @@ import {
 import {
   BufferGeometry,
   Float32BufferAttribute,
+  FogExp2,
   InstancedMesh,
   LineBasicMaterial,
   LineSegments,
@@ -28,6 +29,7 @@ import {
 } from "three";
 import config from "../../threenative.config.js";
 import { createCity } from "../render/city/index.js";
+import { HEIGHT_FOG, heightFogNode } from "../render/heightFog.js";
 import { setupLighting, shadeLikeSubstrate } from "../render/lighting.js";
 import { observeQualityWindow, setupPost } from "../render/postprocessing.js";
 import { SUN_DIRECTION, prepareSky, setupSky } from "../render/sky.js";
@@ -110,6 +112,15 @@ class CityStage extends Scene<StageState> {
     if (city === undefined) throw new Error("The city did not load.");
     const software = ctx.renderer.softwareAdapter !== undefined;
     setupSky(ctx.scene, undefined, software, undefined, undefined, { sceneResources: ctx.sceneResources });
+    // Tropical haze: the starter's fog, three times as thick, so the far shore stands behind air.
+    // The game's own sky.ts belongs to the lead; ask for the same there (ATMOSPHERE_FOG.density).
+    const haze = Number(query.get("haze") ?? 3);
+    if (ctx.scene.fog instanceof FogExp2)
+      ctx.scene.fogNode = heightFogNode(
+        ctx.scene.fog,
+        { ...HEIGHT_FOG, density: 0.00436 * Math.LN2 * haze, fogHeight: -68.5, heightFalloff: 0.02 },
+        SUN_DIRECTION,
+      );
     const { key } = setupLighting(
       ctx.scene,
       ctx.renderer.raw as Parameters<typeof setupLighting>[1],
@@ -131,7 +142,7 @@ class CityStage extends Scene<StageState> {
     const camera = ctx.camera as PerspectiveCamera;
     camera.fov = 55;
     camera.near = 0.08;
-    camera.far = 1500;
+    camera.far = 4000;
     camera.updateProjectionMatrix();
     ctx.add(camera);
     stage.city = city;

@@ -1,10 +1,11 @@
 // Trees grown by rule: a trunk that forks into limbs, limbs into boughs, boughs into twigs, and a
 // clump of leaf cards on every twig. Leaves carry the crown's own normals, so a crown is lit as one
 // round thing, and the sun shines through the far side of it.
+import { VIRTUAL_SHADOW_CASTER_LAYER, VIRTUAL_SHADOW_WIDE_CASTER_LAYER } from "@threenative/core";
 import { BufferAttribute, BufferGeometry, Color, Mesh, Vector3 } from "three";
 import { attribute, normalLocal, positionLocal, sin, time, transformNormalToView, vec3 } from "three/tsl";
 import type { MeshStandardNodeMaterial } from "three/webgpu";
-import { type ITree, ROOST, TREES } from "../../world/layout.js";
+import { BLOCKS, type ITree, LOTUS, ROOST, SLEEPER_WINDOWS, THEATRE, TREES } from "../../world/layout.js";
 import { rand } from "./builder.js";
 import type { City } from "./furniture.js";
 import { isLawn } from "./ground.js";
@@ -52,10 +53,24 @@ class Leaves {
     g.computeBoundingSphere();
     const mesh = new Mesh(g, material);
     mesh.name = name;
-    mesh.castShadow = true;
     mesh.receiveShadow = true;
     return mesh;
   }
+}
+
+/**
+ * Leaves that move would have their shadows redrawn in every frame (31 ms on the green). So the
+ * windy mesh casts nothing, and a still twin on the engine's caster-only layers casts for it:
+ * drawn once into the cached shadow pages, never by a camera.
+ */
+function stillShadow(leaves: Mesh, still: MeshStandardNodeMaterial): Mesh {
+  const twin = new Mesh(leaves.geometry, still);
+  twin.name = leaves.name.replace("leaves:", "leafshade:");
+  twin.layers.set(VIRTUAL_SHADOW_CASTER_LAYER);
+  twin.layers.enable(VIRTUAL_SHADOW_WIDE_CASTER_LAYER);
+  twin.castShadow = true;
+  twin.receiveShadow = false;
+  return twin;
 }
 
 /** Slow swing of the whole bough, quick tremble of the single spray. */
@@ -136,9 +151,27 @@ function broadTree(b: City, leaves: Leaves, t: ITree, look: ICrown, seed: number
       // Leaves deep inside and underneath get less sky.
       const deep = Math.min(1, Math.hypot((o.x - t.x) / t.crown, (o.y - heart.y) / (t.height * (1 - look.under)), (o.z - t.z) / t.crown));
       const color = look.colors[Math.floor(r(seedling, k + 60) * look.colors.length)] ?? 0xffffff;
-      leaves.card(o, side, up.multiplyScalar(size), [normal, normal], color, 0.5 + 0.5 * deep ** 1.5, 1);
+      leaves.card(o, side, up.multiplyScalar(size), [normal, normal], color, (0.34 + 0.66 * deep ** 1.6) * (0.62 + 0.38 * Math.min(1, Math.max(0, (o.y - heart.y) / (t.height * 0.22)))), 1);
     }
   };
+  if (seed === 1) {
+    // The koel's roost: a bough of this tree that passes under the spot the map gives, then climbs on.
+    const [dx, dz] = [ROOST.x - t.x, ROOST.z - t.z];
+    const far = Math.hypot(dx, dz);
+    const [ux, uz] = [dx / far, dz / far];
+    const y = ROOST.y - 0.075;
+    const under = V(ROOST.x, y, ROOST.z);
+    limb(b, V(fork.x, fork.y - 0.1, fork.z), V(ROOST.x - ux * 0.75, y - 0.03, ROOST.z - uz * 0.75), V(-ux * 0.5, 0.95, -uz * 0.5), girth * 0.42, 0.085, 10, "bark", 0xd3c6b2);
+    b.tube("bark", [V(ROOST.x - ux * 0.75, y - 0.03, ROOST.z - uz * 0.75), under, V(ROOST.x + ux * 0.8, y + 0.02, ROOST.z + uz * 0.8), V(ROOST.x + ux * 1.7, y + 0.3, ROOST.z + uz * 1.7), V(ROOST.x + ux * 2.9, y + 1.1, ROOST.z + uz * 2.9)], (n) => 0.085 - 0.055 * n, 10, 0xd3c6b2);
+    for (let k = 0; k < 5; k += 1) {
+      const s = 1.3 + k * 0.42;
+      const from = V(ROOST.x + ux * s, y + 0.05 + (s - 0.8) * 0.4, ROOST.z + uz * s);
+      const w = Math.atan2(ux, uz) + (k % 2 ? 1 : -1) * (0.7 + r(k, 70) * 0.5);
+      const end = V(from.x + Math.sin(w) * 1.2, from.y + 0.5, from.z + Math.cos(w) * 1.2);
+      b.tube("bark", [from, end], (n) => 0.03 * (1 - 0.7 * n), 5, 0xb9ab95);
+      clump(end, 5000 + k);
+    }
+  }
   for (let i = 0; i < look.limbs; i += 1) {
     const a = ((i + (r(i, 11) - 0.5) * 0.5) / look.limbs) * TAU;
     const out = i === 0 ? 0.12 : 0.62 + r(i, 12) * 0.22;
@@ -164,7 +197,8 @@ function broadTree(b: City, leaves: Leaves, t: ITree, look: ICrown, seed: number
         const w = r(g, 1) * TAU;
         const reach = 0.7 + r(g, 2) * 1.1;
         const end2 = V(at.x + Math.sin(w) * reach, at.y + 0.25 + r(g, 3) * 0.6, at.z + Math.cos(w) * reach);
-        b.bar("bark", at, end2, girth * 0.032, 0xb9ab95, 4);
+        const bend = at.clone().lerp(end2, 0.5).add(V(0, 0.14, 0));
+        b.tube("bark", [at, bend, end2.clone().add(V(0, 0.25, 0))], (n) => girth * 0.04 * (1 - 0.8 * n), 4, 0xb9ab95);
         clump(end2, g);
       }
     }
@@ -281,11 +315,6 @@ export function buildTrees(b: City, t: CityTextures): Mesh[] {
     }
     if (tree.kind === "palm") b.pillar(tree.x, 0, tree.z, 0.24, tree.height);
   });
-  // The koel's roost: a level branch of the first tree, at the spot the map gives.
-  const a = Math.atan2(ROOST.x - -18, ROOST.z - 2);
-  const y = ROOST.y - 0.075;
-  limb(b, V(-18 + Math.sin(a) * 1.4, y - 2.2, 2 + Math.cos(a) * 1.4), V(ROOST.x + Math.sin(a) * 1.2, y + 0.02, ROOST.z + Math.cos(a) * 1.2), V(0, 0.9, 0), 0.13, 0.05, 8, "bark", 0xd3c6b2);
-  b.bar("bark", V(ROOST.x - Math.cos(a) * 0.5, y - 0.02, ROOST.z + Math.sin(a) * 0.5), V(ROOST.x + Math.cos(a) * 0.9, y + 0.02, ROOST.z - Math.sin(a) * 0.9), 0.06, 0xd3c6b2, 7);
   b.perch("roost", ROOST.x, ROOST.y, ROOST.z, ROOST.yaw, "The old roost");
 
   b.district = "fartrees";
@@ -298,7 +327,11 @@ export function buildTrees(b: City, t: CityTextures): Mesh[] {
   };
   // Street trees along the road, a wood round the gardens, green between the far flats.
   for (let x = -250; x < 250; x += 13) {
-    if (Math.abs(x + 27.5) > 6) put(x + rand(x, 1) * 4, -69.6 - rand(x, 2) * 1.5, 7.5 + rand(x, 3) * 3, near, 70);
+    const at = x + rand(x, 1) * 4;
+    // In front of a block they stay small, and never before a low sleeper's window.
+    const block = BLOCKS.some((c) => c.axis === "x" && Math.abs(at - c.x) < c.length / 2 + 4);
+    const window = SLEEPER_WINDOWS.some((w) => w.floor < 4 && Math.abs(w.x - at) < 5);
+    if (Math.abs(x + 27.5) > 6 && !window) put(at, -69, block ? 5.6 + rand(x, 3) * 1.1 : 7.5 + rand(x, 3) * 3, near, 70);
     if ((x < -62 || x > 124) && isLawn(x, -54, 1)) put(x + 3, -54, 8 + rand(x, 4) * 3, near, 70);
   }
   for (let i = 0; i < 46; i += 1) {
@@ -312,10 +345,21 @@ export function buildTrees(b: City, t: CityTextures): Mesh[] {
   }
   for (let i = 0; i < 80; i += 1) {
     const x = -330 + i * 8.3;
+    if (Math.abs(x - LOTUS.x) < LOTUS.radius * 1.5 || Math.abs(x - THEATRE.x) < THEATRE.radius * 2.4) continue;
     if (Math.abs(x - 50) < 56 || Math.abs(x + 26) < 30 || Math.abs(x + 104) < 48) {
       if (i % 2) put(x, 204 + rand(i, 51) * 3, 6 + rand(i, 52) * 2, far, 26);
     } else put(x, 206 + rand(i, 51) * 60, 9 + rand(i, 52) * 8, far, 32);
   }
   meshes.push(fronds.mesh(frondLook, "leaves:palms"), rosettes.mesh(flowerLook, "leaves:frangipani"), near.mesh(broad, "leaves:near"), far.mesh(rain, "leaves:far"));
-  return meshes;
+  const still = {
+    broad: leafMaterial(t["leaf-broad.png"], 0, 0.35),
+    flower: leafMaterial(t["leaf-frangipani.png"], 0, 0.4),
+    frond: leafMaterial(t["leaf-palm.png"], 0, 0.3),
+    rain: leafMaterial(t["leaf-rain.png"], 0, 0.35),
+  };
+  const pairs = [[rain, still.rain], [broad, still.broad], [frondLook, still.frond], [flowerLook, still.flower]] as const;
+  const twins = meshes
+    .filter((mesh) => mesh.name !== "leaves:far")
+    .map((mesh) => stillShadow(mesh, pairs.find(([look]) => look === mesh.material)?.[1] ?? still.rain));
+  return [...meshes, ...twins];
 }

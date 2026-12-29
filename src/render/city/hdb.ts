@@ -81,7 +81,8 @@ function sleeperRoom(b: City, x: number, y: number, index: number): void {
   b.box("wood", x - 0.9, y, z0 + 0.02, 0.92, 2.1, 0.05, { color: 0xe9e3d6 });
   b.ball("steel", x - 0.55, y + 1, z0 + 0.09, 0.03);
   b.box("wood", x - 1.68, y, z1 - 1.98, 0.46, 0.46, 0.4, { color: 0xb98d62 });
-  b.panel("signs", x + 0.18, y + 1.5, z0 + 0.03, 0.56, 0.42, [512 * (index % 4), 1664, 500, 250]);
+  b.panel("peranakan", x + 0.18, y + 1.5, z0 + 0.034, 0.42, 0.42, [512 * (index % 2), 512 * (index % 3 === 0 ? 1 : 0), 256, 256]);
+  b.box("plain", x + 0.18, y + 1.25, z0 + 0.024, 0.54, 0.5, 0.012, { color: 0xf6f1e4 });
   b.box("wood", x + 0.18, y + 1.27, z0 + 0.012, 0.62, 0.47, 0.02, { color: 0x4a3626 });
   b.box("plain", x + 0.3, y + 0.003, z0 + 1.0, 1.5, 0.012, 0.8, { color: [0x7f9bb0, 0xb0705f, 0x8a9a6a][index % 3] });
   // Curtains drawn aside.
@@ -245,8 +246,9 @@ function buildBlock(b: City, block: IBlock): void {
         const pots = Math.floor(rand(i, f, 4) * 5);
         for (let p = 0; p < pots; p += 1) {
           const px = x + 0.9 + p * 0.42;
-          b.cylinder("plain", px, 0, 1.12, 0.1, 0.24, 8, [0xb4643c, 0x4a7fa5, 0xe4e0d4][p % 3], 0.14);
-          for (const yaw of [0, 1.57]) b.panel("broadLeaf", px, 0.62, 1.12, 0.78, 0.8, [0, 0, 1024, 1024], { yaw: yaw + p });
+          b.box("concrete", px, 0, 1, 0.36, 0.45, 0.3, { color: 0xc9c2b4 });
+          b.cylinder("plain", px, 0.45, 1, 0.09, 0.22, 10, [0xb4643c, 0x4a7fa5, 0xe4e0d4][p % 3], 0.13);
+          for (const yaw of [0.35, 1.2, 2.5]) b.panel("broadLeaf", px, 1.03, 0.94, 0.52, 0.8, [0, 0, 1024, 1024], { yaw: yaw + p * 0.1 });
         }
       }
     });
