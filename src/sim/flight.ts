@@ -2,8 +2,9 @@
 //
 // Arcade flight with real manners: height is speed, speed is height. Folding the wings trades
 // one for the other, flapping buys more of either, and spreading everything stops in the air.
-import type { IBox, IPillar } from "../world/contracts.js";
+import type { ISolids } from "../world/contracts.js";
 import { BOUNDS, WATER } from "../world/layout.js";
+import { inRing, onRing, overBox, solidsNear } from "../world/solids.js";
 
 export type FlightMode = "fly" | "perch" | "walk" | "tumble";
 export interface IControls {
@@ -17,16 +18,14 @@ export interface IControls {
   /** Pressed this step: one strong wing beat upward. */
   flap: boolean;
 }
-export interface IFlightWorld {
-  readonly boxes: readonly IBox[];
-  readonly pillars: readonly IPillar[];
-}
 export const FLIGHT = {
   radius: 0.17,
-  cruise: 10.5,
-  glide: 8,
+  cruise: 12,
+  /** Up here the wind carries: the bay is a kilometre wide. */
+  high: { from: 14, to: 70, bonus: 14 },
+  glide: 9,
   slow: 2.6,
-  dive: 24,
+  dive: 34,
   /** How quickly the flight path follows the look, per second. */
   turn: 4.6,
   gravity: 9.8,
@@ -66,8 +65,8 @@ export class Flight {
   bumped = 0;
   distance = 0;
 
-  private readonly world: IFlightWorld;
-  constructor(world: IFlightWorld) {
+  private readonly world: ISolids;
+  constructor(world: ISolids) {
     this.world = world;
   }
 
@@ -140,13 +139,15 @@ export class Flight {
 
   #fly(dt: number, c: IControls): void {
     const slow = c.thrust < -0.1;
+    const { from, to, bonus } = FLIGHT.high;
+    const wind = clamp((this.y - from) / (to - from), 0, 1) * bonus;
     const wanted = c.dive
       ? FLIGHT.dive
       : slow
         ? FLIGHT.slow
         : c.thrust > 0.1
-          ? FLIGHT.cruise
-          : FLIGHT.glide;
+          ? FLIGHT.cruise + wind
+          : FLIGHT.glide + wind * 0.4;
     const yawGoal = c.yaw + c.bank * -0.9;
     const before = this.yaw;
     const agility = FLIGHT.turn * (slow ? 1.5 : c.dive ? 0.62 : 1);
@@ -159,7 +160,7 @@ export class Flight {
     this.speed -= Math.sin(this.pitch) * FLIGHT.gravity * (c.dive ? 1.25 : 0.55) * dt;
     const ease = c.dive ? 0.9 : slow ? 3.4 : this.speed > wanted ? 0.55 : 1.6;
     this.speed += (wanted - this.speed) * Math.min(1, ease * dt);
-    this.speed = clamp(this.speed, 1.8, 30);
+    this.speed = clamp(this.speed, 1.8, 42);
     if (c.flap) {
       this.lift = Math.min(6, this.lift + FLIGHT.flapLift);
       this.speed = Math.min(this.speed + 0.8, Math.max(this.speed, FLIGHT.cruise + 2));
@@ -203,21 +204,10 @@ export class Flight {
 
   /** The highest surface under a point: ground, a box top or the water. */
   floorAt(x: number, y: number, z: number): number {
-    let floor = z > WATER.edgeZ && z < 192 ? WATER.level : 0;
-    for (const b of this.world.boxes)
-      if (
-        x > b.minX &&
-        x < b.maxX &&
-        z > b.minZ &&
-        z < b.maxZ &&
-        b.maxY <= y + 0.05 &&
-        b.maxY > floor
-      )
-        floor = b.maxY;
+    let floor = this.world.water?.(x, z) ? WATER.level : 0;
+    for (const b of solidsNear(this.world, x, z).boxes)
+      if (b.maxY <= y + 0.05 && b.maxY > floor && overBox(b, x, z)) floor = b.maxY;
     return floor;
-  }
-  overWater(): boolean {
-    return this.z > WATER.edgeZ && this.floorAt(this.x, this.y, this.z) === WATER.level;
   }
 
   #edges(dt: number): void {
@@ -233,7 +223,8 @@ export class Flight {
   #collide(ox: number, oy: number, oz: number): void {
     const r = FLIGHT.radius;
     const speedIn = this.speed;
-    for (const b of this.world.boxes) {
+    const near = solidsNear(this.world, this.x, this.z);
+    for (const b of near.boxes) {
       if (
         this.x < b.minX - r ||
         this.x > b.maxX + r ||
@@ -243,6 +234,10 @@ export class Flight {
         this.z > b.maxZ + r
       )
         continue;
+      if (b.ring !== undefined) {
+        this.#prism(b.ring, b.minY, b.maxY, oy, speedIn);
+        continue;
+      }
       const cx = clamp(this.x, b.minX, b.maxX);
       const cy = clamp(this.y, b.minY, b.maxY);
       const cz = clamp(this.z, b.minZ, b.maxZ);
@@ -287,7 +282,7 @@ export class Flight {
       }
       this.#touch(nx, ny, nz, speedIn);
     }
-    for (const p of this.world.pillars) {
+    for (const p of near.pillars) {
       if (this.y < p.minY - r || this.y > p.maxY + r) continue;
       const dx = this.x - p.x;
       const dz = this.z - p.z;
@@ -298,7 +293,7 @@ export class Flight {
       this.z = p.z + (dz / d) * reach;
       this.#touch(dx / d, 0, dz / d, speedIn);
     }
-    const water = this.z > WATER.edgeZ && this.z < 192;
+    const water = this.world.water?.(this.x, this.z) === true;
     const ground = (water ? WATER.level + 0.12 : 0) + r;
     if (this.y < ground) {
       this.y = ground;
@@ -308,6 +303,47 @@ export class Flight {
         this.lift = Math.max(this.lift, 0.8);
       } else this.#touch(0, 1, 0, speedIn);
     }
+  }
+
+  /** The same for an upright prism: out by the roof if it came from above, else by the nearest wall. */
+  #prism(
+    ring: readonly number[],
+    minY: number,
+    maxY: number,
+    oy: number,
+    speedIn: number,
+  ): void {
+    const r = FLIGHT.radius;
+    const inside = inRing(ring, this.x, this.z);
+    const [qx, qz] = onRing(ring, this.x, this.z);
+    let nx = this.x - qx;
+    let nz = this.z - qz;
+    const flat = Math.hypot(nx, nz) || 1e-6;
+    if (inside && (oy >= maxY || this.y > maxY)) {
+      this.y = maxY + r;
+      this.#touch(0, 1, 0, speedIn);
+      return;
+    }
+    if (inside && (oy <= minY || this.y < minY)) {
+      this.y = minY - r;
+      this.#touch(0, -1, 0, speedIn);
+      return;
+    }
+    if (inside) {
+      nx /= -flat;
+      nz /= -flat;
+      this.x = qx + nx * r;
+      this.z = qz + nz * r;
+      this.#touch(nx, 0, nz, speedIn);
+      return;
+    }
+    const ny = this.y - clamp(this.y, minY, maxY);
+    const d = Math.hypot(nx, ny, nz);
+    if (d >= r || d < 1e-6) return;
+    this.x = qx + (nx / d) * r;
+    this.y += (ny / d) * r - ny;
+    this.z = qz + (nz / d) * r;
+    this.#touch(nx / d, ny / d, nz / d, speedIn);
   }
 
   #touch(nx: number, ny: number, nz: number, speedIn: number): void {

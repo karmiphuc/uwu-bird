@@ -1,0 +1,161 @@
+// Fronts of the real towers, drawn by rule and not from a picture: windows, mullions, spandrels and
+// blinds stay sharp at any distance, and melt into their own average colour before they can shimmer.
+// The texture coordinate counts bays and storeys; the style rides on it in steps of STRIDE.
+import { DataTexture, NearestFilter, type Texture } from "three";
+import {
+  attribute,
+  float,
+  floor,
+  fract,
+  fwidth,
+  max,
+  min,
+  mix,
+  normalLocal,
+  positionWorld,
+  sin,
+  smoothstep,
+  step,
+  texture,
+  transformNormalToView,
+  uv,
+  vec2,
+  vec3,
+} from "three/tsl";
+import { MeshStandardNodeMaterial, type Node } from "three/webgpu";
+
+type Num = Node<"float">;
+
+export const STRIDE = 128;
+/** Added to the storey of a part that does not stand on the street, so it gets no lobby. */
+export const ALOFT = 96;
+interface IStyle {
+  /** Metres: one bay and one storey. */
+  readonly bay: number;
+  readonly floor: number;
+  /** Share of the bay and of the storey that is window. */
+  readonly w: number;
+  readonly h: number;
+  /** Panes across one window, and the frame between them as a share of a pane. */
+  readonly panes: number;
+  readonly frame: number;
+  /** 1 = the wall between the windows is glass too. */
+  readonly gloss: number;
+  /** How much of the sky the glass gives back. */
+  readonly mirror: number;
+}
+const style = (
+  bay: number,
+  storey: number,
+  w: number,
+  h: number,
+  panes: number,
+  frame: number,
+  gloss: number,
+  mirror: number,
+): IStyle => ({ bay, floor: storey, frame, gloss, h, mirror, panes, w });
+/** In the order tools/osm/build.mjs numbers them. */
+export const STYLES: readonly IStyle[] = [
+  style(3, 4.1, 0.97, 0.74, 2, 0.045, 1, 0.72), // curtain
+  style(3, 4, 0.96, 0.7, 2, 0.05, 1, 0.5), // dark
+  style(6, 3.9, 1, 0.48, 4, 0.04, 0, 0.5), // bands
+  style(3.2, 3.8, 0.56, 0.52, 1, 0.06, 0, 0.4), // punched
+  style(1.6, 3.9, 0.62, 0.86, 1, 0.05, 0, 0.45), // fins
+  style(5.4, 3.9, 0.8, 0.72, 3, 0.05, 0, 0.45), // grid
+  style(4.2, 3.3, 0.72, 0.62, 2, 0.05, 0, 0.35), // hotel
+  style(3.6, 3, 0.6, 0.48, 3, 0.07, 0, 0.3), // flats
+  style(4, 4.2, 0.9, 0.7, 2, 0.05, 0.3, 0.4), // green
+  style(2, 3.9, 0.5, 0.6, 2, 0.1, 0, 0.12), // colonial
+  style(7, 5, 0.72, 0.5, 4, 0.04, 0, 0.35), // mall
+  style(3, 3.8, 0.84, 0.82, 5, 0.3, 0, 0.2), // louvre
+  style(3.4, 4.4, 0.42, 0.58, 2, 0.1, 0, 0.15), // classic
+  style(3.2, 3.8, 0.46, 0.5, 2, 0.09, 0, 0.2), // brick
+  style(1.5, 4, 0.86, 0.8, 1, 0.05, 0.75, 0.6), // mullion
+  style(6, 4, 0.3, 0.3, 2, 0.06, 0, 0.2), // plain
+];
+
+/** Share of a pixel `wide` that lies on [0, on] of every unit: a box filter, exact at any size. */
+const pulse = (x: Num, on: Num, wide: Num) => {
+  const upTo = (t: Num) => floor(t).mul(on).add(min(fract(t), on));
+  return upTo(x.add(wide.mul(0.5)))
+    .sub(upTo(x.sub(wide.mul(0.5))))
+    .div(wide);
+};
+const hash = (a: Num, b: Num, salt: number) =>
+  fract(sin(a.mul(12.9898).add(b.mul(78.233)).add(salt)).mul(43758.5453));
+
+function table(): DataTexture {
+  const n = STYLES.length;
+  const data = new Uint8Array(n * 2 * 4);
+  STYLES.forEach((s, i) => {
+    const a = [s.w, s.h, s.panes / 8, s.frame, s.gloss, s.mirror, 0, 1];
+    a.slice(0, 4).forEach((v, k) => (data[i * 4 + k] = Math.round(v * 255)));
+    a.slice(4).forEach((v, k) => (data[(n + i) * 4 + k] = Math.round(v * 255)));
+  });
+  const t = new DataTexture(data, n, 2);
+  t.minFilter = NearestFilter;
+  t.magFilter = NearestFilter;
+  t.needsUpdate = true;
+  return t;
+}
+
+export function facadeMaterial(grime: Texture): MeshStandardNodeMaterial {
+  const material = new MeshStandardNodeMaterial();
+  const at = uv();
+  const kind = floor(at.x.div(STRIDE));
+  const u = at.x.sub(kind.mul(STRIDE));
+  const v = at.y;
+  const look = table();
+  const a = texture(look, vec2(kind.add(0.5).div(STYLES.length), 0.25));
+  const c = texture(look, vec2(kind.add(0.5).div(STYLES.length), 0.75));
+  const du = max(fwidth(at.x), 0.002);
+  const dv = max(fwidth(v), 0.002);
+  // The street storey is a tall lobby behind clear glass.
+  const lobby = step(v, 1);
+  const w = mix(a.r, float(0.9), lobby);
+  const h = mix(a.g, float(0.86), lobby);
+  const gloss = c.r;
+  const x = u.sub(float(1).sub(w).mul(0.5));
+  const y = v.sub(float(1).sub(h).mul(0.42));
+  const open = pulse(x, w, du).mul(pulse(y, h, dv));
+  const panes = max(a.b.mul(8), 1);
+  const px = fract(x).div(w).mul(panes);
+  const bars = pulse(px.add(a.a.mul(0.5)), a.a, du.div(w).mul(panes));
+  // One number for each pane; far away, where a pane is less than a pixel, its average.
+  const far = smoothstep(0.35, 1.1, max(du, dv));
+  const roomU = floor(x);
+  const roomV = floor(y);
+  const luck = mix(hash(roomU.add(kind.mul(7)), roomV, 1.7), float(0.5), far);
+  const blind = mix(
+    step(float(1).sub(luck.mul(luck).mul(0.85)), fract(y).div(h)),
+    float(0.2),
+    far,
+  ).mul(float(1).sub(lobby));
+  const paint = attribute("color", "vec3");
+  const wallDirt = texture(
+    grime,
+    vec2(positionWorld.x.add(positionWorld.z).div(17), positionWorld.y.div(37)),
+  );
+  const worn = float(1)
+    .sub(smoothstep(0.42, 0.75, wallDirt.r).mul(0.16))
+    .sub(wallDirt.g.mul(0.14));
+  const wall = mix(paint.mul(worn), paint.mul(0.4), gloss);
+  const inside = mix(vec3(0.035, 0.045, 0.05), paint.mul(0.34), gloss).mul(luck.mul(0.7).add(0.65));
+  const shaded = mix(inside, vec3(0.2, 0.195, 0.18), blind.mul(float(1).sub(gloss.mul(0.7))));
+  // A deep reveal: the lintel's shade lies on the top of the pane.
+  const reveal = float(1).sub(
+    smoothstep(0.78, 1, fract(y).div(h)).mul(float(1).sub(gloss)).mul(float(1).sub(far)).mul(0.55),
+  );
+  const pane = mix(shaded.mul(reveal), mix(paint.mul(0.55), vec3(0.32, 0.33, 0.34), gloss), bars);
+  const glass = open.mul(float(1).sub(bars));
+  material.colorNode = mix(wall, pane, open);
+  material.roughnessNode = mix(mix(float(0.8), float(0.2), gloss), float(0.06), glass);
+  material.metalnessNode = mix(gloss.mul(0.45), c.g, glass);
+  // No two panes hang quite true: each gives back its own bit of sky.
+  const tilt = vec3(hash(roomU, roomV, 3.1), hash(roomU, roomV, 5.3), hash(roomU, roomV, 9.7))
+    .sub(0.5)
+    .mul(0.028)
+    .mul(float(1).sub(far));
+  material.normalNode = transformNormalToView(normalLocal.add(tilt.mul(glass)).normalize());
+  return material;
+}

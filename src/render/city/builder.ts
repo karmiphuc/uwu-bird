@@ -8,7 +8,11 @@ import {
   Group,
   type Material,
   Mesh,
+  Path,
   Quaternion,
+  Shape,
+  ShapeGeometry,
+  Vector2,
   Vector3,
 } from "three";
 import type { IBox, IPerch, IPillar } from "../../world/contracts.js";
@@ -144,6 +148,54 @@ export class Builder<K extends string> {
       [p(u0, v0), p(u0 + lu, v0), p(u0 + lu, v0 + lv), p(u0, v0 + lv)],
       color,
     );
+  }
+
+  /** A flat outline with holes, seen from above (`down`: from below). Texture in metres of ground. */
+  poly(
+    key: K,
+    outline: readonly Vector3[],
+    color = 0xffffff,
+    holes: readonly (readonly Vector3[])[] = [],
+    down = false,
+  ): void {
+    const flat = (r: readonly Vector3[]): Vector2[] => r.map((p) => new Vector2(p.x, p.z));
+    const shape = new Shape(flat(outline));
+    for (const h of holes) shape.holes.push(new Path(flat(h)));
+    const cut = new ShapeGeometry(shape);
+    // The cut comes back flat and in its own order; the corners are found again by where they lie.
+    const id = (x: number, z: number): string => `${Math.fround(x)}:${Math.fround(z)}`;
+    const corners = new Map([...outline, ...holes.flat()].map((p) => [id(p.x, p.z), p]));
+    const at = cut.getAttribute("position");
+    const all = Array.from(
+      { length: at.count },
+      (_, i) => corners.get(id(at.getX(i), at.getY(i))) ?? V(at.getX(i), outline[0]?.y, at.getY(i)),
+    );
+    const order = Array.from(cut.index?.array ?? []);
+    const faces = Array.from({ length: order.length / 3 }, (_, i) => order.slice(i * 3, i * 3 + 3));
+    const t = this.surfaces[key].tile;
+    const b = this.#bucket(key);
+    tint.set(color);
+    const n = V(0, down ? -1 : 1, 0);
+    let size = 0;
+    const side = (f: readonly number[]): Vector3 => {
+      const [p, q, r] = f.map((i) => all[i] as Vector3) as [Vector3, Vector3, Vector3];
+      return V().subVectors(q, p).cross(V().subVectors(r, p));
+    };
+    for (const f of faces) {
+      const c = side(f);
+      if (c.lengthSq() > size) {
+        size = c.lengthSq();
+        n.copy(c).normalize();
+        if (n.y < 0 !== down) n.negate();
+      }
+    }
+    const start = b.position.length / 3;
+    for (const p of all) this.#vertex(b, p, n, p.x / t, -p.z / t);
+    for (const f of faces) {
+      const [p, q, r] = f as [number, number, number];
+      if (side(f).y < 0 === down) b.index.push(start + p, start + q, start + r);
+      else b.index.push(start + p, start + r, start + q);
+    }
   }
 
   /** A box standing on `y0`, centred on (x, z). */
@@ -441,25 +493,42 @@ export class Builder<K extends string> {
     put(from, x1, y0, y1);
   }
 
-  /** Adds a solid the bird cannot enter, given in the local frame; frames turn in quarters. */
+  /** Adds a solid the bird cannot enter, given in the local frame. */
   solid(x: number, y0: number, z: number, sx: number, sy: number, sz: number): void {
-    const [ax, ay, az] = this.world(x - sx / 2, y0, z - sz / 2);
-    const [bx, , bz] = this.world(x + sx / 2, y0, z + sz / 2);
-    const quarter = Math.abs(Math.sin(this.#yaw * 2)) < 0.02;
-    let minX = Math.min(ax, bx);
-    let maxX = Math.max(ax, bx);
-    let minZ = Math.min(az, bz);
-    let maxZ = Math.max(az, bz);
-    if (!quarter) {
-      const [cx, , cz] = this.world(x, y0, z);
-      const ex = (Math.abs(this.#cos) * sx + Math.abs(this.#sin) * sz) / 2;
-      const ez = (Math.abs(this.#sin) * sx + Math.abs(this.#cos) * sz) / 2;
-      minX = cx - ex;
-      maxX = cx + ex;
-      minZ = cz - ez;
-      maxZ = cz + ez;
-    }
-    this.boxes.push({ minX, maxX, minY: ay, maxY: ay + sy, minZ, maxZ });
+    this.prism(
+      [
+        [x - sx / 2, z - sz / 2],
+        [x + sx / 2, z - sz / 2],
+        [x + sx / 2, z + sz / 2],
+        [x - sx / 2, z + sz / 2],
+      ],
+      y0,
+      y0 + sy,
+      Math.abs(Math.sin(this.#yaw * 2)) < 0.002,
+    );
+  }
+  /** An upright solid over any outline; `plain` leaves the outline out where the box says it all. */
+  prism(
+    outline: readonly (readonly [number, number])[],
+    y0: number,
+    y1: number,
+    plain = false,
+  ): void {
+    const ring = outline.flatMap(([x, z]) => {
+      const [wx, , wz] = this.world(x, 0, z);
+      return [wx, wz];
+    });
+    const xs = ring.filter((_, i) => i % 2 === 0);
+    const zs = ring.filter((_, i) => i % 2 === 1);
+    const box = {
+      maxX: Math.max(...xs),
+      maxY: this.#y + y1,
+      maxZ: Math.max(...zs),
+      minX: Math.min(...xs),
+      minY: this.#y + y0,
+      minZ: Math.min(...zs),
+    };
+    this.boxes.push(plain ? box : { ...box, ring });
   }
   pillar(x: number, y0: number, z: number, radius: number, h: number): void {
     const [wx, wy, wz] = this.world(x, y0, z);

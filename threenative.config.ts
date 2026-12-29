@@ -48,6 +48,9 @@ const config: IThreeNativeConfig = {
   // Switch to "native" for a UI drawn as part of the rendered frame, with no web view and no
   // extra process — and own the appearance difference that comes with it.
   ui: { renderer: "web" },
+  // Every picture ships exactly as drawn. The land maps are distances, not colours: one lossy pass over
+  // them moves every kerb and shoreline.
+  assets: { textures: "none" },
   // One asset tree, one compiler, one representation per artifact. Uncomment, then cook:
   //   threenative build --target android   # cooks defaults.android; --profile <name> beats it
   // buildProfiles: {

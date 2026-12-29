@@ -33,5 +33,3 @@ export const shutter = (i: number): Rect => [
   256,
   512,
 ];
-/** 4 far facades: glass, stone fins, flats, hotel. */
-export const FACADE_CELL = 512;

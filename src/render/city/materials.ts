@@ -1,6 +1,7 @@
 // The city's materials. Photo textures give the grain; a world-wide stain map breaks up every
 // repeat and runs dirt down the walls; the vertex colour is the paint.
 import {
+  ClampToEdgeWrapping,
   Color,
   DoubleSide,
   FrontSide,
@@ -23,6 +24,7 @@ import {
 } from "three/tsl";
 import { MeshPhysicalNodeMaterial, MeshStandardNodeMaterial } from "three/webgpu";
 import type { ISurface } from "./builder.js";
+import { facadeMaterial } from "./facade.js";
 
 /** What the city needs from `ctx.assets`. */
 export interface ITextureSource {
@@ -36,7 +38,6 @@ const COLOUR = [
   "bay-pavement.webp",
   "bay-plaster.webp",
   "bay-wood.webp",
-  "facades.webp",
   "laundry.png",
   "leaf-broad.png",
   "leaf-frangipani.png",
@@ -58,7 +59,9 @@ const LINEAR = [
   "bay-pavement-normal.webp",
   "bay-plaster-normal.webp",
   "bay-wood-normal.webp",
+  "farland.webp",
   "grime.webp",
+  "land.webp",
   "ripples.png",
   "tex-bark-normal.webp",
   "tex-planks-normal.webp",
@@ -74,6 +77,10 @@ export async function loadTextures(source: ITextureSource): Promise<CityTextures
     map.wrapS = RepeatWrapping;
     map.wrapT = RepeatWrapping;
     map.anisotropy = 8;
+    if (name.endsWith("land.webp")) {
+      map.wrapS = ClampToEdgeWrapping;
+      map.wrapT = ClampToEdgeWrapping;
+    }
     if (colour) map.colorSpace = SRGBColorSpace;
     return [name, map];
   };
@@ -140,18 +147,6 @@ function stained(map: Texture | undefined, grime: Texture, look: ILook): MeshSta
   return material;
 }
 
-/** Far fronts: the dark parts of the picture are glass and mirror the sky, the rest is dull wall.
- * Towers stand in each other's shade, so they darken toward the street. */
-function facadeMaterial(map: Texture): MeshStandardNodeMaterial {
-  const material = new MeshStandardNodeMaterial({ vertexColors: true });
-  const paint = texture(map, uv()).rgb;
-  const glass = float(1).sub(smoothstep(0.05, 0.16, paint.g));
-  material.colorNode = paint.mul(mix(float(0.62), float(1), smoothstep(0, 60, positionWorld.y)));
-  material.roughnessNode = mix(float(0.82), float(0.1), glass);
-  material.metalnessNode = glass.mul(0.25);
-  return material;
-}
-
 /** Leaves: cut out by the picture's alpha, sun shining through them, shadowed like anything else. */
 export function leafMaterial(map: Texture, through: number, cut = 0.4): MeshPhysicalNodeMaterial {
   const material = new MeshPhysicalNodeMaterial({
@@ -188,8 +183,8 @@ export function createSurfaces(t: CityTextures) {
     vertexColors: true,
   });
   const glass = new MeshStandardNodeMaterial({
-    color: 0x2b3a3e,
-    metalness: 0.55,
+    color: 0x6f868c,
+    metalness: 0.78,
     roughness: 0.07,
     vertexColors: true,
   });
@@ -206,7 +201,12 @@ export function createSurfaces(t: CityTextures) {
     roughness: 0.55,
     vertexColors: true,
   });
-  const facade = facadeMaterial(t["facades.webp"]);
+  const facade = facadeMaterial(grime);
+  // Road paint lies on the asphalt: a nudge toward the lens keeps the two from flickering.
+  const paint = stained(undefined, grime, { roughness: 0.75, dirt: 1 });
+  paint.polygonOffset = true;
+  paint.polygonOffsetFactor = -2;
+  paint.polygonOffsetUnits = -4;
   const plain = stained(undefined, grime, { roughness: 0.62, dirt: 0.5 });
   const gloss = stained(undefined, grime, { roughness: 0.22 });
   for (const m of [plain, gloss, lit, glass]) m.side = FrontSide;
@@ -235,7 +235,7 @@ export function createSurfaces(t: CityTextures) {
     broadLeaf: surface(leafMaterial(t["leaf-broad.png"], 0x7f9a28), 1, { atlas: [1024, 1024] }),
     cloth: surface(cloth, 1, { atlas: [1024, 1024] }),
     concrete: surface(stained(t["bay-ground.webp"], grime, { roughness: 0.88, dirt: 1 }), 3.4),
-    facade: surface(facade, 1, { atlas: [1024, 1024] }),
+    facade: surface(facade, 1),
     floor: surface(stained(t["tiles-floor.webp"], grime, { roughness: 0.38, dirt: 0.5 }), 2.4, {
       castShadow: false,
     }),
@@ -258,6 +258,7 @@ export function createSurfaces(t: CityTextures) {
       stained(t["bay-metal.webp"], grime, { metalness: 0.35, roughness: 0.42, dirt: 0.5 }),
       2,
     ),
+    paint: surface(paint, 1, { castShadow: false }),
     paving: surface(
       stained(t["bay-pavement.webp"], grime, {
         bump: 0.8,

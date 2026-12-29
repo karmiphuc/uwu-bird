@@ -1,7 +1,7 @@
 // What the three halves of the game promise each other. Types only.
 import type { Object3D, PerspectiveCamera, Vector3 } from "three";
 
-/** An axis-aligned solid the bird cannot enter. `y` tops are landable. */
+/** A solid the bird cannot enter: a box, or with `ring` an upright prism inside that box. Tops are landable. */
 export interface IBox {
   minX: number;
   maxX: number;
@@ -9,6 +9,8 @@ export interface IBox {
   maxY: number;
   minZ: number;
   maxZ: number;
+  /** Outline as x, z, x, z ... for walls that do not run along an axis. */
+  ring?: readonly number[];
 }
 /** A round solid: trunks, columns, supertrees. */
 export interface IPillar {
@@ -27,10 +29,14 @@ export interface IPerch {
   yaw: number /** Set on the notable ones the explorer collects. */;
   name?: string;
 }
-export interface ICity {
-  readonly root: Object3D;
+export interface ISolids {
   readonly boxes: readonly IBox[];
   readonly pillars: readonly IPillar[];
+  /** Where the ground is water. Without it all is land. */
+  readonly water?: (x: number, z: number) => boolean;
+}
+export interface ICity extends ISolids {
+  readonly root: Object3D;
   readonly perches: readonly IPerch[];
   /** Once per drawn frame: wind, water, grass round the bird. */
   update(camera: PerspectiveCamera, bird: Vector3, elapsed: number, dt: number): void;

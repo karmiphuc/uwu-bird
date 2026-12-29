@@ -1,86 +1,51 @@
-// The one map of the game. Pure data: no Three.js, no DOM. The city builder, the people and the
-// rules all read these tables, so a bench and the couple sitting on it can never drift apart.
+// Where the people of the game are. Pure data: no Three.js, no DOM. The city builder, the people and
+// the rules all read these tables, so a bench and the couple sitting on it can never drift apart.
+// The town itself, true to the metre, is in land.ts.
 //
-// Metres. +X east, +Y up, +Z south (toward the bay). Ground is y = 0. A yaw is `rotation.y`:
+// Metres from the Merlion. +X east, +Y up, +Z south. Ground is y = 0. A yaw is `rotation.y`:
 // yaw 0 faces +Z, and yaw turns anticlockwise seen from above.
 
-export const WATER = { level: -1.6, edgeZ: 80 } as const;
+export const WATER = { level: -1.6 } as const;
 /** Where the bird may fly. Past the edge a sea breeze turns it round. */
-export const BOUNDS = { minX: -175, maxX: 165, minZ: -140, maxZ: 262, maxY: 175 } as const;
+export const BOUNDS = { minX: -680, maxX: 1330, minZ: -640, maxZ: 960, maxY: 340 } as const;
 
 /** Morning sun: azimuth from north over east, elevation, both in degrees. */
 export const SUN = { azimuth: 116, elevation: 17 } as const;
 
-export interface IBlock {
-  id: string;
-  number: string;
-  x: number;
-  z: number;
-  /** Metres along the long axis, and across it. */
-  length: number;
-  depth: number;
-  /** Storeys above the open void deck. */
-  floors: number;
-  /** "x": the long side runs east-west and the bedroom side faces +Z. "z": bedroom side faces +X. */
-  axis: "x" | "z";
-  tint: number;
-}
-/** Void deck 3.6 m, every storey above it 2.8 m. */
-export const HDB = { deck: 3.6, storey: 2.8 } as const;
-export const BLOCKS: readonly IBlock[] = [
-  {
-    id: "b118",
-    number: "118",
-    x: -28,
-    z: -78,
-    length: 64,
-    depth: 11,
-    floors: 12,
-    axis: "x",
-    tint: 0xe9c9a6,
-  },
-  {
-    id: "b119",
-    number: "119",
-    x: 44,
-    z: -84,
-    length: 52,
-    depth: 11,
-    floors: 14,
-    axis: "x",
-    tint: 0xb9d3d6,
-  },
-  {
-    id: "b120",
-    number: "120",
-    x: -96,
-    z: -88,
-    length: 56,
-    depth: 11,
-    floors: 10,
-    axis: "z",
-    tint: 0xe7b7a8,
-  },
-];
+const HALF = Math.PI / 2;
 
 /**
- * An open bedroom window on a block's +Z side with a real room behind it (bed, lamp, wardrobe).
- * `floor` counts storeys above the void deck from 0. Opening 2.4 m wide, 1.5 m high, sill 0.6 m
- * above the room's floor. The room is 4 m wide, 3.2 m deep.
+ * An open window of the Fullerton Hotel with a real room behind it (bed, lamp, wardrobe). The point is
+ * the wall's outer face at the room's floor, `yaw` looks out. Opening 2.4 m wide, 1.5 m high, sill
+ * 0.6 m above the floor. The room is 4 m wide, 3.2 m deep and 2.8 m high.
  */
 export interface ISleeperWindow {
   id: string;
-  block: string;
   x: number;
-  floor: number;
+  y: number;
+  z: number;
+  yaw: number;
 }
+/** The two straight fronts toward Fullerton Road that hold the rooms: a plane x = const and its bays. */
+export const FULLERTON = {
+  floors: [7, 11, 15],
+  fronts: [
+    { bay: 5, bays: 4, from: 18.75, x: -140 },
+    { bay: 5, bays: 6, from: 90.25, x: -141.2 },
+  ],
+} as const;
+const room = (id: string, front: 0 | 1, bay: number, floor: number): ISleeperWindow => {
+  const f = FULLERTON.fronts[front];
+  const y = FULLERTON.floors[floor] as number;
+  return { id, x: f.x, y, yaw: HALF, z: f.from + f.bay * (bay + 0.5) };
+};
 export const SLEEPER_WINDOWS: readonly ISleeperWindow[] = [
-  { id: "sleep-1", block: "b118", x: -48, floor: 1 },
-  { id: "sleep-2", block: "b118", x: -20, floor: 3 },
-  { id: "sleep-3", block: "b118", x: -38, floor: 5 },
-  { id: "sleep-4", block: "b118", x: -6, floor: 8 },
-  { id: "sleep-5", block: "b119", x: 32, floor: 2 },
-  { id: "sleep-6", block: "b119", x: 58, floor: 6 },
+  room("sleep-1", 0, 0, 0),
+  room("sleep-2", 0, 1, 2),
+  room("sleep-3", 0, 3, 1),
+  room("sleep-4", 1, 1, 0),
+  room("sleep-5", 1, 3, 2),
+  room("sleep-6", 1, 5, 1),
 ];
 
 export type AnchorKind =
@@ -102,56 +67,84 @@ export interface IAnchor {
   z: number;
   yaw: number;
 }
-
-const sleeperBeds: IAnchor[] = SLEEPER_WINDOWS.map((w) => {
-  const block = BLOCKS.find((b) => b.id === w.block) as IBlock;
-  return {
-    id: w.id,
-    kind: "bed",
-    x: w.x,
-    y: HDB.deck + HDB.storey * w.floor,
-    z: block.z + block.depth / 2 - 1.25,
-    // Head toward -X, so the sleeper lies along the window.
-    yaw: Math.PI / 2,
-  };
+/** A spot given in a turned frame, as `Builder.at` turns it. */
+const within = (
+  f: { x: number; z: number; yaw: number },
+  x: number,
+  z: number,
+): { x: number; z: number } => ({
+  x: f.x + x * Math.cos(f.yaw) + z * Math.sin(f.yaw),
+  z: f.z - x * Math.sin(f.yaw) + z * Math.cos(f.yaw),
 });
 
-const HALF = Math.PI / 2;
+/** Lau Pa Sat, the old octagonal market: its middle, its turn, and the middle of a side. */
+export const LAU_PA_SAT = {
+  x: -450,
+  z: 689.5,
+  yaw: 0.248,
+  apothem: 33.4,
+  eaves: 4.6,
+  /** Tables with game seats, in the turned frame. */
+  tables: { xs: [-9, 0, 9], zs: [14, 19.5, 25] },
+  /** Stalls stand back to back: counters at local z = -8 and 8, this wide each, four a side. */
+  stall: { depth: 4, front: 8, span: 5.5 },
+} as const;
+
+const sleeperBeds: IAnchor[] = SLEEPER_WINDOWS.map((w) => ({
+  id: w.id,
+  kind: "bed",
+  ...within(w, 0, -1.25),
+  y: w.y,
+  // The sleeper lies along the window.
+  yaw: w.yaw + HALF,
+}));
 /** Furniture the city builds and the people use. Bench couples sit 0.26 m either side of the middle. */
 export const ANCHORS: readonly IAnchor[] = [
   ...sleeperBeds,
-  // Void deck of 118: uncle asleep on a bench, two at the chess table.
-  { id: "nap-bench", kind: "bench", x: -34, y: 0, z: -75.2, yaw: 0 },
-  { id: "chess-a", kind: "stool", x: -18.62, y: 0, z: -76, yaw: HALF },
-  { id: "chess-b", kind: "stool", x: -17.38, y: 0, z: -76, yaw: -HALF },
-  // Void deck of 119: the study corner.
-  { id: "study-a", kind: "stool", x: 39.38, y: 0, z: -81.4, yaw: HALF },
-  { id: "study-b", kind: "stool", x: 47.38, y: 0, z: -81.4, yaw: HALF },
-  // The green.
-  { id: "lovers-1", kind: "bench", x: -14, y: 0, z: 9, yaw: Math.PI * 0.85 },
-  { id: "reader", kind: "bench", x: 10, y: 0, z: -22, yaw: -0.5 },
-  { id: "bench-3", kind: "bench", x: 30, y: 0, z: 6, yaw: -HALF },
-  { id: "zen-1", kind: "mat", x: -30, y: 0, z: 22, yaw: HALF },
-  { id: "zen-2", kind: "mat", x: -33.2, y: 0, z: 24.4, yaw: HALF },
-  { id: "zen-3", kind: "mat", x: -33.2, y: 0, z: 19.6, yaw: HALF },
-  { id: "taichi-1", kind: "stand", x: 8, y: 0, z: 30, yaw: HALF },
-  { id: "taichi-2", kind: "stand", x: 5.4, y: 0, z: 31.8, yaw: HALF },
-  { id: "taichi-3", kind: "stand", x: 5.4, y: 0, z: 28.2, yaw: HALF },
-  // Promenade by the bay.
-  { id: "lovers-2", kind: "bench", x: 18, y: 0, z: 71, yaw: 0 },
-  { id: "promenade-2", kind: "bench", x: -12, y: 0, z: 71, yaw: 0 },
-  { id: "promenade-3", kind: "bench", x: 48, y: 0, z: 71, yaw: 0 },
-  // Gardens lawn: a picnic for two.
-  { id: "lovers-3", kind: "mat", x: -72, y: 0, z: 22, yaw: 0.7 },
-  // Pre-wedding photo shoot in the shophouse street.
-  { id: "wedding", kind: "stand", x: 88, y: 0, z: 31, yaw: 0 },
-  { id: "photographer", kind: "stand", x: 88, y: 0, z: 36, yaw: Math.PI },
-  { id: "phone-man", kind: "stand", x: 82.5, y: 0, z: 14, yaw: HALF },
-  // Hawker centre tables: seat a faces +X, seat b faces -X over the same table.
-  ...[-31, -24, -17].flatMap((z, row) =>
-    [70, 78, 86].flatMap((x, col): IAnchor[] => [
-      { id: `hawker-${row}${col}a`, kind: "stool", x: x - 0.62, y: 0, z, yaw: HALF },
-      { id: `hawker-${row}${col}b`, kind: "stool", x: x + 0.62, y: 0, z, yaw: -HALF },
+  // Raffles Place Park, between the banks.
+  { id: "nap-bench", kind: "bench", x: -346, y: 0, z: 352, yaw: -HALF },
+  { id: "chess-a", kind: "stool", x: -349.62, y: 0, z: 337, yaw: HALF },
+  { id: "chess-b", kind: "stool", x: -348.38, y: 0, z: 337, yaw: -HALF },
+  // The waterfront in front of the Esplanade theatres.
+  { id: "study-a", kind: "stool", x: 47.38, y: 0, z: -230, yaw: HALF },
+  { id: "study-b", kind: "stool", x: 55.38, y: 0, z: -230, yaw: HALF },
+  // Esplanade Park, under the old rain trees.
+  { id: "lovers-1", kind: "bench", x: -127, y: 0, z: -233, yaw: 0.8 },
+  { id: "reader", kind: "bench", x: -161, y: 0, z: -186, yaw: 0.8 },
+  { id: "bench-3", kind: "bench", x: -90, y: 0, z: -238, yaw: 0.2 },
+  { id: "zen-1", kind: "mat", x: -188, y: 0, z: -150, yaw: HALF },
+  { id: "zen-2", kind: "mat", x: -191.2, y: 0, z: -147.6, yaw: HALF },
+  { id: "zen-3", kind: "mat", x: -191.2, y: 0, z: -152.4, yaw: HALF },
+  { id: "taichi-1", kind: "stand", x: -137, y: 0, z: -185, yaw: HALF },
+  { id: "taichi-2", kind: "stand", x: -139.6, y: 0, z: -183.2, yaw: HALF },
+  { id: "taichi-3", kind: "stand", x: -139.6, y: 0, z: -186.8, yaw: HALF },
+  // Merlion Park and the promenade in front of One Fullerton.
+  { id: "lovers-2", kind: "bench", x: -14.5, y: 0, z: 62, yaw: 1.3 },
+  { id: "promenade-2", kind: "bench", x: -23, y: 0, z: 92, yaw: 1.3 },
+  { id: "promenade-3", kind: "bench", x: -31, y: 0, z: 118, yaw: 1.3 },
+  // The lawn at Empress Place, by the river mouth: a picnic for two.
+  { id: "lovers-3", kind: "mat", x: -221, y: 0, z: -56, yaw: 0.7 },
+  // Boat Quay: a wedding shoot in front of the shophouses.
+  { id: "wedding", kind: "stand", x: -574, y: 0, z: -92, yaw: HALF },
+  { id: "photographer", kind: "stand", x: -569, y: 0, z: -92, yaw: -HALF },
+  { id: "phone-man", kind: "stand", x: -566, y: 0, z: -36, yaw: HALF },
+  // Lau Pa Sat: seat a faces local +X, seat b faces -X over the same table.
+  ...LAU_PA_SAT.tables.zs.flatMap((z, row) =>
+    LAU_PA_SAT.tables.xs.flatMap((x, col): IAnchor[] => [
+      {
+        id: `hawker-${row}${col}a`,
+        kind: "stool",
+        ...within(LAU_PA_SAT, x - 0.62, z),
+        y: 0,
+        yaw: HALF + LAU_PA_SAT.yaw,
+      },
+      {
+        id: `hawker-${row}${col}b`,
+        kind: "stool",
+        ...within(LAU_PA_SAT, x + 0.62, z),
+        y: 0,
+        yaw: LAU_PA_SAT.yaw - HALF,
+      },
     ]),
   ),
 ];
@@ -161,51 +154,8 @@ export const anchor = (id: string): IAnchor => {
   return found;
 };
 
-/** Open-sided food centre: roof on columns, stalls along the east (+X) side with signs. */
-export const HAWKER = {
-  minX: 62,
-  maxX: 98,
-  minZ: -40,
-  maxZ: -9,
-  roof: 5.2,
-  stallDepth: 4,
-} as const;
-/** Two rows of two-storey shophouses with five-foot ways, either side of a street. Units are 6 m wide. */
-export const SHOPHOUSES = {
-  street: { x: 88, minZ: 4, maxZ: 58, width: 14 },
-  /** Fronts at these x. The west row faces +X, the east row faces -X. Both 12 m deep, 10 m high. */
-  west: { frontX: 78, minZ: 4, units: 9 },
-  east: { frontX: 98, minZ: 4, units: 9 },
-} as const;
-export const GREEN = { minX: -52, maxX: 52, minZ: -50, maxZ: 46 } as const;
-export const PROMENADE = { minZ: 60, maxZ: 80 } as const;
-export const PLAYGROUND = { x: 30, z: -30, radius: 9 } as const;
-export const SUPERTREES = [
-  { x: -100, z: -8, height: 38 },
-  { x: -80, z: -26, height: 27 },
-  { x: -120, z: -28, height: 31 },
-  { x: -86, z: 8, height: 23 },
-  { x: -118, z: 12, height: 33 },
-] as const;
-/** Glass conservatory: half an ellipsoid. */
-export const DOME = { x: -130, z: 44, radiusX: 26, radiusZ: 15, height: 21 } as const;
-/** Fountain statue on a short pier: half lion, half fish, water from its mouth toward the bay. */
-export const STATUE = { x: -52, z: 88, height: 8.6 } as const;
-/** Three leaning towers under one long sky deck, across the bay. */
-export const SKYDECK = {
-  x: 50,
-  z: 236,
-  spacing: 38,
-  towerWidth: 24,
-  towerDepth: 16,
-  height: 132,
-  deckLength: 128,
-  deckWidth: 15,
-} as const;
-/** Lotus-shaped museum and spiky twin theatre domes on the far shore. */
-export const LOTUS = { x: -26, z: 212, radius: 19, height: 22 } as const;
-export const THEATRE = { x: -104, z: 216, radius: 21, height: 17 } as const;
-export const FAR_SHORE_Z = 192;
+/** The Merlion looks east over the bay. */
+export const MERLION = { x: -1.8, z: 7.3, yaw: HALF } as const;
 
 export type TreeKind = "rain" | "palm" | "angsana" | "frangipani";
 export interface ITree {
@@ -215,38 +165,40 @@ export interface ITree {
   crown: number;
   kind: TreeKind;
 }
+/** Trees the bird sits in and flies through; the thousands of others are in land.ts. */
 export const TREES: readonly ITree[] = [
-  // The green: big spreading rain trees.
-  { x: -18, z: 2, height: 14, crown: 11, kind: "rain" },
-  { x: 16, z: -16, height: 15, crown: 11, kind: "rain" },
-  { x: -36, z: -22, height: 13, crown: 10, kind: "rain" },
-  { x: 36, z: 22, height: 14, crown: 10, kind: "rain" },
-  { x: -38, z: 34, height: 12, crown: 9, kind: "rain" },
-  { x: -4, z: -40, height: 11, crown: 6, kind: "angsana" },
-  { x: 44, z: -46, height: 11, crown: 6, kind: "angsana" },
-  { x: -58, z: -52, height: 11, crown: 6, kind: "angsana" },
-  { x: 14, z: 42, height: 11, crown: 6, kind: "angsana" },
-  { x: 56, z: -4, height: 10, crown: 5.5, kind: "angsana" },
-  { x: 54, z: 40, height: 10, crown: 5.5, kind: "angsana" },
-  { x: -60, z: 4, height: 12, crown: 6, kind: "angsana" },
-  { x: -64, z: 44, height: 11, crown: 6, kind: "angsana" },
-  { x: -68, z: -40, height: 11, crown: 6, kind: "angsana" },
-  { x: 2, z: 12, height: 4.6, crown: 2.8, kind: "frangipani" },
-  { x: 24, z: 34, height: 4.4, crown: 2.6, kind: "frangipani" },
-  { x: -24, z: 40, height: 4.4, crown: 2.6, kind: "frangipani" },
-  { x: -60, z: 24, height: 4.8, crown: 2.8, kind: "frangipani" },
-  // Promenade palms.
-  ...[-120, -104, -88, -72, -36, -22, 4, 32, 62, 78, 94, 110].map(
-    (x, i): ITree => ({ x, z: 64, height: 9 + (i % 3) * 1.4, crown: 2.8, kind: "palm" }),
-  ),
+  // Merlion Park.
+  { x: -38, z: 18, height: 13, crown: 9, kind: "rain" },
+  { x: -21, z: 9, height: 10, crown: 5, kind: "angsana" },
+  { x: -32, z: 1.5, height: 10, crown: 5, kind: "angsana" },
+  { x: -6, z: 22, height: 9, crown: 2.8, kind: "palm" },
+  { x: -7, z: -4, height: 10, crown: 2.8, kind: "palm" },
+  { x: -12, z: 47, height: 9.5, crown: 2.8, kind: "palm" },
+  { x: -19.5, z: 74, height: 10, crown: 2.8, kind: "palm" },
+  { x: -27, z: 104, height: 9, crown: 2.8, kind: "palm" },
+  { x: -35, z: 130, height: 10, crown: 2.8, kind: "palm" },
+  // Esplanade Park.
+  { x: -132, z: -239, height: 15, crown: 11, kind: "rain" },
+  { x: -152, z: -205, height: 14, crown: 10, kind: "rain" },
+  { x: -98, z: -258, height: 14, crown: 10, kind: "rain" },
+  { x: -176, z: -138, height: 13, crown: 9, kind: "rain" },
+  { x: -196, z: -164, height: 12, crown: 6, kind: "angsana" },
+  { x: -118, z: -205.5, height: 4.6, crown: 2.8, kind: "frangipani" },
+  { x: -164, z: -171, height: 4.4, crown: 2.6, kind: "frangipani" },
+  // Empress Place, Raffles Place, the theatres.
+  { x: -214, z: -62, height: 13, crown: 9, kind: "rain" },
+  { x: -353, z: 353, height: 11, crown: 6, kind: "angsana" },
+  { x: -340, z: 328, height: 11, crown: 6, kind: "angsana" },
+  { x: 40, z: -233, height: 10, crown: 2.8, kind: "palm" },
+  { x: 63, z: -233, height: 9, crown: 2.8, kind: "palm" },
 ];
-/** The house crow's nest is in this tree's crown; the koel's own roost is in the first tree. */
-export const CROW_NEST = { x: 16, y: 12.4, z: -16 } as const;
-export const ROOST = { x: -14.5, y: 7.4, z: 5.5, yaw: 0.9 } as const;
+/** The house crow's nest is in a crown of Esplanade Park; the koel's own roost looks at the Merlion. */
+export const CROW_NEST = { x: -152, y: 11.6, z: -205 } as const;
+export const ROOST = { x: -32.6, y: 6.6, z: 15.6, yaw: 1.62 } as const;
 /** Where pigeons gather round dropped food. */
 export const PIGEON_SPOTS = [
-  { id: "pigeons-hawker", x: 57.5, z: -22 },
-  { id: "pigeons-green", x: 2, z: -6 },
-  { id: "pigeons-promenade", x: 34, z: 74 },
-  { id: "pigeons-street", x: 88, z: 50 },
+  { id: "pigeons-market", ...within(LAU_PA_SAT, 4.5, 29) },
+  { id: "pigeons-park", x: -150, z: -187 },
+  { id: "pigeons-merlion", x: -8.4, z: 27 },
+  { id: "pigeons-quay", x: -570.5, z: -62 },
 ] as const;

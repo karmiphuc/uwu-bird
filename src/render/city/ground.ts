@@ -1,258 +1,359 @@
-// The ground: one lawn with holes cut for roads and floors, curved paths, kerbs. Everything people
-// stand on is level with y = 0; the lawn lies 4 cm lower, so nothing shares a plane and flickers.
-import { CatmullRomCurve3, Vector3 } from "three";
-import { BLOCKS, HAWKER, PLAYGROUND } from "../../world/layout.js";
+// The real ground of Marina Bay, drawn from the distance map tools/osm/build.mjs makes: asphalt,
+// paving and lawn with exact edges, kerbs and yellow lines, quay walls, lane paint and bridges.
+import { BufferGeometry, Float32BufferAttribute, Mesh, PlaneGeometry, Vector3 } from "three";
+import {
+  float,
+  fract,
+  fwidth,
+  max,
+  mix,
+  normalMap,
+  positionWorld,
+  saturate,
+  smoothstep,
+  step,
+  texture,
+  vec2,
+  vec3,
+} from "three/tsl";
+import { MeshPhysicalNodeMaterial } from "three/webgpu";
+import { BRIDGES, FAR, LAND, PAINT, QUAYS, isWater } from "../../world/land.js";
 import type { City } from "./furniture.js";
-import type { SurfaceKey } from "./materials.js";
-import { CARPARK } from "./roadside.js";
+import type { CityTextures } from "./materials.js";
+import { tileOf } from "./towers.js";
 
 const V = (x: number, y: number, z: number): Vector3 => new Vector3(x, y, z);
-export const LAWN_Y = -0.04;
+/** Quays go down to the bed. */
+const BED = -4;
+/** Metres one step of the distance map stands for. */
+const REACH = 8 / 127;
 
-export interface IArea {
-  minX: number;
-  maxX: number;
-  minZ: number;
-  maxZ: number;
-}
-const area = (minX: number, maxX: number, minZ: number, maxZ: number): IArea => ({
-  minX,
-  maxX,
-  minZ,
-  maxZ,
-});
-const ROADS: readonly IArea[] = [area(-600, 600, -65.5, -58.5), area(114, 121, -58.5, 60)];
-const PAVED: readonly IArea[] = [
-  area(-600, 600, -58.5, -56.3),
-  area(-600, 600, -67.7, -65.5),
-  area(62, 111.8, -8.5, 60),
-  area(-600, 600, 60, 80),
-  area(111.8, 114, -56.3, 60),
-];
-/** Where nothing green grows, besides the paths. */
-const BARE: readonly IArea[] = [
-  area(CARPARK.minX - 0.2, CARPARK.maxX + 0.2, CARPARK.minZ - 0.2, -67.7),
-  ...ROADS,
-  ...PAVED,
-  area(HAWKER.minX - 0.4, HAWKER.maxX + 0.4, HAWKER.minZ - 0.4, HAWKER.maxZ + 0.6),
-  ...BLOCKS.map((b) => {
-    const [hx, hz] = b.axis === "x" ? [b.length / 2 + 1.2, 7.1] : [7.1, b.length / 2 + 1.2];
-    return area(b.x - hx, b.x + hx, b.z - hz, b.z + hz);
-  }),
-];
-
-/** Walks through the green and the gardens: points on the centre line, and the width. */
-const PATHS: readonly { width: number; points: readonly (readonly [number, number])[] }[] = [
-  {
-    width: 2.6,
-    points: [
-      [-28, -56.4],
-      [-24, -44],
-      [-15, -28],
-      [-3, -14],
-      [3, 0],
-      [4, 14],
-      [-2, 26],
-      [-3, 44],
-      [0, 60.2],
-    ],
-  },
-  {
-    width: 2.4,
-    points: [
-      [-60, -3],
-      [-46, -6],
-      [-26, -8],
-      [-3, -14],
-      [18, -7],
-      [36, -1],
-      [52, -5],
-      [62.2, -4],
-    ],
-  },
-  {
-    width: 2.2,
-    points: [
-      [43, -56.4],
-      [42, -46],
-      [40, -38],
-      [30, -19],
-      [18, -7],
-    ],
-  },
-  {
-    width: 2,
-    points: [
-      [4, 14],
-      [20, 14],
-      [33, 6],
-      [36, -1],
-    ],
-  },
-  {
-    width: 2,
-    points: [
-      [-46, -6],
-      [-44, 10],
-      [-40, 24],
-      [-22, 31],
-      [-2, 26],
-    ],
-  },
-  {
-    width: 3,
-    points: [
-      [-60, -3],
-      [-76, -6],
-      [-94, -14],
-      [-104, 2],
-      [-98, 22],
-      [-82, 36],
-      [-70, 48],
-      [-66, 60.2],
-    ],
-  },
-  {
-    width: 2.4,
-    points: [
-      [-104, 2],
-      [-130, -8],
-      [-150, 6],
-      [-158, 34],
-      [-150, 60.2],
-    ],
-  },
-];
-const curves = PATHS.map((p) => {
-  const curve = new CatmullRomCurve3(
-    p.points.map(([x, z]) => V(x, 0, z)),
-    false,
-    "centripetal",
+function groundMaterial(t: CityTextures, shore: boolean): MeshPhysicalNodeMaterial {
+  const material = new MeshPhysicalNodeMaterial({ roughness: 0.9, specularIntensity: 0.35 });
+  material.name = shore ? "Shore" : "Ground";
+  const p = vec2(positionWorld.x, positionWorld.z);
+  const map = texture(
+    t["land.webp"],
+    vec2(p.x.sub(LAND.x).div(LAND.size), float(1).sub(p.y.sub(LAND.z).div(LAND.size))),
   );
-  return { points: curve.getSpacedPoints(Math.ceil(curve.getLength() / 1.1)), width: p.width };
-});
+  const metres = (channel: typeof map.r) => channel.mul(255).sub(128).mul(REACH);
+  const road = metres(map.r);
+  const lawn = metres(map.g);
+  const water = metres(map.b);
+  const blur = max(fwidth(p.x).add(fwidth(p.y)).mul(0.5), 0.012);
+  const inside = (d: typeof road, at = 0) => saturate(d.sub(at).div(blur).add(0.5));
+  const band = (d: typeof road, from: number, to: number) =>
+    inside(d, from).sub(inside(d, to)).max(0);
+  const patches = texture(t["grime.webp"], vec2(p.x.div(23), p.y.div(19))).r;
+  const wide = texture(t["grime.webp"], vec2(p.x.div(171), p.y.div(139))).r;
 
-/** True where grass and shrubs may grow. */
-export function isLawn(x: number, z: number, margin = 0): boolean {
-  if (z > 60 || Math.hypot(x - PLAYGROUND.x, z - PLAYGROUND.z) < PLAYGROUND.radius + margin)
-    return false;
-  // The pavilion's floor.
-  if (Math.hypot(x + 12, z - 24) < 4.6 + margin) return false;
-  for (const a of BARE)
-    if (x > a.minX - margin && x < a.maxX + margin && z > a.minZ - margin && z < a.maxZ + margin)
-      return false;
-  for (const c of curves) {
-    const reach = c.width / 2 + 0.1 + margin;
-    for (const p of c.points)
-      if ((p.x - x) ** 2 + (p.z - z) ** 2 < reach * reach + 0.3) return false;
+  const tar = texture(t["asphalt.webp"], p.div(4)).rgb.mul(vec3(0.92, 0.94, 0.98));
+  const slabs = texture(t["bay-pavement.webp"], p.div(2.2)).rgb;
+  // Broad bands of darker granite, as the promenades have them.
+  const tone = mix(vec3(0.76, 0.73, 0.68), vec3(0.95, 0.88, 0.78), smoothstep(0.35, 0.65, wide));
+  const course = band(fract(p.x.add(p.y).div(9.9)).sub(0.5).mul(9.9), -0.33, 0.33).mul(0.16);
+  const paving = slabs.mul(tone).mul(float(1).sub(course));
+  const turf = (size: number) => texture(t["tex-grass.webp"], p.div(size)).rgb;
+  const grass = turf(1.7)
+    .mul(0.45)
+    .add(turf(7.9).mul(0.55))
+    .mul(mix(vec3(0.5, 0.56, 0.28), vec3(0.6, 0.6, 0.33), smoothstep(0.35, 0.7, wide)));
+
+  const onRoad = inside(road);
+  const onLawn = inside(lawn).mul(float(1).sub(onRoad));
+  let colour = mix(paving, grass, onLawn);
+  // Soil shows where the turf ends.
+  colour = mix(colour, vec3(0.16, 0.125, 0.085), band(lawn, 0, 0.07).mul(0.6));
+  colour = mix(colour, tar, onRoad);
+  colour = mix(colour, vec3(0.5, 0.48, 0.44), band(road, -0.17, 0));
+  const yellow = band(road, 0.3, 0.4).add(band(road, 0.52, 0.62));
+  colour = mix(colour, vec3(0.72, 0.5, 0.06), yellow.mul(0.8).mul(step(0.3, patches)));
+  // A coping of pale granite along the water.
+  colour = mix(colour, vec3(0.55, 0.53, 0.49), band(water, -0.55, 0.4).mul(float(1).sub(onRoad)));
+  const worn = float(1).sub(smoothstep(0.4, 0.78, patches).mul(0.26));
+  material.colorNode = colour.mul(worn);
+  material.roughnessNode = mix(mix(float(0.8), float(0.95), onLawn), float(0.88), onRoad).sub(
+    patches.sub(0.5).mul(0.2),
+  );
+  const relief = float(1).sub(onLawn).mul(float(1).sub(onRoad)).mul(0.8);
+  material.normalNode = normalMap(texture(t["bay-pavement-normal.webp"], p.div(2.2)), vec2(relief, relief));
+  if (shore) {
+    material.opacityNode = step(water, 0);
+    material.alphaTest = 0.5;
   }
-  return true;
+  return material;
 }
 
-function slab(b: City, key: SurfaceKey, a: IArea, y: number, color = 0xffffff, turn = false): void {
-  b.face(
-    key,
-    V(a.minX, y, a.maxZ),
-    V(a.maxX - a.minX, 0, 0),
-    V(0, 0, a.minZ - a.maxZ),
-    color,
-    turn,
+function farMaterial(t: CityTextures): MeshPhysicalNodeMaterial {
+  const material = new MeshPhysicalNodeMaterial({ roughness: 0.95, specularIntensity: 0.1 });
+  material.name = "Farland";
+  const p = vec2(positionWorld.x, positionWorld.z);
+  const map = texture(
+    t["farland.webp"],
+    vec2(p.x.sub(FAR.x).div(FAR.size), float(1).sub(p.y.sub(FAR.z).div(FAR.size))),
   );
-}
-/** What is left of `whole` once every hole is cut out of it. */
-function subtract(whole: IArea, holes: readonly IArea[]): IArea[] {
-  let parts = [whole];
-  for (const h of holes)
-    parts = parts.flatMap((p) => {
-      if (h.minX >= p.maxX || h.maxX <= p.minX || h.minZ >= p.maxZ || h.maxZ <= p.minZ) return [p];
-      const z0 = Math.max(p.minZ, h.minZ);
-      const z1 = Math.min(p.maxZ, h.maxZ);
-      return [
-        area(p.minX, p.maxX, p.minZ, z0),
-        area(p.minX, p.maxX, z1, p.maxZ),
-        area(p.minX, Math.max(p.minX, h.minX), z0, z1),
-        area(Math.min(p.maxX, h.maxX), p.maxX, z0, z1),
-      ].filter((r) => r.maxX - r.minX > 0.01 && r.maxZ - r.minZ > 0.01);
-    });
-  return parts;
+  const a = texture(t["grime.webp"], p.div(410)).r;
+  const c = texture(t["grime.webp"], p.div(67)).r;
+  material.colorNode = mix(
+    vec3(0.07, 0.1, 0.045),
+    vec3(0.3, 0.28, 0.25),
+    smoothstep(0.42, 0.6, a.mul(0.6).add(c.mul(0.4))),
+  );
+  material.opacityNode = step(map.b, 128 / 255);
+  material.alphaTest = 0.5;
+  return material;
 }
 
-function ribbon(
-  b: City,
-  key: SurfaceKey,
-  points: readonly Vector3[],
-  from: number,
-  to: number,
-  y: number,
-  color: number,
-): void {
-  const t = b.surfaces[key].tile;
-  const side = (i: number, off: number): Vector3 => {
-    const a = points[Math.max(0, i - 1)] as Vector3;
-    const c = points[Math.min(points.length - 1, i + 1)] as Vector3;
-    const p = points[i] as Vector3;
-    const len = Math.hypot(c.x - a.x, c.z - a.z);
-    return V(p.x + ((c.z - a.z) / len) * off, y, p.z - ((c.x - a.x) / len) * off);
+const CELL = 16;
+const ACROSS = LAND.size / CELL;
+/** For every square of the fine map: 0 all land, 1 a shore runs through it, 2 all water. */
+function squares(): Uint8Array {
+  const kinds = new Uint8Array(ACROSS * ACROSS);
+  for (let j = 0; j < ACROSS; j += 1)
+    for (let i = 0; i < ACROSS; i += 1) {
+      let wet = 0;
+      // One metre further than the square: the shoreline is smoother than the grid it was drawn on.
+      for (let z = -1; z <= CELL; z += 1)
+        for (let x = -1; x <= CELL; x += 1)
+          if (isWater(LAND.x + i * CELL + x + 0.5, LAND.z + j * CELL + z + 0.5)) wet += 1;
+      kinds[j * ACROSS + i] = wet === 0 ? 0 : wet === (CELL + 2) ** 2 ? 2 : 1;
+    }
+  return kinds;
+}
+/** The four strips round the fine map: x0, z0, x1, z1. */
+const ROUND = (() => {
+  const [x0, z0, x1, z1] = [FAR.x, FAR.z, FAR.x + FAR.size, FAR.z + FAR.size];
+  const [a0, c0, a1, c1] = [LAND.x, LAND.z, LAND.x + LAND.size, LAND.z + LAND.size];
+  return [
+    [x0, z0, x1, c0],
+    [x0, c1, x1, z1],
+    [x0, c0, a0, c1],
+    [a1, c0, x1, c1],
+  ] as const;
+})();
+/** The water's surface at height 0, left out where it would only lie under streets. */
+export function waterGeometry(): BufferGeometry {
+  const kinds = squares();
+  const position: number[] = [];
+  const index: number[] = [];
+  const put = (x0: number, z0: number, x1: number, z1: number): void => {
+    const k = position.length / 3;
+    position.push(x0, 0, z0, x0, 0, z1, x1, 0, z1, x1, 0, z0);
+    index.push(k, k + 1, k + 2, k, k + 2, k + 3);
   };
-  for (let i = 0; i < points.length - 1; i += 1) {
-    const q = [side(i, to), side(i, from), side(i + 1, from), side(i + 1, to)] as const;
-    b.quad(
-      key,
-      q,
-      q.map((p) => [p.x / t, -p.z / t] as const),
-      color,
+  for (let j = 0; j < ACROSS; j += 1)
+    for (let i = 0; i < ACROSS; i += 1) {
+      if (kinds[j * ACROSS + i] === 0) continue;
+      const from = i;
+      while (i + 1 < ACROSS && kinds[j * ACROSS + i + 1] !== 0) i += 1;
+      put(LAND.x + from * CELL, LAND.z + j * CELL, LAND.x + (i + 1) * CELL, LAND.z + (j + 1) * CELL);
+    }
+  for (const strip of ROUND) put(...strip);
+  const g = new BufferGeometry();
+  g.setAttribute("position", new Float32BufferAttribute(position, 3));
+  g.setAttribute(
+    "normal",
+    new Float32BufferAttribute(position.map((_, i) => (i % 3 === 1 ? 1 : 0)), 3),
+  );
+  g.setAttribute("uv", new Float32BufferAttribute(new Float32Array((position.length / 3) * 2), 2));
+  g.setIndex(index);
+  return g;
+}
+
+/** Flat meshes: inland squares, squares on a shore, and the land beyond the fine map. */
+export function createLand(t: CityTextures): Mesh[] {
+  const kinds = squares();
+  // 8 x 8 tiles of 256 m, each with its two meshes, so that the back of the bird costs nothing.
+  const TILES = 8;
+  const per = ACROSS / TILES;
+  const looks = [groundMaterial(t, false), groundMaterial(t, true)];
+  const meshes: Mesh[] = [];
+  for (let tz = 0; tz < TILES; tz += 1)
+    for (let tx = 0; tx < TILES; tx += 1)
+      for (const kind of [0, 1]) {
+        const g = new PlaneGeometry(CELL * per, CELL * per, per, per).rotateX(-Math.PI / 2);
+        g.translate(
+          LAND.x + (tx + 0.5) * per * CELL,
+          0,
+          LAND.z + (tz + 0.5) * per * CELL,
+        );
+        const index = g.index?.array as ArrayLike<number>;
+        const keep: number[] = [];
+        for (let j = 0; j < per; j += 1)
+          for (let i = 0; i < per; i += 1)
+            if (kinds[(tz * per + j) * ACROSS + tx * per + i] === kind)
+              for (let k = 0; k < 6; k += 1) keep.push(index[(j * per + i) * 6 + k] as number);
+        if (keep.length === 0) continue;
+        g.setIndex(keep);
+        const mesh = new Mesh(g, looks[kind]);
+        mesh.name = `city:ground-${tx}_${tz}|${kind ? "shore" : "inland"}`;
+        mesh.receiveShadow = true;
+        meshes.push(mesh);
+      }
+  const far = farMaterial(t);
+  for (const [ax, az, bx, bz] of ROUND) {
+    const g = new PlaneGeometry(bx - ax, bz - az).rotateX(-Math.PI / 2);
+    g.translate((ax + bx) / 2, 0, (az + bz) / 2);
+    const mesh = new Mesh(g, far);
+    mesh.name = "city:farland|far";
+    meshes.push(mesh);
+  }
+  return meshes;
+}
+
+/** The point and the sideways direction at every point of a line x, z, x, z ... */
+function sideways(line: readonly (readonly [number, number])[]): (readonly [number, number])[] {
+  return line.map((_, i) => {
+    const a = line[Math.max(0, i - 1)] as readonly [number, number];
+    const c = line[Math.min(line.length - 1, i + 1)] as readonly [number, number];
+    const l = Math.hypot(c[0] - a[0], c[1] - a[1]) || 1;
+    return [-(c[1] - a[1]) / l, (c[0] - a[0]) / l] as const;
+  });
+}
+
+function buildQuays(b: City): void {
+  for (const q of QUAYS) {
+    for (let i = 0; i + 3 < q.length; i += 2) {
+      const [ax, az, bx, bz] = q.slice(i, i + 4) as [number, number, number, number];
+      const long = Math.hypot(bx - ax, bz - az);
+      if (long < 0.01) continue;
+      b.district = tileOf("quay", ax, az);
+      // Whichever way the line runs, the wall faces the water.
+      const [nx, nz] = [-(bz - az) / long, (bx - ax) / long];
+      const wet = isWater((ax + bx) / 2 + nx * 1.5, (az + bz) / 2 + nz * 1.5);
+      const [p, r] = wet ? [V(ax, BED, az), V(bx, BED, bz)] : [V(bx, BED, bz), V(ax, BED, az)];
+      b.face("stone", p, r.clone().sub(p), V(0, -BED, 0), 0xb6ada0);
+    }
+  }
+}
+
+/** Dashes between the lanes. */
+function buildPaint(b: City): void {
+  for (const way of PAINT) {
+    const line = Array.from(
+      { length: way.p.length / 2 },
+      (_, i) => [way.p[i * 2] as number, way.p[i * 2 + 1] as number] as const,
     );
+    for (let i = 0; i < line.length - 1; i += 1) {
+      const [p, q] = [line[i] as readonly [number, number], line[i + 1] as readonly [number, number]];
+      const long = Math.hypot(q[0] - p[0], q[1] - p[1]);
+      const [dx, dz] = [(q[0] - p[0]) / (long || 1), (q[1] - p[1]) / (long || 1)];
+      for (let at = 1.5; at + 2 < long; at += 6)
+        for (let lane = 1; lane < way.l; lane += 1) {
+          const off = (lane - way.l / 2) * 3.3;
+          const [x, z] = [p[0] + dx * at - dz * off, p[1] + dz * at + dx * off];
+          b.district = tileOf("paint", x, z);
+          const [w, l] = [0.065, 2];
+          b.quad(
+            "paint",
+            [
+              V(x + dz * w, 0.012, z - dx * w),
+              V(x - dz * w, 0.012, z + dx * w),
+              V(x - dz * w + dx * l, 0.012, z + dx * w + dz * l),
+              V(x + dz * w + dx * l, 0.012, z - dx * w + dz * l),
+            ].reverse() as [Vector3, Vector3, Vector3, Vector3],
+            [
+              [0, 0],
+              [1, 0],
+              [1, 1],
+              [0, 1],
+            ],
+            0xe4e1d6,
+            Array(4).fill(V(0, 1, 0)),
+          );
+        }
+    }
+  }
+}
+
+function buildBridges(b: City): void {
+  for (const way of BRIDGES) {
+    const pts = Array.from({ length: way.p.length / 3 }, (_, i) =>
+      V(way.p[i * 3] as number, way.p[i * 3 + 1] as number, way.p[i * 3 + 2] as number),
+    );
+    const line = pts.map((p) => [p.x, p.z] as const);
+    const side = sideways(line);
+    const half = way.w / 2;
+    const thick = way.f === 1 ? 0.45 : 1.1;
+    const rail = 1.05;
+    let run = 0;
+    let next = 14;
+    b.district = tileOf("bridge", pts[0]?.x ?? 0, pts[0]?.z ?? 0, 512);
+    for (let i = 0; i < pts.length - 1; i += 1) {
+      const [p, q] = [pts[i] as Vector3, pts[i + 1] as Vector3];
+      const [m, n] = [side[i] as readonly [number, number], side[i + 1] as readonly [number, number]];
+      const at = (c: Vector3, s: readonly [number, number], off: number, y: number): Vector3 =>
+        V(c.x + s[0] * off, c.y + y, c.z + s[1] * off);
+      const long = p.distanceTo(q);
+      const tile = way.f === 1 ? 2.2 : 4;
+      const strip = (
+        key: "asphalt" | "paving" | "concrete",
+        a: number,
+        ya: number,
+        c: number,
+        yc: number,
+        color: number,
+      ): void =>
+        b.quad(
+          key,
+          [at(p, m, a, ya), at(p, m, c, yc), at(q, n, c, yc), at(q, n, a, ya)],
+          [
+            [a / tile, run / tile],
+            [(c + Math.abs(yc - ya)) / tile, run / tile],
+            [(c + Math.abs(yc - ya)) / tile, (run + long) / tile],
+            [a / tile, (run + long) / tile],
+          ],
+          color,
+        );
+      // Off the ground a little, so the ramp's foot does not flicker with the street.
+      const y = 0.03;
+      // `side` points to the left seen from above with z down, so the deck runs from + to -.
+      strip(way.f === 1 ? "paving" : "asphalt", half, y, -half, y, 0xffffff);
+      for (const s of [1, -1]) {
+        const [o, w] = [half * s, (half + 0.25) * s];
+        const flip = s > 0;
+        const run2 = (a: number, ya: number, c: number, yc: number, color: number): void =>
+          flip ? strip("concrete", a, ya, c, yc, color) : strip("concrete", c, yc, a, ya, color);
+        run2(w, -thick, w, rail, 0xd6d1c5);
+        run2(w, rail, o, rail, 0xe2ddd2);
+        run2(o, rail, o, y, 0xcdc8bc);
+      }
+      strip("concrete", -half - 0.25, -thick, half + 0.25, -thick, 0xa9a59b);
+      const [lo, hi] = [Math.min(p.y, q.y), Math.max(p.y, q.y)];
+      if (hi > 0.25) {
+        const quad = [half + 0.25, -half - 0.25].map((o) => [at(p, m, o, 0), at(q, n, o, 0)] as const);
+        const [[a0, a1], [c0, c1]] = quad as unknown as [
+          readonly [Vector3, Vector3],
+          readonly [Vector3, Vector3],
+        ];
+        b.prism(
+          [a0, a1, c1, c0].map((c) => [c.x, c.z] as const),
+          lo - thick,
+          (lo + hi) / 2 + 0.03,
+        );
+      }
+      run += long;
+      next -= long;
+      if (next < 0 && lo > 2.4) {
+        next = way.f === 1 ? 22 : 30;
+        for (const off of way.w > 9 ? [-half * 0.55, half * 0.55] : [0]) {
+          const c = at(p, m, off, 0);
+          const foot = isWater(c.x, c.z) ? BED : 0;
+          const r = way.f === 1 ? 0.35 : 0.85;
+          b.cylinder("concrete", c.x, foot, c.z, r, p.y - thick - foot, 14, 0xc9c4b8);
+          b.pillar(c.x, foot, c.z, r, p.y - thick - foot);
+        }
+        if (way.w > 9) {
+          const yaw = Math.atan2(-m[1], m[0]);
+          b.box("concrete", p.x, p.y - thick - 0.9, p.z, way.w * 0.8, 0.9, 1.6, { color: 0xc4bfb3, yaw });
+        }
+      }
+    }
   }
 }
 
 export function buildGround(b: City): void {
-  b.district = "ground";
-  for (const part of subtract(area(-600, 600, -520, 80), [...ROADS, ...PAVED]))
-    slab(b, "grassGround", part, LAWN_Y);
-  // Land out to where the haze takes it, or the sea shows behind the void decks.
-  for (const far of [
-    area(-3600, 3600, -3600, -520),
-    area(-3600, -600, -520, 80),
-    area(600, 3600, -520, 80),
-  ])
-    slab(b, "grassGround", far, LAWN_Y);
-  for (const r of ROADS) slab(b, "asphalt", r, -0.12);
-  for (const [i, p] of PAVED.entries())
-    slab(b, "paving", p, 0, [0xd9d2c4, 0xd9d2c4, 0xe3d6c2, 0xe6dccb, 0xd9d2c4][i], i === 2);
-  // A darker granite strip down the shophouse street, set a hair above the paving.
-  slab(b, "paving", area(83.4, 92.6, 4, 58), 0.006, 0xa9a59d);
-  for (const x of [83.3, 92.7])
-    b.box("concrete", x, -0.05, 31, 0.2, 0.062, 54, { color: 0x8f8a80 });
-  // Kerbs and road paint.
-  for (const [z, x0, x1] of [
-    [-58.55, -600, 114],
-    [-58.55, 121, 600],
-    [-65.45, -600, 600],
-  ] as const)
-    b.box("concrete", (x0 + x1) / 2, -0.2, z, x1 - x0, 0.205, 0.16, { color: 0xc4beb1 });
-  for (const x of [114.05, 120.95])
-    b.box("concrete", x, -0.2, 0.75, 0.16, 0.205, 118.3, { color: 0xc4beb1 });
-  for (let x = -300; x < 300; x += 6)
-    slab(b, "plain", area(x, x + 2.6, -62.06, -61.94), -0.112, 0xe9e6da);
-  for (let z = -54; z < 58; z += 6)
-    slab(b, "plain", area(117.44, 117.56, z, z + 2.6), -0.112, 0xe9e6da);
-  for (const z of [-65.1, -58.9])
-    for (const dz of [0, 0.2])
-      slab(
-        b,
-        "plain",
-        area(-300, 113, z - 0.05 + (z < -62 ? dz : -dz), z + 0.05 + (z < -62 ? dz : -dz)),
-        -0.112,
-        0xe2b93c,
-      );
-  for (let i = 0; i < 8; i += 1)
-    slab(b, "plain", area(-29.6, -25.6, -65.2 + i * 0.86, -64.75 + i * 0.86), -0.11, 0xf0eee4);
-  for (const c of curves) {
-    const w = c.width / 2;
-    ribbon(b, "paving", c.points, -w, w, 0, 0xddd0ba);
-    ribbon(b, "concrete", c.points, -w - 0.12, -w, 0.004, 0xb7b0a3);
-    ribbon(b, "concrete", c.points, w, w + 0.12, 0.004, 0xb7b0a3);
-  }
-  // Seawall down into the bay.
-  b.face("stone", V(-3600, -4, 80), V(7200, 0, 0), V(0, 4, 0), 0xb9b0a0);
+  buildQuays(b);
+  buildPaint(b);
+  buildBridges(b);
 }

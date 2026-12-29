@@ -32,10 +32,12 @@ import {
   vec3,
 } from "three/tsl";
 import { MeshStandardNodeMaterial } from "three/webgpu";
-import { FAR_SHORE_Z, WATER } from "../../world/layout.js";
-import { JET } from "./bay.js";
+import { MERLION, WATER } from "../../world/layout.js";
+import { waterGeometry } from "./ground.js";
 
 const MIRROR_LAYER = 3;
+/** The statue's mouth, and how far out the jet falls into the bay. */
+export const JET = { from: new Vector3(MERLION.x + 1.75, 6.75, MERLION.z), reach: 15 } as const;
 export function mirrored(object: Object3D): void {
   object.traverse((part) => part.layers.enable(MIRROR_LAYER));
 }
@@ -76,17 +78,16 @@ export function createWater(
   const facing = saturate(dot(normal, eye.div(away)));
   const fresnel = pow(float(1).sub(facing), 5).mul(0.98).add(0.02);
   if (mirror !== undefined) material.emissiveNode = mirror.reflectionAt(tilt.mul(0.1)).mul(fresnel);
-  const surface = new Mesh(new PlaneGeometry(7200, FAR_SHORE_Z - WATER.edgeZ), material);
-  surface.geometry.rotateX(-Math.PI / 2);
-  surface.position.set(0, WATER.level, (FAR_SHORE_Z + WATER.edgeZ) / 2);
+  const surface = new Mesh(waterGeometry(), material);
+  surface.position.y = WATER.level;
   surface.receiveShadow = true;
   surface.name = "bay-water";
 
   // The jet: one thick rope and a looser sheath, both torn by scrolling noise.
   const objects: Object3D[] = [surface];
   if (mirror?.target !== undefined) objects.push(mirror.target);
-  const end = new Vector3(JET.from.x, WATER.level, JET.landZ);
-  const bend = new Vector3(JET.from.x, JET.from.y + 0.9, JET.from.z + 6.2);
+  const end = new Vector3(JET.from.x + JET.reach, WATER.level, JET.from.z);
+  const bend = new Vector3(JET.from.x + 9, JET.from.y + 1.4, JET.from.z);
   const curve = new QuadraticBezierCurve3(JET.from, bend, end);
   for (const [radius, density, speed] of [
     [0.1, 0.75, 1.5],

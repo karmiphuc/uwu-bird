@@ -2,7 +2,19 @@
 // clump of leaf cards on every twig. Leaves carry the crown's own normals, so a crown is lit as one
 // round thing, and the sun shines through the far side of it.
 import { VIRTUAL_SHADOW_CASTER_LAYER, VIRTUAL_SHADOW_WIDE_CASTER_LAYER } from "@threenative/core";
-import { BufferAttribute, BufferGeometry, Color, Mesh, Vector3 } from "three";
+import {
+  BufferAttribute,
+  BufferGeometry,
+  Color,
+  CylinderGeometry,
+  InstancedMesh,
+  type Material,
+  Matrix4,
+  Mesh,
+  type PerspectiveCamera,
+  Quaternion,
+  Vector3,
+} from "three";
 import {
   attribute,
   normalLocal,
@@ -13,18 +25,10 @@ import {
   vec3,
 } from "three/tsl";
 import type { MeshStandardNodeMaterial } from "three/webgpu";
-import {
-  BLOCKS,
-  type ITree,
-  LOTUS,
-  ROOST,
-  SLEEPER_WINDOWS,
-  THEATRE,
-  TREES,
-} from "../../world/layout.js";
+import { ANCHORS, FULLERTON, type ITree, ROOST, TREES } from "../../world/layout.js";
+import { LAND, STREET_TREES, isGrass, isWater } from "../../world/land.js";
 import { rand } from "./builder.js";
 import type { City } from "./furniture.js";
-import { isLawn } from "./ground.js";
 import { type CityTextures, leafMaterial } from "./materials.js";
 
 const V = (x: number, y: number, z: number): Vector3 => new Vector3(x, y, z);
@@ -75,7 +79,7 @@ class Leaves {
       this.sway.push(phase, 0.25 + 0.75 * u, stiff);
     }
   }
-  mesh(material: MeshStandardNodeMaterial, name: string): Mesh {
+  geometry(): BufferGeometry {
     const count = this.position.length / 12;
     const index = new Uint32Array(count * 6);
     for (let i = 0; i < count; i += 1)
@@ -89,7 +93,10 @@ class Leaves {
     g.setIndex(new BufferAttribute(index, 1));
     g.computeBoundingBox();
     g.computeBoundingSphere();
-    const mesh = new Mesh(g, material);
+    return g;
+  }
+  mesh(material: MeshStandardNodeMaterial, name: string): Mesh {
+    const mesh = new Mesh(this.geometry(), material);
     mesh.name = name;
     mesh.receiveShadow = true;
     return mesh;
@@ -564,25 +571,18 @@ function frangipani(b: City, leaves: Leaves, t: ITree, seed: number): void {
   b.perch(`frangipani:${seed}`, crotch.x, crotch.y + 0.1, crotch.z, seed);
 }
 
-/** Distant trees: a short trunk and a heap of large sprays. */
-function farTree(
-  b: City,
-  leaves: Leaves,
-  x: number,
-  z: number,
-  h: number,
-  seed: number,
-  cards = 46,
-): void {
-  b.bar("bark", V(x, -0.3, z), V(x, h * 0.6, z), h * 0.03, 0xb7aa96, 5);
+/** A crown for the thousands of street trees, 10 m tall, standing at the origin: a heap of sprays. */
+function farTree(leaves: Leaves, seed: number, cards: number, flat: number): void {
+  const [x, z, h] = [0, 0, 10];
   const heart = V(x, h * 0.62, z);
   for (let k = 0; k < cards; k += 1) {
     const a = k * 2.39996;
-    const y = 1 - (k / cards) * 1.5;
+    const y = 1 - ((k + 0.5) / cards) * 1.5;
     const out = Math.sqrt(Math.max(0.05, 1 - y * y));
     const n = V(Math.sin(a) * out, y, Math.cos(a) * out);
-    const o = heart.clone().add(V(n.x * h * 0.34, n.y * h * 0.27, n.z * h * 0.34));
-    const size = h * (0.26 + rand(seed, k) * 0.12);
+    const o = heart.clone().add(V(n.x * h * flat, n.y * h * (0.44 - flat * 0.5), n.z * h * flat));
+    // Fewer sprays must be larger to fill the same crown.
+    const size = h * (0.2 + rand(seed, k) * 0.1) * Math.sqrt(60 / cards) ** 0.8;
     const up = V(n.x * 0.7, 0.55, n.z * 0.7)
       .normalize()
       .multiplyScalar(size);
@@ -601,7 +601,158 @@ function farTree(
   }
 }
 
-export function buildTrees(b: City, t: CityTextures): Mesh[] {
+const TILE = 128;
+/** Sprays in a crown, and up to how many metres from the lens that crown is drawn. */
+const DETAIL = [
+  { cards: 64, fronds: 1, until: 110 },
+  { cards: 26, fronds: 2, until: 420 },
+  { cards: 11, fronds: 3, until: 1700 },
+] as const;
+interface ITile {
+  readonly x: number;
+  readonly z: number;
+  /** One list for each level of detail. */
+  readonly levels: readonly Mesh[][];
+}
+export interface ITrees {
+  readonly meshes: readonly Mesh[];
+  /** Picks each tile's level of detail for this lens. */
+  update(camera: PerspectiveCamera): void;
+}
+
+/** The surveyed and planted trees of the real streets and parks. */
+function streetTrees(
+  b: City,
+  looks: readonly { leaf: Material; still: Material }[],
+  bark: readonly Material[],
+): ITrees {
+  const shapes = looks.map((_, kind) =>
+    DETAIL.map((d) => {
+      const to = new Leaves();
+      if (kind === 1) smallPalm(to, d.fronds);
+      else farTree(to, kind + 3, d.cards, kind === 2 ? 0.46 : 0.33);
+      return to.geometry();
+    }),
+  );
+  const trunk = (r0: number, r1: number, h: number): BufferGeometry => {
+    const g = new CylinderGeometry(r1, r0, h, 7, 1, true).translate(0, h / 2 - 0.3, 0);
+    const n = g.getAttribute("position").count;
+    g.setAttribute("color", new BufferAttribute(new Float32Array(n * 3).fill(0.68), 3));
+    const at = g.getAttribute("uv");
+    for (let i = 0; i < n; i += 1) at.setY(i, (at.getY(i) * h) / 1.3);
+    return g;
+  };
+  const trunks = [trunk(0.26, 0.15, 6.4), trunk(0.21, 0.13, 10.1), trunk(0.36, 0.2, 6.2)];
+  const taken = [...TREES.map((t) => [t.x, t.z, 6] as const), ...ANCHORS.map((a) => [a.x, a.z, 3] as const)];
+  const tiles = new Map<string, Matrix4[][]>();
+  const up = V(0, 1, 0);
+  for (let i = 0; i < STREET_TREES.length; i += 3) {
+    const [x, z] = [(STREET_TREES[i] as number) / 10, (STREET_TREES[i + 1] as number) / 10];
+    const kind = STREET_TREES[i + 2] as number;
+    if (taken.some(([tx, tz, r]) => Math.abs(tx - x) < r && Math.abs(tz - z) < r)) continue;
+    // Nothing tall before the hotel's open windows: the bird needs the way in.
+    if (FULLERTON.fronts.some((f) => x > f.x && x < f.x + 16 && z > f.from - 6 && z < f.from + f.bay * f.bays + 6))
+      continue;
+    const tall = ([0.75, 0.8, 1.15][kind] as number) + rand(x, z) * ([0.5, 0.45, 0.45][kind] as number);
+    const wide = tall * (0.9 + rand(x, z, 2) * 0.25);
+    const m = new Matrix4().compose(
+      V(x, 0, z),
+      new Quaternion().setFromAxisAngle(up, rand(x, z, 4) * TAU),
+      V(wide, tall, wide),
+    );
+    const key = `${Math.floor((x - LAND.x) / TILE)}:${Math.floor((z - LAND.z) / TILE)}`;
+    const lists = tiles.get(key) ?? [[], [], []];
+    lists[kind]?.push(m);
+    tiles.set(key, lists);
+    b.pillar(x, 0, z, ([0.22, 0.2, 0.32][kind] as number) * wide, 6 * tall);
+  }
+  const out: Mesh[] = [];
+  const placed: ITile[] = [];
+  for (const [key, lists] of tiles) {
+    const [i, j] = key.split(":").map(Number) as [number, number];
+    const levels: Mesh[][] = [[], [], []];
+    const put = (g: BufferGeometry, look: Material, list: Matrix4[], name: string): InstancedMesh => {
+      const mesh = new InstancedMesh(g, look, list.length);
+      list.forEach((m, n) => mesh.setMatrixAt(n, m));
+      mesh.computeBoundingSphere();
+      mesh.name = `${name}:${key}`;
+      mesh.receiveShadow = true;
+      out.push(mesh);
+      return mesh;
+    };
+    lists.forEach((list, kind) => {
+      if (list.length === 0) return;
+      const look = looks[kind] as { leaf: Material; still: Material };
+      DETAIL.forEach((_, d) =>
+        levels[d]?.push(put(shapes[kind]?.[d] as BufferGeometry, look.leaf, list, "leaves:far")),
+      );
+      const stem = put(trunks[kind] as BufferGeometry, bark[kind] as Material, list, "trunks");
+      levels[0]?.push(stem);
+      levels[1]?.push(stem);
+      shadeOnly(put(shapes[kind]?.[1] as BufferGeometry, look.still, list, "leafshade:far"));
+    });
+    placed.push({ levels, x: LAND.x + (i + 0.5) * TILE, z: LAND.z + (j + 0.5) * TILE });
+  }
+  return {
+    meshes: out,
+    update(camera) {
+      for (const tile of placed) {
+        const away = Math.max(
+          Math.abs(tile.x - camera.position.x) - TILE / 2,
+          Math.abs(tile.z - camera.position.z) - TILE / 2,
+          camera.position.y * 0.7,
+        );
+        const pick = DETAIL.findIndex((d) => away < d.until);
+        const all = new Set(tile.levels.flat());
+        const on = new Set(pick < 0 ? [] : tile.levels[pick]);
+        for (const mesh of all) mesh.visible = on.has(mesh);
+      }
+    },
+  };
+}
+/** Turns a mesh into a caster that no camera draws. */
+function shadeOnly(mesh: Mesh): void {
+  mesh.layers.set(VIRTUAL_SHADOW_CASTER_LAYER);
+  mesh.castShadow = true;
+  mesh.receiveShadow = false;
+}
+/** A street palm, 10 m tall at the origin. */
+function smallPalm(to: Leaves, step: number): void {
+  const [count, n] = [step === 1 ? 17 : step === 2 ? 11 : 7, step === 1 ? 4 : 2];
+  const wide = step === 1 ? 0.6 : step === 2 ? 0.8 : 1.1;
+  for (let k = 0; k < count; k += 1) {
+    const a = k * 2.39996;
+    const rise = 1.1 - (k / count) * 1.4;
+    const dir = V(Math.sin(a), 0, Math.cos(a));
+    const across = V(Math.cos(a), 0, -Math.sin(a));
+    const at = (t: number): Vector3 =>
+      V(0, 9.8 + 3.1 * (rise * 0.62 * t - (0.62 + rise * 0.22) * t * t), 0).addScaledVector(
+        dir,
+        3.1 * t * (1 - 0.16 * t),
+      );
+    for (let i = 0; i < n; i += 1) {
+      const p = at(i / n);
+      const along = at((i + 1) / n).sub(p);
+      const normal = across.clone().cross(along).normalize();
+      if (normal.y < 0) normal.negate();
+      for (const s of [-1, 1])
+        frond(
+          to,
+          p,
+          along,
+          across.clone().multiplyScalar(s * wide).add(V(0, -0.3, 0)),
+          i / n,
+          (i + 1) / n,
+          s,
+          normal.clone().addScaledVector(across, s * 0.35).normalize(),
+          0.9,
+          0.8 + i / n,
+        );
+    }
+  }
+}
+
+export function buildTrees(b: City, t: CityTextures): ITrees {
   b.district = "trees";
   const rain = windy(leafMaterial(t["leaf-rain.png"], 0x9bb52e, 0.35));
   const broad = windy(leafMaterial(t["leaf-broad.png"], 0x86a52a, 0.35));
@@ -628,9 +779,9 @@ export function buildTrees(b: City, t: CityTextures): Mesh[] {
       const a = rand(i, k, 71) * TAU;
       const out = tree.crown * (0.15 + 1.05 * rand(i, k, 72));
       const [x, z] = [tree.x + Math.sin(a) * out, tree.z + Math.cos(a) * out];
-      if (z > 60 || Math.abs(z + 62) < 6) continue;
+      if (isWater(x, z)) continue;
       const s = 0.1 + rand(i, k, 73) * 0.1;
-      const y = isLawn(x, z, 0) ? -0.015 : 0.012;
+      const y = isGrass(x, z) ? 0.02 : 0.012;
       const turn = rand(i, k, 74) * TAU;
       const [u, w] = [
         V(Math.cos(turn) * s, 0.01, -Math.sin(turn) * s),
@@ -660,50 +811,9 @@ export function buildTrees(b: City, t: CityTextures): Mesh[] {
   }
   b.perch("roost", ROOST.x, ROOST.y, ROOST.z, ROOST.yaw, "The old roost");
 
-  b.district = "fartrees";
-  const near = new Leaves();
-  const far = new Leaves();
-  let seed = 0;
-  const put = (x: number, z: number, h: number, to: Leaves, cards?: number): void => {
-    seed += 1;
-    farTree(b, to, x, z, h, seed, cards);
-  };
-  // Street trees along the road, a wood round the gardens, green between the far flats.
-  for (let x = -250; x < 250; x += 13) {
-    const at = x + rand(x, 1) * 4;
-    // In front of a block they stay small, and never before a low sleeper's window.
-    const block = BLOCKS.some((c) => c.axis === "x" && Math.abs(at - c.x) < c.length / 2 + 4);
-    const window = SLEEPER_WINDOWS.some((w) => w.floor < 4 && Math.abs(w.x - at) < 5);
-    if (Math.abs(x + 27.5) > 6 && !window)
-      put(at, -69, block ? 5.6 + rand(x, 3) * 1.1 : 7.5 + rand(x, 3) * 3, near, 70);
-    if ((x < -62 || x > 124) && isLawn(x, -54, 1)) put(x + 3, -54, 8 + rand(x, 4) * 3, near, 70);
-  }
-  for (let i = 0; i < 46; i += 1) {
-    const z = -130 + i * 4.2;
-    put(-172 - rand(i, 31) * 30, z, 11 + rand(i, 32) * 7, near, 60);
-    if (Math.abs(z + 62) > 7 && z < 56)
-      put(130 + rand(i, 33) * 34, z, 9 + rand(i, 34) * 6, near, 60);
-  }
-  for (let i = 0; i < 90; i += 1) {
-    const [x, z] = [-320 + rand(i, 41) * 640, -118 - rand(i, 42) * 230];
-    if (isLawn(x, z, 3)) put(x, z, 9 + rand(i, 43) * 7, far, 34);
-  }
-  for (let i = 0; i < 80; i += 1) {
-    const x = -330 + i * 8.3;
-    if (
-      Math.abs(x - LOTUS.x) < LOTUS.radius * 1.5 ||
-      Math.abs(x - THEATRE.x) < THEATRE.radius * 2.4
-    )
-      continue;
-    if (Math.abs(x - 50) < 56 || Math.abs(x + 26) < 30 || Math.abs(x + 104) < 48) {
-      if (i % 2) put(x, 204 + rand(i, 51) * 3, 6 + rand(i, 52) * 2, far, 26);
-    } else put(x, 206 + rand(i, 51) * 60, 9 + rand(i, 52) * 8, far, 32);
-  }
   meshes.push(
     fronds.mesh(frondLook, "leaves:palms"),
     rosettes.mesh(flowerLook, "leaves:frangipani"),
-    near.mesh(broad, "leaves:near"),
-    far.mesh(rain, "leaves:far"),
   );
   const still = {
     broad: leafMaterial(t["leaf-broad.png"], 0, 0.35),
@@ -717,10 +827,17 @@ export function buildTrees(b: City, t: CityTextures): Mesh[] {
     [frondLook, still.frond],
     [flowerLook, still.flower],
   ] as const;
-  const twins = meshes
-    .filter((mesh) => mesh.name !== "leaves:far")
-    .map((mesh) =>
-      stillShadow(mesh, pairs.find(([look]) => look === mesh.material)?.[1] ?? still.rain),
-    );
-  return [...meshes, ...twins];
+  const twins = meshes.map((mesh) =>
+    stillShadow(mesh, pairs.find(([look]) => look === mesh.material)?.[1] ?? still.rain),
+  );
+  const street = streetTrees(
+    b,
+    [
+      { leaf: broad, still: still.broad },
+      { leaf: frondLook, still: still.frond },
+      { leaf: rain, still: still.rain },
+    ],
+    [b.surfaces.bark.material, b.surfaces.palmBark.material, b.surfaces.bark.material],
+  );
+  return { meshes: [...meshes, ...twins, ...street.meshes], update: street.update };
 }
