@@ -84,7 +84,9 @@ export class Crowd {
   /** Whose head is within `reach` of a point. */
   under(x: number, y: number, z: number, reach: number): ITarget | undefined {
     return this.#actors.find(
-      (a) => a.person.root.visible && a.person.headTop(this.#point).distanceTo(new Vector3(x, y, z)) < reach,
+      (a) =>
+        a.person.root.visible &&
+        a.person.headTop(this.#point).distanceTo(new Vector3(x, y, z)) < reach,
     )?.target;
   }
 

@@ -22,10 +22,10 @@ const area = (r: Ring): number =>
   }, 0) / 2;
 /** Outline as pairs in metres, turned so that every wall faces outward (or inward, for a yard). */
 function ringOf(p: readonly number[], out = true): Ring {
-  const r = Array.from({ length: p.length / 2 }, (_, i): P2 => [
-    (p[i * 2] as number) / 10,
-    (p[i * 2 + 1] as number) / 10,
-  ]);
+  const r = Array.from(
+    { length: p.length / 2 },
+    (_, i): P2 => [(p[i * 2] as number) / 10, (p[i * 2 + 1] as number) / 10],
+  );
   return area(r) < 0 === out ? r : r.reverse();
 }
 /** The outline moved inward by `d`, corners mitred. */
@@ -41,7 +41,14 @@ export function inset(r: Ring, d: number): Ring {
   });
 }
 /** The upright box of least area round an outline: middle, half sizes, and the turn of its long side. */
-function boxOf(r: Ring): { x: number; z: number; long: number; short: number; dx: number; dz: number } {
+function boxOf(r: Ring): {
+  x: number;
+  z: number;
+  long: number;
+  short: number;
+  dx: number;
+  dz: number;
+} {
   let best = { dx: 1, dz: 0, long: 0, short: 0, x: 0, z: 0 };
   let least = Number.POSITIVE_INFINITY;
   r.forEach(([x, z], i) => {
@@ -151,7 +158,10 @@ function wall(
   const look = STYLES[s] as (typeof STYLES)[number];
   const long = Math.hypot(q[0] - p[0], q[1] - p[1]);
   if (long < 0.05) return;
-  const bays = Math.min(STRIDE - 3, Math.max(long < look.bay * 0.6 ? 0 : 1, Math.round(long / look.bay)));
+  const bays = Math.min(
+    STRIDE - 3,
+    Math.max(long < look.bay * 0.6 ? 0 : 1, Math.round(long / look.bay)),
+  );
   // A wall narrower than a bay stays blank: it shows the pier between two windows.
   const [u0, u1] = bays === 0 ? [0.999, 1.001] : [1, 1 + bays];
   const v = (y: number): number => (y0 > 1 ? ALOFT : 0) + (y - y0) / storey;
@@ -178,12 +188,22 @@ function flatRoof(b: City, r: Ring, holes: readonly Ring[], h: IBuilding): void 
   const lid = [0xb9b5ac, 0xc6c1b6, 0xa9a7a1, 0xb7ad9f][Math.floor(rand(size, h.t) * 4)] as number;
   const up = (q: Ring, y: number): Vector3[] => q.map(([x, z]) => V(x, y, z));
   if (rim === 0) {
-    b.poly("concrete", up(r, h.t), h.rc ?? lid, holes.map((q) => up(q, h.t)));
+    b.poly(
+      "concrete",
+      up(r, h.t),
+      h.rc ?? lid,
+      holes.map((q) => up(q, h.t)),
+    );
     return;
   }
   const inner = inset(r, 0.4);
   const top = h.t + rim;
-  b.poly("concrete", up(inner, h.t), h.rc ?? lid, holes.map((q) => up(q, h.t)));
+  b.poly(
+    "concrete",
+    up(inner, h.t),
+    h.rc ?? lid,
+    holes.map((q) => up(q, h.t)),
+  );
   r.forEach((p, i) => {
     const j = (i + 1) % r.length;
     const q = r[j] as P2;
@@ -194,9 +214,24 @@ function flatRoof(b: City, r: Ring, holes: readonly Ring[], h: IBuilding): void 
       [1, 0.2],
       [0, 0.2],
     ] as const;
-    b.quad("concrete", [V(p[0], h.t, p[1]), V(q[0], h.t, q[1]), V(q[0], top, q[1]), V(p[0], top, p[1])], uv, h.c);
-    b.quad("concrete", [V(p[0], top, p[1]), V(q[0], top, q[1]), V(iq[0], top, iq[1]), V(ip[0], top, ip[1])], uv, 0xd3cfc5);
-    b.quad("concrete", [V(iq[0], h.t, iq[1]), V(ip[0], h.t, ip[1]), V(ip[0], top, ip[1]), V(iq[0], top, iq[1])], uv, 0xbdb8ae);
+    b.quad(
+      "concrete",
+      [V(p[0], h.t, p[1]), V(q[0], h.t, q[1]), V(q[0], top, q[1]), V(p[0], top, p[1])],
+      uv,
+      h.c,
+    );
+    b.quad(
+      "concrete",
+      [V(p[0], top, p[1]), V(q[0], top, q[1]), V(iq[0], top, iq[1]), V(ip[0], top, ip[1])],
+      uv,
+      0xd3cfc5,
+    );
+    b.quad(
+      "concrete",
+      [V(iq[0], h.t, iq[1]), V(ip[0], h.t, ip[1]), V(ip[0], top, ip[1]), V(iq[0], top, iq[1])],
+      uv,
+      0xbdb8ae,
+    );
   });
   if (size < 150 || h.t < 12) return;
   // Plant room, cooling towers, ducts.
@@ -206,19 +241,25 @@ function flatRoof(b: City, r: Ring, holes: readonly Ring[], h: IBuilding): void 
   const seed = Math.round(o.x * 3 + o.z);
   b.at(o.x, h.t, o.z, yaw, () => {
     const [w, d] = [o.long * (0.5 + rand(seed) * 0.3), o.short * 0.8];
-    const fits = [-1, 1].every((s) => [-1, 1].every((k) => {
-      const [x, , z] = b.world((w / 2) * s, 0, (d / 2) * k);
-      return inRing(flat, x, z);
-    }));
+    const fits = [-1, 1].every((s) =>
+      [-1, 1].every((k) => {
+        const [x, , z] = b.world((w / 2) * s, 0, (d / 2) * k);
+        return inRing(flat, x, z);
+      }),
+    );
     const tall = 2.6 + rand(seed, 1) * 2.4;
     if (fits) {
       b.box("concrete", 0, 0, 0, w, tall, d, { color: 0xc9c5bb, skip: "y" });
       b.solid(0, 0, 0, w, tall, d);
     }
     for (let k = 0; k < Math.min(9, size / 120); k += 1) {
-      const [x, z] = [(rand(seed, k, 2) - 0.5) * o.long * 1.7, (rand(seed, k, 3) - 0.5) * o.short * 1.7];
+      const [x, z] = [
+        (rand(seed, k, 2) - 0.5) * o.long * 1.7,
+        (rand(seed, k, 3) - 0.5) * o.short * 1.7,
+      ];
       const [wx, , wz] = b.world(x, 0, z);
-      if (!inRing(flat, wx, wz) || (Math.abs(x) < w / 2 + 1.4 && Math.abs(z) < d / 2 + 1.4)) continue;
+      if (!inRing(flat, wx, wz) || (Math.abs(x) < w / 2 + 1.4 && Math.abs(z) < d / 2 + 1.4))
+        continue;
       b.box("metal", x, 0.3, z, 2.2, 1.5 + rand(seed, k) * 0.8, 1.6, { color: 0xc4c8c6 });
       b.box("concrete", x, 0, z, 2, 0.3, 1.4, { color: 0x9b978e, skip: "yY" });
     }
@@ -227,7 +268,11 @@ function flatRoof(b: City, r: Ring, holes: readonly Ring[], h: IBuilding): void 
 
 function pitched(b: City, r: Ring, h: IBuilding, planes: readonly Slope[]): void {
   const key = h.old === 1 || h.r === 2 || (h.r === 3 && h.t < 40) ? "roof" : "metal";
-  const color = h.rc ?? (key === "roof" ? ([0xe0b096, 0xd3a088, 0xc9967e][Math.floor(rand(h.t, r.length) * 3)] as number) : 0xb9c0c2);
+  const color =
+    h.rc ??
+    (key === "roof"
+      ? ([0xe0b096, 0xd3a088, 0xc9967e][Math.floor(rand(h.t, r.length) * 3)] as number)
+      : 0xb9c0c2);
   planes.forEach((a, i) => {
     let part = r;
     planes.forEach((c, j) => {
@@ -235,7 +280,11 @@ function pitched(b: City, r: Ring, h: IBuilding, planes: readonly Slope[]): void
         part = clip(part, (x, z) => c[0] * x + c[1] * z + c[2] - (a[0] * x + a[1] * z + a[2]));
     });
     if (part.length < 3 || Math.abs(area(part)) < 0.05) return;
-    b.poly(key, part.map(([x, z]) => V(x, h.t + Math.max(0, a[0] * x + a[1] * z + a[2]), z)), color);
+    b.poly(
+      key,
+      part.map(([x, z]) => V(x, h.t + Math.max(0, a[0] * x + a[1] * z + a[2]), z)),
+      color,
+    );
   });
 }
 
@@ -278,13 +327,21 @@ function building(b: City, raw: IBuilding): void {
       for (let k = 0; k < cuts.length - 1; k += 1) {
         const at = (t: number): P2 => [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t];
         const [m, n] = [at(cuts[k] as number), at(cuts[k + 1] as number)];
-        const up = (c: P2): number => eaves + (roof === undefined ? 0 : lift(roof.planes, c[0], c[1]));
+        const up = (c: P2): number =>
+          eaves + (roof === undefined ? 0 : lift(roof.planes, c[0], c[1]));
         wall(b, m, n, h.b, up(m), up(n), h.s, h.c, storey);
       }
     });
   if (roof === undefined) flatRoof(b, r, holes, top);
   else pitched(b, r, top, roof.planes);
-  if (h.b > 0.5) b.poly("concrete", r.map(([x, z]) => V(x, h.b, z)), 0xb3afa6, [], true);
+  if (h.b > 0.5)
+    b.poly(
+      "concrete",
+      r.map(([x, z]) => V(x, h.b, z)),
+      0xb3afa6,
+      [],
+      true,
+    );
   if (h.t - h.b > 0.6) b.prism(r, h.b, roof === undefined ? h.t + 0.6 : h.t, false);
 }
 
@@ -301,7 +358,12 @@ export function buildTowers(b: City): void {
     // A plain shaft on the map right beside the Merlion, which no photograph shows.
     if (h.c === SUPERTREE || SCULPTED.has(h.n) || (h.t === 11.1 && h.p[0] === -52)) continue;
     // The market is sculpted whole; the map has its annexes as plain boxes.
-    if (Math.hypot((h.p[0] as number) / 10 - LAU_PA_SAT.x, (h.p[1] as number) / 10 - LAU_PA_SAT.z) < 44 && h.t < 30) continue;
+    if (
+      Math.hypot((h.p[0] as number) / 10 - LAU_PA_SAT.x, (h.p[1] as number) / 10 - LAU_PA_SAT.z) <
+        44 &&
+      h.t < 30
+    )
+      continue;
     b.district = tileOf("town", (h.p[0] as number) / 10, (h.p[1] as number) / 10);
     const seen = SEEN[h.n];
     building(b, seen === undefined ? h : { ...h, c: seen[1], s: seen[0] });
@@ -309,9 +371,15 @@ export function buildTowers(b: City): void {
   for (const h of BEYOND) {
     b.district = tileOf("beyond", (h.p[0] as number) / 10, (h.p[1] as number) / 10, 2400);
     const r = ringOf(h.p);
-    const color = [0xe9e4da, 0xdcd6ca, 0xd9dcdd, 0xe6d8c6, 0xcfd4d6][Math.floor(rand(h.t, h.p[0]) * 5)] as number;
+    const color = [0xe9e4da, 0xdcd6ca, 0xd9dcdd, 0xe6d8c6, 0xcfd4d6][
+      Math.floor(rand(h.t, h.p[0]) * 5)
+    ] as number;
     const storey = storeyOf(h.s, h.t);
     r.forEach((p, i) => wall(b, p, r[(i + 1) % r.length] as P2, 0, h.t, h.t, h.s, color, storey));
-    b.poly("concrete", r.map(([x, z]) => V(x, h.t, z)), 0xb9b5ac);
+    b.poly(
+      "concrete",
+      r.map(([x, z]) => V(x, h.t, z)),
+      0xb9b5ac,
+    );
   }
 }

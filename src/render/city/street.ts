@@ -244,4 +244,3 @@ export function car(
     b.solid(0, 1, -0.2, 1.3, 0.47, 1.6);
   });
 }
-

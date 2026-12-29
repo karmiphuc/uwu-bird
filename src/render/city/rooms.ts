@@ -72,7 +72,6 @@ function sleeperRoom(b: City, index: number): void {
     b.box("metal", x + dx, y + 0.62, -0.1, 0.03, 1.47, 0.08, { color: FRAME });
 }
 
-
 export interface ILamp {
   readonly shade: MeshStandardNodeMaterial;
   readonly at: Vector3;

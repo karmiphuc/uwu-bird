@@ -76,7 +76,10 @@ export const STYLES: readonly IStyle[] = [
 
 /** Share of a pixel `wide` that lies on [0, on] of every unit: a box filter, exact at any size. */
 const pulse = (x: Num, on: Num, wide: Num) => {
-  const upTo = (t: Num) => floor(t).mul(on).add(min(fract(t), on));
+  const upTo = (t: Num) =>
+    floor(t)
+      .mul(on)
+      .add(min(fract(t), on));
   return upTo(x.add(wide.mul(0.5)))
     .sub(upTo(x.sub(wide.mul(0.5))))
     .div(wide);

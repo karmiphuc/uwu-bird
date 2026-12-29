@@ -188,7 +188,7 @@ export const TREES: readonly ITree[] = [
   // Empress Place, Raffles Place, the theatres.
   { x: -214, z: -62, height: 13, crown: 9, kind: "rain" },
   { x: -353, z: 353, height: 11, crown: 6, kind: "angsana" },
-  { x: -340, z: 328, height: 11, crown: 6, kind: "angsana" },
+  { x: -337, z: 345, height: 11, crown: 6, kind: "angsana" },
   { x: 40, z: -233, height: 10, crown: 2.8, kind: "palm" },
   { x: 63, z: -233, height: 9, crown: 2.8, kind: "palm" },
 ];

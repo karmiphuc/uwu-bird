@@ -24,8 +24,7 @@ export interface ICityContext {
   readonly assets: ITextureSource;
 }
 
-const districtOf = (a: IAnchor): string =>
-  a.kind === "bed" ? "rooms" : tileOf("near", a.x, a.z);
+const districtOf = (a: IAnchor): string => (a.kind === "bed" ? "rooms" : tileOf("near", a.x, a.z));
 
 export async function createCity(
   ctx: ICityContext,

@@ -48,7 +48,12 @@ function groundMaterial(t: CityTextures, shore: boolean): MeshPhysicalNodeMateri
   const wide = texture(t["grime.webp"], vec2(p.x.div(171), p.y.div(139))).r;
 
   const tar = texture(t["asphalt.webp"], p.div(4)).rgb.mul(vec3(0.92, 0.94, 0.98));
-  const slabs = mix(texture(t["bay-pavement.webp"], p.div(1.3)).rgb, texture(t["bay-pavement.webp"], vec2(p.x.add(p.y.mul(0.6)), p.y.sub(p.x.mul(0.6))).div(6.7)).rgb, 0.4);
+  const slabs = mix(
+    texture(t["bay-pavement.webp"], p.div(1.3)).rgb,
+    texture(t["bay-pavement.webp"], vec2(p.x.add(p.y.mul(0.6)), p.y.sub(p.x.mul(0.6))).div(6.7))
+      .rgb,
+    0.4,
+  );
   // Broad bands of darker granite, as the promenades have them.
   const tone = mix(vec3(0.5, 0.49, 0.47), vec3(0.68, 0.62, 0.55), smoothstep(0.35, 0.65, wide));
   const course = band(fract(p.x.add(p.y).div(9.9)).sub(0.5).mul(9.9), -0.33, 0.33).mul(0.16);
@@ -76,7 +81,10 @@ function groundMaterial(t: CityTextures, shore: boolean): MeshPhysicalNodeMateri
     patches.sub(0.5).mul(0.2),
   );
   const relief = float(1).sub(onLawn).mul(float(1).sub(onRoad)).mul(0.3);
-  material.normalNode = normalMap(texture(t["bay-pavement-normal.webp"], p.div(1.3)), vec2(relief, relief));
+  material.normalNode = normalMap(
+    texture(t["bay-pavement-normal.webp"], p.div(1.3)),
+    vec2(relief, relief),
+  );
   if (shore) {
     material.opacityNode = step(water, 0);
     material.alphaTest = 0.5;
@@ -146,14 +154,22 @@ export function waterGeometry(): BufferGeometry {
       if (kinds[j * ACROSS + i] === 0) continue;
       const from = i;
       while (i + 1 < ACROSS && kinds[j * ACROSS + i + 1] !== 0) i += 1;
-      put(LAND.x + from * CELL, LAND.z + j * CELL, LAND.x + (i + 1) * CELL, LAND.z + (j + 1) * CELL);
+      put(
+        LAND.x + from * CELL,
+        LAND.z + j * CELL,
+        LAND.x + (i + 1) * CELL,
+        LAND.z + (j + 1) * CELL,
+      );
     }
   for (const strip of ROUND) put(...strip);
   const g = new BufferGeometry();
   g.setAttribute("position", new Float32BufferAttribute(position, 3));
   g.setAttribute(
     "normal",
-    new Float32BufferAttribute(position.map((_, i) => (i % 3 === 1 ? 1 : 0)), 3),
+    new Float32BufferAttribute(
+      position.map((_, i) => (i % 3 === 1 ? 1 : 0)),
+      3,
+    ),
   );
   g.setAttribute("uv", new Float32BufferAttribute(new Float32Array((position.length / 3) * 2), 2));
   g.setIndex(index);
@@ -172,11 +188,7 @@ export function createLand(t: CityTextures): Mesh[] {
     for (let tx = 0; tx < TILES; tx += 1)
       for (const kind of [0, 1]) {
         const g = new PlaneGeometry(CELL * per, CELL * per, per, per).rotateX(-Math.PI / 2);
-        g.translate(
-          LAND.x + (tx + 0.5) * per * CELL,
-          0,
-          LAND.z + (tz + 0.5) * per * CELL,
-        );
+        g.translate(LAND.x + (tx + 0.5) * per * CELL, 0, LAND.z + (tz + 0.5) * per * CELL);
         const index = g.index?.array as ArrayLike<number>;
         const keep: number[] = [];
         for (let j = 0; j < per; j += 1)
@@ -232,7 +244,10 @@ function buildPaint(b: City): void {
       (_, i) => [way.p[i * 2] as number, way.p[i * 2 + 1] as number] as const,
     );
     for (let i = 0; i < line.length - 1; i += 1) {
-      const [p, q] = [line[i] as readonly [number, number], line[i + 1] as readonly [number, number]];
+      const [p, q] = [
+        line[i] as readonly [number, number],
+        line[i + 1] as readonly [number, number],
+      ];
       const long = Math.hypot(q[0] - p[0], q[1] - p[1]);
       const [dx, dz] = [(q[0] - p[0]) / (long || 1), (q[1] - p[1]) / (long || 1)];
       for (let at = 1.5; at + 2 < long; at += 6)
@@ -278,7 +293,10 @@ function buildBridges(b: City): void {
     b.district = tileOf("bridge", pts[0]?.x ?? 0, pts[0]?.z ?? 0, 512);
     for (let i = 0; i < pts.length - 1; i += 1) {
       const [p, q] = [pts[i] as Vector3, pts[i + 1] as Vector3];
-      const [m, n] = [side[i] as readonly [number, number], side[i + 1] as readonly [number, number]];
+      const [m, n] = [
+        side[i] as readonly [number, number],
+        side[i + 1] as readonly [number, number],
+      ];
       const at = (c: Vector3, s: readonly [number, number], off: number, y: number): Vector3 =>
         V(c.x + s[0] * off, c.y + y, c.z + s[1] * off);
       const long = p.distanceTo(q);
@@ -318,7 +336,9 @@ function buildBridges(b: City): void {
       strip("concrete", -half - 0.25, -thick, half + 0.25, -thick, 0xa9a59b);
       const [lo, hi] = [Math.min(p.y, q.y), Math.max(p.y, q.y)];
       if (hi > 0.25) {
-        const quad = [half + 0.25, -half - 0.25].map((o) => [at(p, m, o, 0), at(q, n, o, 0)] as const);
+        const quad = [half + 0.25, -half - 0.25].map(
+          (o) => [at(p, m, o, 0), at(q, n, o, 0)] as const,
+        );
         const [[a0, a1], [c0, c1]] = quad as unknown as [
           readonly [Vector3, Vector3],
           readonly [Vector3, Vector3],
@@ -342,7 +362,10 @@ function buildBridges(b: City): void {
         }
         if (way.w > 9) {
           const yaw = Math.atan2(-m[1], m[0]);
-          b.box("concrete", p.x, p.y - thick - 0.9, p.z, way.w * 0.8, 0.9, 1.6, { color: 0xc4bfb3, yaw });
+          b.box("concrete", p.x, p.y - thick - 0.9, p.z, way.w * 0.8, 0.9, 1.6, {
+            color: 0xc4bfb3,
+            yaw,
+          });
         }
       }
     }

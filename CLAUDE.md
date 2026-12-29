@@ -35,11 +35,11 @@ A change to an existing game repeats steps 2-3 for that change, then steps 5-8.
 ## This kit
 
 Source in `src/`: `conventions.ts`, `entities/`, `game.ts`, `main.ts`, `render/`, `scenes/`, `state.ts`, `ui/`, `worker-page.ts`, `worker.ts`.
-6 scenarios in `playtests/`; `playtests/survives.playtest.json` and `playtests/checkpoint-smoke.playtest.json` are the smoke proofs.
+The starter's `playtests/` are gone; `tools/` holds this game's own play scripts, and `pnpm test` runs `tools/real.mjs` on the build.
 Exposure policy: `src/render/exposure.ts` (`node_modules/create-threenative/agent-docs/references/auto-exposure.md`).
 Kit notes: `node_modules/create-threenative/agent-docs/references/kit-starter.md`.
 
-`Play`: a grid test arena (`src/render/arena.ts`) with a pickup, crate, jump gap and spawn; `platform()` builds both course ends.
+`Play`: the real Marina Bay (`src/render/city/`, map data from `tools/osm/build.mjs`), its people, pigeons and jobs (`src/sim/`).
 React mounts from `src/main.ts`; `src/game.ts` is portable. This repository owns gameplay and every visible choice in `src/render/`.
 
 ## Commands

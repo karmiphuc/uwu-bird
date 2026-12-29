@@ -1,5 +1,5 @@
 // Curved skins for the landmarks: a grid of points from a formula, lit with its true normals.
-import { Vector3 } from "three";
+import { MathUtils, Vector3 } from "three";
 import type { City } from "./furniture.js";
 import { ALOFT, STRIDE } from "./facade.js";
 import type { SurfaceKey } from "./materials.js";
@@ -7,7 +7,7 @@ import type { SurfaceKey } from "./materials.js";
 export const V = (x: number, y: number, z: number): Vector3 => new Vector3(x, y, z);
 export const TAU = Math.PI * 2;
 export const mix = (a: number, b: number, t: number): number => a + (b - a) * t;
-export const ease = (t: number): number => t * t * (3 - 2 * t);
+export const ease = (t: number): number => MathUtils.smoothstep(t, 0, 1);
 export type Outline = readonly (readonly [number, number])[];
 type Look = {
   color?: number;
@@ -65,7 +65,12 @@ export function skin(
       if (!look.skip?.(i, j))
         b.quad(
           key,
-          order.map((k) => at[c[k][1]]?.[c[k][0]]) as unknown as [Vector3, Vector3, Vector3, Vector3],
+          order.map((k) => at[c[k][1]]?.[c[k][0]]) as unknown as [
+            Vector3,
+            Vector3,
+            Vector3,
+            Vector3,
+          ],
           order.map((k): [number, number] => {
             const [ci, cj] = c[k];
             if (look.front !== undefined) {
@@ -177,9 +182,19 @@ export function front(
     color,
   );
 }
-type Rest = [y0: number, y1: number, style: number, bay: number, storey: number, color: number, lobby?: boolean];
+type Rest = [
+  y0: number,
+  y1: number,
+  style: number,
+  bay: number,
+  storey: number,
+  color: number,
+  lobby?: boolean,
+];
 export function fronts(b: City, ring: Outline, ...rest: Rest): void {
-  ring.forEach((p, i) => front(b, p, ring[(i + 1) % ring.length] as readonly [number, number], ...rest));
+  ring.forEach((p, i) =>
+    front(b, p, ring[(i + 1) % ring.length] as readonly [number, number], ...rest),
+  );
 }
 export const lid = (
   b: City,
@@ -188,4 +203,11 @@ export const lid = (
   y: number,
   color: number,
   down = false,
-): void => b.poly(key, ring.map(([x, z]) => V(x, y, z)), color, [], down);
+): void =>
+  b.poly(
+    key,
+    ring.map(([x, z]) => V(x, y, z)),
+    color,
+    [],
+    down,
+  );

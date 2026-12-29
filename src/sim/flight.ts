@@ -306,13 +306,7 @@ export class Flight {
   }
 
   /** The same for an upright prism: out by the roof if it came from above, else by the nearest wall. */
-  #prism(
-    ring: readonly number[],
-    minY: number,
-    maxY: number,
-    oy: number,
-    speedIn: number,
-  ): void {
+  #prism(ring: readonly number[], minY: number, maxY: number, oy: number, speedIn: number): void {
     const r = FLIGHT.radius;
     const inside = inRing(ring, this.x, this.z);
     const [qx, qz] = onRing(ring, this.x, this.z);

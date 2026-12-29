@@ -318,14 +318,7 @@ function broadTree(b: City, leaves: Leaves, t: ITree, look: ICrown, seed: number
       10,
       0xd3c6b2,
     );
-    for (let k = 0; k < 5; k += 1) {
-      const s = 1.9 + k * 0.3;
-      const from = V(ROOST.x + ux * s, climb(s), ROOST.z + uz * s);
-      const w = Math.atan2(ux, uz) + (k % 2 ? 1 : -1) * (0.7 + r(k, 70) * 0.5);
-      const end = V(from.x + Math.sin(w) * 1.2, from.y + 0.5, from.z + Math.cos(w) * 1.2);
-      b.tube("bark", [from, end], (n) => 0.03 * (1 - 0.7 * n), 5, 0xb9ab95);
-      clump(end, 5000 + k);
-    }
+    // No leaves on it: at the height of the lens they would be seen edge-on, as streaks across the bay.
   }
   for (let i = 0; i < look.limbs; i += 1) {
     const a = ((i + (r(i, 11) - 0.5) * 0.5) / look.limbs) * TAU;
@@ -587,12 +580,22 @@ function farTree(leaves: Leaves, seed: number, cards: number, flat: number): voi
     const o = heart.clone().add(V(n.x * h * flat, n.y * h * (0.56 - flat * 0.68), n.z * h * flat));
     // Fewer sprays must be larger to fill the same crown.
     const size = h * (0.2 + rand(seed, k) * 0.1) * Math.sqrt(60 / cards) ** 0.8 * (cap ? 1.25 : 1);
-    const up = V(Math.sin(a), cap ? 0.28 : 0.6, Math.cos(a)).normalize().multiplyScalar(size);
+    const up = V(Math.sin(a), cap ? 0.28 : 0.6, Math.cos(a))
+      .normalize()
+      .multiplyScalar(size);
     const side = V(Math.cos(a), (rand(seed, k, 2) - 0.5) * (cap ? 0.35 : 0.8), -Math.sin(a))
       .normalize()
       .multiplyScalar(size * 1.25);
     if (cap) o.addScaledVector(up, -0.5);
-    leaves.card(o, side, up, [n, n], k % 3 ? 0xffffff : 0xe2edbe, 0.62 + 0.38 * Math.max(0, y), 1.2);
+    leaves.card(
+      o,
+      side,
+      up,
+      [n, n],
+      k % 3 ? 0xffffff : 0xe2edbe,
+      0.62 + 0.38 * Math.max(0, y),
+      1.2,
+    );
   }
 }
 
@@ -638,7 +641,10 @@ function streetTrees(
     return g;
   };
   const trunks = [trunk(0.26, 0.15, 6.4), trunk(0.21, 0.13, 10.1), trunk(0.36, 0.2, 6.2)];
-  const taken = [...TREES.map((t) => [t.x, t.z, 6] as const), ...ANCHORS.map((a) => [a.x, a.z, 3] as const)];
+  const taken = [
+    ...TREES.map((t) => [t.x, t.z, 6] as const),
+    ...ANCHORS.map((a) => [a.x, a.z, 3] as const),
+  ];
   const tiles = new Map<string, Matrix4[][]>();
   const up = V(0, 1, 0);
   for (let i = 0; i < STREET_TREES.length; i += 3) {
@@ -646,9 +652,14 @@ function streetTrees(
     const kind = STREET_TREES[i + 2] as number;
     if (taken.some(([tx, tz, r]) => Math.abs(tx - x) < r && Math.abs(tz - z) < r)) continue;
     // Nothing tall before the hotel's open windows: the bird needs the way in.
-    if (FULLERTON.fronts.some((f) => x > f.x && x < f.x + 16 && z > f.from - 6 && z < f.from + f.bay * f.bays + 6))
+    if (
+      FULLERTON.fronts.some(
+        (f) => x > f.x && x < f.x + 16 && z > f.from - 6 && z < f.from + f.bay * f.bays + 6,
+      )
+    )
       continue;
-    const tall = ([0.75, 0.8, 1.15][kind] as number) + rand(x, z) * ([0.5, 0.45, 0.45][kind] as number);
+    const tall =
+      ([0.75, 0.8, 1.15][kind] as number) + rand(x, z) * ([0.5, 0.45, 0.45][kind] as number);
     const wide = tall * (0.9 + rand(x, z, 2) * 0.25);
     const m = new Matrix4().compose(
       V(x, 0, z),
@@ -666,7 +677,12 @@ function streetTrees(
   for (const [key, lists] of tiles) {
     const [i, j] = key.split(":").map(Number) as [number, number];
     const levels: Mesh[][] = [[], [], []];
-    const put = (g: BufferGeometry, look: Material, list: Matrix4[], name: string): InstancedMesh => {
+    const put = (
+      g: BufferGeometry,
+      look: Material,
+      list: Matrix4[],
+      name: string,
+    ): InstancedMesh => {
       const mesh = new InstancedMesh(g, look, list.length);
       list.forEach((m, n) => mesh.setMatrixAt(n, m));
       mesh.computeBoundingSphere();
@@ -735,11 +751,17 @@ function smallPalm(to: Leaves, step: number): void {
           to,
           p,
           along,
-          across.clone().multiplyScalar(s * wide).add(V(0, -0.3, 0)),
+          across
+            .clone()
+            .multiplyScalar(s * wide)
+            .add(V(0, -0.3, 0)),
           i / n,
           (i + 1) / n,
           s,
-          normal.clone().addScaledVector(across, s * 0.35).normalize(),
+          normal
+            .clone()
+            .addScaledVector(across, s * 0.35)
+            .normalize(),
           0.9,
           0.8 + i / n,
         );

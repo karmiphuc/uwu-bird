@@ -1,6 +1,7 @@
 # Where the uwu bird stands, and what comes next
 
-Milestone 1, 29 December 2026. The game can be played from title to ending. If there is a `HANDOFF.local.md` beside this
+Milestone 2, 30 December 2026. The invented town is gone: the game now plays in the real Marina Bay and business
+district, from OpenStreetMap and at true scale. It can be played from title to ending. If there is a `HANDOFF.local.md` beside this
 file, read it too: it holds what belongs to one computer only and is not in git.
 
 ## The wish
@@ -8,12 +9,16 @@ An exploration and casual game about being the "uwu bird" of Singapore: fly arou
 people, jokingly disturb lovers, steal food from pigeons, mock humans. So good, so fun, so photorealistic, with proper
 C++ post-processing, bootstrapped with ThreeNative.
 
+Since 30 December: the place must be the real Singapore, researched, from OpenStreetMap, with the landmarks sculpted to be
+exact; 60 pictures a second and photorealistic, without visible losses; the business district and the bay are enough.
+
 ## Works, and how it was checked
 | What | Check |
 |---|---|
 | All eleven jobs and the ending | `tools/all-jobs.mjs`: carried from place to place, but every act by real click or key and by the game's own rules |
 | Title, flying, singing, pause, "Start again" | `tools/real.mjs` on the start page of the finished web build |
-| 60 pictures a second at 1920x1080 on an M4, "high" quality | `tools/gpu.mjs`, asks the graphics chip itself; `tools/tour.mjs` for flying through all districts |
+| 60 pictures a second at 1920x1080 on an M4, "high" quality | `tools/gpu.mjs`, asks the graphics chip itself; `tools/tour.mjs` and `tools/route.mjs` for flying over the whole map |
+| Every resting place and seat against the drawing | `tools/textures/check.mjs` on `src/stage/city.html`: PASS |
 | Rules | `node --test tests/*.test.mjs`: 22 tests |
 | Type check, lint, format, web build | clean; the build is 65 MB |
 
@@ -24,7 +29,13 @@ C++ post-processing, bootstrapped with ThreeNative.
   230 million triangles in one frame and flight stuttered at 32 pictures a second.
 - **Quality is judged by pictures shown** (`src/render/shownFrames.ts`), not by the engine's graphics meter. That one read
   132 ms while the chip finished 60 a second, and dropped every game to "low", without shadows, after 15 seconds.
-- In `facades.webp` the material takes everything darker than about 25% for glass. Keep walls lighter, glass darker.
+- **The map is data** (`src/world/data/city.json`, `assets/city/land.webp`, `farland.webp`), made by `tools/osm/build.mjs`.
+  Never edit it by hand. Metres from the Merlion, +X east, +Z south. `src/world/layout.ts` holds only the game's own places.
+- `assets.textures: "none"` in `threenative.config.ts`: the asset cook would compress the ground's distance map and
+  fray every kerb and shore.
+- **The processor is the limit, not the graphics chip**: 640x360 took as long as 1920x1080. `tools/cost.mjs` with
+  `--uncapped` shows what a picture really costs, and each part of it. `autoBatch: false` (`src/game.ts`) alone gave back 2 to 3 ms.
+- The ground, water and lawns read the same distance map as the rules (`isWater`, `isRoad`, `isGrass` in `src/world/land.ts`).
 - "High" uses the cheaper bounced light (`finalGatherMethod: "irradianceField"`): a third less time, hardly visible.
 - Leaves, lawn and feathers need `MeshPhysicalNodeMaterial` with a low `specularIntensity`, or the low sun burns them white.
 - `vite.config.ts` must keep ignoring `.pnpm-store`, `.wt` and `tools`, or the dev server eats two processor cores.
@@ -42,23 +53,19 @@ C++ post-processing, bootstrapped with ThreeNative.
 - A real, visible window; other browsers; screens sharper than full HD (at 3840x2160 it ran at about 17 before the last speed-up).
 
 ## Known faults
-- The lotus stands in the water as one big pale patch; behind the towers the horizon is empty from high up.
-- In flight, about once a second the graphics chip finishes a picture 45 to 90 ms after the last one, though 60 a second are
-  sent. `tools/route.mjs` measures it; standing still it does not happen. Cause: redrawing the shadow map as the bird moves.
-  With shadows not following, or without tree or building shadows, it nearly goes away. No help: a wider `refreshStep`, smaller
-  far maps, no shadows from bowls, lanterns, panes and signs, hiding people, pigeons, grass or water. The metal parts
-  (railings, coolers, supertrees) do matter, but their shadows show. Untried: city meshes split into smaller pieces, so that
-  each shadow window draws only what lies in it.
+- Buildings that are not landmarks have the right outline and height, but a facade picked from sixteen patterns, not their own.
+- Some small park buildings and kiosks look like little white offices.
+- A bridge's deck climbs by rule, since the map holds no heights for it.
+- At 94 km/h along the whole map the graphics chip finishes about 4 in 100 pictures late (was 15); the game itself is late
+  10 times in 11,000. Cause: redrawing the shadow map as the bird moves.
 - Bird: a pale sheen on the nape against the sun; wing edges stand a little proud from straight ahead.
 - People: smooth skin close up. The kiss misses by a few centimetres for the older couples.
 - The starter's `playtests/` and `native-playtests/` are gone; `AGENTS.md` still mentions them. `pnpm test:native` is the starter's and has never been run here.
 
 ## Next, in this order
 1. Let a person play it and listen. Tune the beat, the mouse and the slippers by what they say.
-2. Done: `pnpm test` runs the type check, lint, format, the 22 tests, the build and `tools/real.mjs` on it, and fails if one fails.
-3. Done: far fronts repainted with depth, glass that mirrors, stepped towers; the haze starts 170 m away.
-4. Those late pictures in flight, if a player notices them at all: ask first, then split the city meshes.
-5. Ideas not asked for by the user, so only on their yes: the crow's nest and the egg.
+2. More buildings of the business district by name (`SEEN` in `src/render/city/towers.ts`), the small park buildings.
+3. Ideas not asked for by the user, so only on their yes: the crow's nest and the egg.
 
 ## Commands
 ```

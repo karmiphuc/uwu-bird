@@ -1,6 +1,15 @@
 // Morning traffic: cars, taxis and red buses that follow the real lanes and bridges round the bird.
 // Every shape is one set of instanced meshes sharing one list of places, so a hundred cars cost a few draws.
-import { InstancedBufferAttribute, InstancedMesh, type Material, Matrix4, type Mesh, type Object3D, type PerspectiveCamera, Vector3 } from "three";
+import {
+  InstancedBufferAttribute,
+  InstancedMesh,
+  type Material,
+  Matrix4,
+  type Mesh,
+  type Object3D,
+  type PerspectiveCamera,
+  Vector3,
+} from "three";
 import { BRIDGES, PAINT } from "../../world/land.js";
 import { Builder } from "./builder.js";
 import type { SurfaceKey, Surfaces } from "./materials.js";
@@ -22,21 +31,39 @@ interface IRoad {
 }
 function roads(): IRoad[] {
   const lines = [
-    ...PAINT.map((w) => ({ at: Array.from({ length: w.p.length / 2 }, (_, i) => V(w.p[i * 2] as number, 0, w.p[i * 2 + 1] as number)), lanes: w.l })),
-    ...BRIDGES.filter((w) => w.f !== 1).map((w) => ({ at: Array.from({ length: w.p.length / 3 }, (_, i) => V(w.p[i * 3] as number, w.p[i * 3 + 1] as number, w.p[i * 3 + 2] as number)), lanes: Math.max(1, Math.round(w.w / 3.5)) })),
+    ...PAINT.map((w) => ({
+      at: Array.from({ length: w.p.length / 2 }, (_, i) =>
+        V(w.p[i * 2] as number, 0, w.p[i * 2 + 1] as number),
+      ),
+      lanes: w.l,
+    })),
+    ...BRIDGES.filter((w) => w.f !== 1).map((w) => ({
+      at: Array.from({ length: w.p.length / 3 }, (_, i) =>
+        V(w.p[i * 3] as number, w.p[i * 3 + 1] as number, w.p[i * 3 + 2] as number),
+      ),
+      lanes: Math.max(1, Math.round(w.w / 3.5)),
+    })),
   ].filter((r) => r.at.length > 1);
   const all: IRoad[] = lines.map(({ at, lanes }) => {
     const run = [0];
-    for (let i = 1; i < at.length; i += 1) run.push((run[i - 1] as number) + (at[i] as Vector3).distanceTo(at[i - 1] as Vector3));
+    for (let i = 1; i < at.length; i += 1)
+      run.push((run[i - 1] as number) + (at[i] as Vector3).distanceTo(at[i - 1] as Vector3));
     return { at, lanes, long: run.at(-1) as number, next: [], run };
   });
   const heading = (r: IRoad, end: boolean): Vector3 => {
     const [a, c] = end ? [r.at.at(-2), r.at.at(-1)] : [r.at[0], r.at[1]];
-    return (c as Vector3).clone().sub(a as Vector3).normalize();
+    return (c as Vector3)
+      .clone()
+      .sub(a as Vector3)
+      .normalize();
   };
   for (const r of all) {
     const [end, way] = [r.at.at(-1) as Vector3, heading(r, true)];
-    r.next = all.flatMap((o, i) => (o !== r && (o.at[0] as Vector3).distanceTo(end) < 9 && heading(o, false).dot(way) > 0.35 ? [i] : []));
+    r.next = all.flatMap((o, i) =>
+      o !== r && (o.at[0] as Vector3).distanceTo(end) < 9 && heading(o, false).dot(way) > 0.35
+        ? [i]
+        : [],
+    );
   }
   return all;
 }
@@ -49,8 +76,10 @@ function bus(b: Builder<SurfaceKey>): void {
   b.box("gloss", 0, 2.55, 0, 2.5, 0.5, 11.8, { color: red });
   b.box("plain", 0, 0.3, 0, 2.3, 0.1, 11.4, { color: 0x1a1c1d });
   for (const s of [-1, 1]) {
-    for (let i = 0; i < 7; i += 1) b.box("plain", s * 1.235, 1.4, -4.9 + i * 1.63, 0.03, 1.15, 0.09, { color: 0x1d2021 });
-    for (const z of [-3.4, 3.7]) b.tube("plain", [V(s * 0.9, 0.48, z), V(s * 1.27, 0.48, z)], 0.48, 16, 0x1a1c1d, true);
+    for (let i = 0; i < 7; i += 1)
+      b.box("plain", s * 1.235, 1.4, -4.9 + i * 1.63, 0.03, 1.15, 0.09, { color: 0x1d2021 });
+    for (const z of [-3.4, 3.7])
+      b.tube("plain", [V(s * 0.9, 0.48, z), V(s * 1.27, 0.48, z)], 0.48, 16, 0x1a1c1d, true);
     b.box("plain", s * 0.9, 0.75, 5.92, 0.4, 0.18, 0.04, { color: 0xf4f7f8 });
     b.box("plain", s * 1, 0.8, -5.92, 0.25, 0.3, 0.04, { color: 0xb01c1c });
   }
@@ -66,11 +95,23 @@ interface ICar {
   slot: number;
 }
 const KINDS = [
-  { count: 13, draw: (b: Builder<SurfaceKey>) => car(b, 0, 0, 0, 0xe9ebec, SEDAN, false), half: 2.2 },
-  { count: 11, draw: (b: Builder<SurfaceKey>) => car(b, 0, 0, 0, 0x24282b, SEDAN, false), half: 2.2 },
+  {
+    count: 13,
+    draw: (b: Builder<SurfaceKey>) => car(b, 0, 0, 0, 0xe9ebec, SEDAN, false),
+    half: 2.2,
+  },
+  {
+    count: 11,
+    draw: (b: Builder<SurfaceKey>) => car(b, 0, 0, 0, 0x24282b, SEDAN, false),
+    half: 2.2,
+  },
   { count: 10, draw: (b: Builder<SurfaceKey>) => car(b, 0, 0, 0, 0x8b9196, HATCH, false), half: 2 },
   { count: 8, draw: (b: Builder<SurfaceKey>) => car(b, 0, 0, 0, 0x7b1f22, HATCH, false), half: 2 },
-  { count: 13, draw: (b: Builder<SurfaceKey>) => car(b, 0, 0, 0, 0x1f5fae, SEDAN, true), half: 2.2 },
+  {
+    count: 13,
+    draw: (b: Builder<SurfaceKey>) => car(b, 0, 0, 0, 0x1f5fae, SEDAN, true),
+    half: 2.2,
+  },
   { count: 8, draw: bus, half: 5.9 },
 ] as const;
 
@@ -98,7 +139,8 @@ export function createTraffic(surfaces: Surfaces, random: () => number = Math.ra
       mesh.receiveShadow = true;
       meshes.push(mesh);
     }
-    for (let slot = 0; slot < kind.count; slot += 1) cars.push({ kind: k, lane: 0, road: -1, s: 0, slot, speed: 0 });
+    for (let slot = 0; slot < kind.count; slot += 1)
+      cars.push({ kind: k, lane: 0, road: -1, s: 0, slot, speed: 0 });
     return places;
   });
   const m = new Matrix4();
@@ -125,7 +167,12 @@ export function createTraffic(surfaces: Surfaces, random: () => number = Math.ra
       locate(c);
       const d = Math.hypot(at.x - camera.position.x, at.z - camera.position.z);
       if (d > FAR * 0.95 || (!first && d < NEAR)) continue;
-      if (cars.some((o) => o !== c && o.road === c.road && o.lane === c.lane && Math.abs(o.s - c.s) < 16)) continue;
+      if (
+        cars.some(
+          (o) => o !== c && o.road === c.road && o.lane === c.lane && Math.abs(o.s - c.s) < 16,
+        )
+      )
+        continue;
       c.speed = 7 + random() * 5;
       return true;
     }
@@ -146,7 +193,8 @@ export function createTraffic(surfaces: Surfaces, random: () => number = Math.ra
         // Keep a gap to the one in front.
         let gap = Number.POSITIVE_INFINITY;
         for (const o of cars)
-          if (o !== c && o.road === c.road && o.lane === c.lane && o.s > c.s) gap = Math.min(gap, o.s - c.s - half - (KINDS[o.kind] as (typeof KINDS)[number]).half);
+          if (o !== c && o.road === c.road && o.lane === c.lane && o.s > c.s)
+            gap = Math.min(gap, o.s - c.s - half - (KINDS[o.kind] as (typeof KINDS)[number]).half);
         c.s += Math.min(c.speed, Math.max(0, gap - 2.5) * 0.9) * dt;
         const r = all[c.road] as IRoad;
         if (c.s > r.long) {
@@ -166,7 +214,9 @@ export function createTraffic(surfaces: Surfaces, random: () => number = Math.ra
         }
         side.crossVectors(up, ahead).normalize();
         const top = ahead.clone().cross(side);
-        m.makeBasis(side, top, ahead).setPosition(at).toArray(list.array, c.slot * 16);
+        m.makeBasis(side, top, ahead)
+          .setPosition(at)
+          .toArray(list.array, c.slot * 16);
       }
       started = true;
       for (const list of places) list.needsUpdate = true;

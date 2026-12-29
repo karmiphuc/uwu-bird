@@ -46,7 +46,10 @@ const heroes = city.heroes as Readonly<Record<string, readonly number[]>>;
 export function outline(name: string): readonly (readonly [number, number])[] {
   const p = heroes[name];
   if (p === undefined) throw new Error(`No outline "${name}" in city.json`);
-  return Array.from({ length: p.length / 2 }, (_, i) => [p[i * 2], p[i * 2 + 1]] as [number, number]);
+  return Array.from(
+    { length: p.length / 2 },
+    (_, i) => [p[i * 2], p[i * 2 + 1]] as [number, number],
+  );
 }
 
 type Kind = "water" | "grass" | "road";

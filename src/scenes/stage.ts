@@ -98,7 +98,7 @@ export function createStage(ctx: GameCtx, sample: IEnvironmentSample | undefined
     sceneResources: ctx.sceneResources,
   });
   // Clear air over the bay, thick at the horizon, where the land would end in a hard line.
-  tropicalHaze(ctx.scene, SUN_DIRECTION, 1.7, 420);
+  tropicalHaze(ctx.scene, SUN_DIRECTION, 1.5, 600);
   const { key, shadows } = setupLighting(
     ctx.scene,
     ctx.renderer.raw as Parameters<typeof setupLighting>[1],
