@@ -34,13 +34,13 @@ export default async ({ page, log, args }) => {
   for (const name of cases) await page.evaluate(off[name]);
   for (let round = 1; round <= 2; round += 1) {
     const r = await page.evaluate(() => new Promise((done) => {
-      const stops = [[-30, 9, 40], [-10, 10, 0], [-20, 24, -30], [30, 14, -50], [90, 12, -60], [88, 8, -10], [88, 6, 40], [60, 12, 70], [0, 10, 95], [-50, 14, 80], [-90, 18, 40], [-60, 14, 0], [-30, 9, 40]];
+      const stops = [[-30, 9, 40], [60, 12, 60], [330, 40, 130], [560, 30, -60], [760, 60, 40], [985, 30, 475], [700, 215, 330], [330, 120, 330], [-60, 60, 330], [-170, 70, 420], [-420, 40, 740], [-350, 60, 420], [-560, 14, -40], [-420, 20, -150], [-160, 14, -190], [20, 22, -200], [0, 12, -40], [-30, 9, 40]];
       const legs = stops.slice(1).map((b, i) => ({ a: stops[i], b, n: Math.hypot(b[0] - stops[i][0], b[1] - stops[i][1], b[2] - stops[i][2]) }));
       const total = legs.reduce((s, l) => s + l.n, 0);
       gpuLog.length = 0;
       const start = performance.now(); const track = []; let last = start;
       const tick = (now) => {
-        let far = ((now - start) / 1000) * 14;
+        let far = ((now - start) / 1000) * 35;
         if (far >= total) { done({ track, gpu: [...gpuLog], total }); return; }
         const leg = legs.find((l) => (far <= l.n ? true : ((far -= l.n), false)));
         const p = leg.a.map((v, i) => v + ((leg.b[i] - v) * far) / leg.n);

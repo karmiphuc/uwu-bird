@@ -218,10 +218,8 @@ function buildQuays(b: City): void {
       const long = Math.hypot(bx - ax, bz - az);
       if (long < 0.01) continue;
       b.district = tileOf("quay", ax, az);
-      // Both faces: the lines run either way round, and nobody ever sees the one in the soil.
-      const [p, r] = [V(ax, BED, az), V(bx, BED, bz)];
-      b.face("stone", p, r.clone().sub(p), V(0, -BED, 0), 0xb6ada0);
-      b.face("stone", r, p.clone().sub(r), V(0, -BED, 0), 0xb6ada0);
+      // The lines run with the water at (dz, -dx), which is the side `face` shows for the way back.
+      b.face("stone", V(bx, BED, bz), V(ax - bx, 0, az - bz), V(0, -BED, 0), 0xb6ada0);
     }
   }
 }

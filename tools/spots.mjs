@@ -1,5 +1,5 @@
 // node tools/play.mjs --url "http://127.0.0.1:5199/main.html?test=1" --script tools/spots.mjs --out spots
-// The awkward places: roof edge from below and above, the dive, the guide high up, both sides of a window.
+// The awkward places: roof edge from below and above, the dive, the guide high up.
 export default async ({ page, shot, log }) => {
   await page.getByRole("button", { name: "Wake them up" }).click({ timeout: 60000 });
   await page.waitForTimeout(2000);
@@ -10,10 +10,10 @@ export default async ({ page, shot, log }) => {
     await shot(name);
     console.log(name, "|", await guide());
   };
-  await at("edge-out", 59.5, 4.6, -24, Math.PI / 2, 0.1);
-  await at("edge-in", 64, 4.4, -24, -Math.PI / 2, 0.1);
-  await at("on-roof", 68, 7.4, -24, Math.PI / 2, -0.35);
-  for (const [name, x, y, z, yaw, pitch] of [["dive", -20, 45, -30, 0.4, -0.7], ["dive-side", 20, 45, 20, 2.2, -0.5]]) {
+  await at("market-edge", -466, 4.2, 722, 3.4, 0.1);
+  await at("market-in", -452, 3, 700, 0.25, 0.1);
+  await at("market-roof", -455, 9.5, 708, 3.4, -0.35);
+  for (const [name, x, y, z, yaw, pitch] of [["dive", -60, 75, 60, 1.2, -0.7], ["dive-side", 60, 60, 20, 2.2, -0.5]]) {
     await page.evaluate(([x, y, z, a, p]) => { uwu.flight.place(x, y, z, a, "perch"); uwu.view.set(a, p); }, [x, y, z, yaw, pitch]);
     await page.waitForTimeout(200);
     await page.keyboard.press("Space");
@@ -24,7 +24,5 @@ export default async ({ page, shot, log }) => {
     console.log(name, "|", await guide());
     await page.keyboard.up("ShiftLeft");
   }
-  // Flies at the roof from every side: it must stop him or carry him, never let him inside the tiles.
-  console.log("roof:", await page.evaluate(() => { let inside = 0; for (let x = 61; x <= 99; x += 0.25) { const b = uwu.city.boxes.filter((b) => x > b.minX && x < b.maxX && b.minZ < -24 && b.maxZ > -24 && b.maxY > 5.2 && b.minY > 4.5); if (b.length === 0) inside += 1; } return `${inside} gaps in the roof`; }));
   console.log(log.filter((l) => /^\[(error|pageerror)/.test(l)).slice(0, 6).join("\n").slice(0, 1200));
 };

@@ -4,7 +4,7 @@ export default async ({ page, shot, log }) => {
   await page.getByRole("button", { name: "Wake them up" }).click({ timeout: 60000 });
   await page.waitForTimeout(2500);
   const legs = [
-    ["green", [-30, 9, 40], Math.PI * 0.85], ["street", [88, 5, 62], Math.PI], ["block", [-20, 24, -30], Math.PI], ["bay", [10, 12, 60], 0.15], ["gardens", [-60, 14, 10], -Math.PI / 2 - 0.2], ["hawker", [50, 3, -24], Math.PI / 2],
+    ["park", [-30, 9, 40], 1.2], ["hotel", [-100, 14, 60], -1.5], ["bay", [60, 30, 60], 1.6], ["towers", [-90, 90, 420], -1.5], ["quay", [-572, 5, 20], 3.1], ["market", [-441, 3, 716], 3.4], ["shells", [-110, 16, -190], 1.7], ["grove", [930, 24, 440], 1.0],
   ];
   for (const [name, [x, y, z], yaw] of legs) {
     await page.evaluate(([px, py, pz, a]) => { uwu.flight.place(px, py, pz, a, "perch"); uwu.view.set(a, -0.06); }, [x, y, z, yaw]);
@@ -23,8 +23,8 @@ export default async ({ page, shot, log }) => {
     console.log(name, await run);
     await page.keyboard.up("KeyW");
   }
-  // A dive from the roof, seen from behind.
-  await page.evaluate(() => { uwu.flight.place(-20, 40, -30, 0.4, "perch"); uwu.view.set(0.4, -0.7); });
+  // A dive from above the hotel, seen from behind.
+  await page.evaluate(() => { uwu.flight.place(-60, 75, 60, 1.2, "perch"); uwu.view.set(1.2, -0.7); });
   await page.waitForTimeout(200);
   await page.keyboard.press("Space");
   await page.keyboard.down("ShiftLeft");

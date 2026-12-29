@@ -21,7 +21,7 @@ export default async ({ page, args, log }) => {
   const only = args.includes("--only") ? args[args.indexOf("--only") + 1].split(",") : Object.keys(cases);
   for (const name of only) {
     await page.evaluate(cases[name]);
-    await page.evaluate(() => { uwu.flight.place(-30, 9, 40, Math.PI * 0.85, "perch"); uwu.view.set(Math.PI * 0.85, -0.06); });
+    await page.evaluate(() => { uwu.flight.place(-30, 9, 40, 1.2, "perch"); uwu.view.set(1.2, -0.06); });
     await page.waitForTimeout(600);
     await page.keyboard.press("Space");
     await page.keyboard.down("KeyW");

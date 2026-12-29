@@ -39,7 +39,7 @@ export default async ({ page, log }) => {
     await page.waitForTimeout(1200);
     await look(id);
   }
-  await page.evaluate(() => { uwu.flight.place(-30, 9, 40, Math.PI * 0.85, "perch"); uwu.view.set(Math.PI * 0.85, -0.06); });
+  await page.evaluate(() => { uwu.flight.place(-30, 9, 40, 1.2, "perch"); uwu.view.set(1.2, -0.06); });
   await page.keyboard.press("Space");
   await page.keyboard.down("KeyW");
   await look("flying");

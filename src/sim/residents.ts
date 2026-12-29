@@ -166,16 +166,16 @@ const couple = (
 
 export function createTargets(): ITarget[] {
   return [
-    bed("sleep-1", "Night-shift uncle", "uncle", 0.8),
+    bed("sleep-1", "Uncle on staycation", "uncle", 0.8),
     bed("sleep-2", "Auntie on leave", "auntie", 1),
-    bed("sleep-3", "Exam-week student", "student", 1.15),
-    bed("sleep-4", "Grandpa on the ninth floor", "grandpa", 1.3),
+    bed("sleep-3", "Student hiding from exams", "student", 1.15),
+    bed("sleep-4", "Grandpa with the bay view", "grandpa", 1.3),
     bed("sleep-5", "Office lady, day off", "officelady", 1),
-    bed("sleep-6", "Hungover guy", "guy", 0.9),
+    bed("sleep-6", "Jet-lagged guy", "guy", 0.9),
     target(
       "nap-bench",
       "sleep",
-      "Void deck napper",
+      "Raffles Place napper",
       [seat("nap-bench", "grandpa", "sleep_bench")],
       0.9,
       true,

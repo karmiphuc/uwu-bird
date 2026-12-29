@@ -114,6 +114,7 @@ export function Menu() {
       >
         Wake them up
       </button>
+      <p className="text-sm">Map data © OpenStreetMap contributors, openstreetmap.org/copyright</p>
     </div>
   );
 }

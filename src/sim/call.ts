@@ -1,4 +1,4 @@
-// The song. A koel starts low and shy and climbs, call by call, until the whole estate is awake.
+// The song. A koel starts low and shy and climbs, call by call, until the whole bay is awake.
 // Each call must follow the last one on the beat; off the beat the voice cracks and it starts over.
 export const CALL = {
   /** Calls in a full crescendo. */

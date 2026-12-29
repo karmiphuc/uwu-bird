@@ -291,7 +291,9 @@ function contour(real, n, metres, box) {
   const at = (x, z) => real[z * n + x];
   const next = new Map();
   const cut = (a, b, pa, pb) => { const t = a / (a - b); return [pa[0] + (pb[0] - pa[0]) * t, pa[1] + (pb[1] - pa[1]) * t]; };
-  const key = (p) => `${p[0].toFixed(3)},${p[1].toFixed(3)}`;
+  // A crossing is named after the grid edge it lies on: where the water map is exactly 0 several edges
+  // cross in one point, and naming by the point lost a quarter of the shore.
+  const edge = (i, x, z) => (i === 0 ? `h${x},${z}` : i === 2 ? `h${x},${z + 1}` : i === 3 ? `v${x},${z}` : `v${x + 1},${z}`);
   for (let z = 0; z < n - 1; z += 1) for (let x = 0; x < n - 1; x += 1) {
     const c = [at(x, z), at(x + 1, z), at(x + 1, z + 1), at(x, z + 1)];
     const code = c.reduce((s, v, i) => s | (v > 0 ? 1 << i : 0), 0);
@@ -300,15 +302,15 @@ function contour(real, n, metres, box) {
     const e = (i) => { const j = (i + 1) % 4; return i < 2 ? cut(c[i], c[j], p[i], p[j]) : cut(c[j], c[i], p[j], p[i]); };
     // Walk with the water on the left hand side of the drawing.
     const table = { 1: [[3, 0]], 2: [[0, 1]], 3: [[3, 1]], 4: [[1, 2]], 5: [[3, 0], [1, 2]], 6: [[0, 2]], 7: [[3, 2]], 8: [[2, 3]], 9: [[2, 0]], 10: [[0, 1], [2, 3]], 11: [[2, 1]], 12: [[1, 3]], 13: [[1, 0]], 14: [[0, 3]] }[code];
-    for (const [a, b] of table) { const [pa, pb] = [e(a), e(b)]; next.set(key(pa), [pa, pb]); }
+    for (const [a, b] of table) next.set(edge(a, x, z), [e(a), e(b), edge(b, x, z)]);
   }
   const lines = [];
   const starts = new Set(next.keys());
-  for (const v of next.values()) starts.delete(key(v[1]));
+  for (const v of next.values()) starts.delete(v[2]);
   for (const from of [...starts, ...next.keys()]) {
     let k = from; if (!next.has(k)) continue;
     const pts = [next.get(k)[0]];
-    while (next.has(k)) { const [, b] = next.get(k); next.delete(k); pts.push(b); k = key(b); }
+    while (next.has(k)) { const [, b, to] = next.get(k); next.delete(k); pts.push(b); k = to; }
     lines.push(pts.map(([x, z]) => [box.x + (x + 0.5) * metres, box.z + (z + 0.5) * metres]));
   }
   return lines;

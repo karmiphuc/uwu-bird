@@ -24,7 +24,7 @@ test("turns the short way round", () => {
 });
 test("cruises near the set speed and follows the look", () => {
   const f = new Flight({ boxes: [], pillars: [] });
-  f.place(0, 20, 0, 0);
+  f.place(0, FLIGHT.high.from - 5, 0, 0);
   run(f, 4, { ...idle, yaw: Math.PI / 2, thrust: 1 });
   assert.ok(Math.abs(f.speed - FLIGHT.cruise) < 0.6, `speed ${f.speed}`);
   assert.ok(f.x > 20 && Math.abs(f.vz) < 0.5, `x ${f.x} vz ${f.vz}`);
