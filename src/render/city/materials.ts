@@ -21,7 +21,7 @@ import {
   vec2,
   vec3,
 } from "three/tsl";
-import { MeshStandardNodeMaterial } from "three/webgpu";
+import { MeshPhysicalNodeMaterial, MeshStandardNodeMaterial } from "three/webgpu";
 import type { ISurface } from "./builder.js";
 
 /** What the city needs from `ctx.assets`. */
@@ -94,15 +94,21 @@ interface ILook {
   dirt?: number;
   /** Break up a tiling picture with a larger copy of itself. */
   readonly macro?: boolean;
+  /** Strength of the reflection, 0..1. Lawns need little, or the low sun turns them white. */
+  readonly gloss?: number;
 }
 
 function stained(map: Texture | undefined, grime: Texture, look: ILook): MeshStandardNodeMaterial {
-  const material = new MeshStandardNodeMaterial({
+  const basic = {
     color: look.color ?? 0xffffff,
     metalness: look.metalness ?? 0,
     roughness: look.roughness,
     vertexColors: true,
-  });
+  };
+  const material =
+    look.gloss === undefined
+      ? new MeshStandardNodeMaterial(basic)
+      : new MeshPhysicalNodeMaterial({ ...basic, specularIntensity: look.gloss });
   if (look.normal !== undefined) {
     material.normalMap = look.normal;
     material.normalScale = new Vector2(look.bump ?? 1, look.bump ?? 1);
@@ -135,14 +141,16 @@ function stained(map: Texture | undefined, grime: Texture, look: ILook): MeshSta
 }
 
 /** Leaves: cut out by the picture's alpha, sun shining through them, shadowed like anything else. */
-export function leafMaterial(map: Texture, through: number, cut = 0.4): MeshStandardNodeMaterial {
-  const material = new MeshStandardNodeMaterial({
+export function leafMaterial(map: Texture, through: number, cut = 0.4): MeshPhysicalNodeMaterial {
+  const material = new MeshPhysicalNodeMaterial({
     alphaTest: cut,
     // Tropical leaves in the sun are deep olive; the pictures are brighter than that.
     color: 0xb9bc96,
     map,
     roughness: 1,
     side: DoubleSide,
+    // Against the low sun a full mirror edge burned the leaves white.
+    specularIntensity: 0.08,
     vertexColors: true,
   });
   material.shadowSide = DoubleSide;
@@ -225,6 +233,7 @@ export function createSurfaces(t: CityTextures) {
       stained(t["tex-grass.webp"], grime, {
         color: 0xb9bd84,
         macro: true,
+        gloss: 0.12,
         roughness: 0.95,
         dirt: 0.9,
       }),
