@@ -351,6 +351,12 @@ export class Play extends Scene<GameState, IPhysicsContext> {
       );
       if (grounded) {
         prompt = "Space  take off";
+        // However he got there: E, or braking down onto it.
+        if (near?.name !== undefined && !seen.has(near.name)) {
+          seen.add(near.name);
+          say(`Lookout: ${near.name}`, 60, "good");
+          finish(tasks.add("lookouts", near.name));
+        }
         if (
           controls.flap ||
           input.justPressed("perch") ||
@@ -363,11 +369,6 @@ export class Play extends Scene<GameState, IPhysicsContext> {
         prompt = "E  perch";
         if (input.justPressed("perch")) {
           flight.place(near.x, near.y, near.z, near.yaw, "perch");
-          if (near.name !== undefined && !seen.has(near.name)) {
-            seen.add(near.name);
-            say(`Lookout: ${near.name}`, 60, "good");
-            finish(tasks.add("lookouts", near.name));
-          }
         }
       }
       song.update(dt);

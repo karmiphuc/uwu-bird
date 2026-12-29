@@ -33,3 +33,6 @@ public/basis/
 # web build
 .threenative/build/
 dist.build-report.json
+
+# notes for one computer only
+*.local.md

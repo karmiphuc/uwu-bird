@@ -15,7 +15,7 @@ export const EMERGENCY_MS = 34;
  * (`tools/gpu.mjs`), and every game ended on `low`, without shadows, after some 15 seconds.
  */
 export function shownFrames<T extends IWindow>(window: T, tier: string): T {
-  const { gpuMs, gpuAgeFrames, gpu, ...rest } = window;
+  const { gpuMs: _ms, gpuAgeFrames: _age, gpu: _gpu, ...rest } = window;
   const shown = rest.presented.p95;
   // Medium holds on through a stutter; only a really slow machine may lose the shadows.
   const p95 = tier === "medium" && shown < EMERGENCY_MS ? Math.min(shown, 16.6) : shown;
