@@ -1,6 +1,6 @@
 // The green: playground, pavilion, lamps, signs, hedges; and the gardens west of it with the
 // supertrees, their skyway and the glass conservatory.
-import { Vector3 } from "three";
+import { MathUtils, Vector3 } from "three";
 import { CROW_NEST, DOME, PLAYGROUND, SUPERTREES } from "../../world/layout.js";
 import { plate } from "./atlas.js";
 import { rand } from "./builder.js";
@@ -44,7 +44,7 @@ function playground(b: City): void {
     for (const dz of [-0.78, 0.78]) for (const h of [1.95, 2.3]) b.bar("gloss", V(-2.75, h, -2 + dz), V(-1.25, h, -2 + dz), 0.028, 0xe8b93a);
     const slide = Array.from({ length: 9 }, (_, i) => {
       const t = i / 8;
-      return V(-1.2 + t * 3, 1.5 - 1.3 * (t * t * (3 - 2 * t)), -2);
+      return V(-1.2 + t * 3, 1.5 - 1.3 * MathUtils.smoothstep(t, 0, 1), -2);
     });
     for (let i = 0; i < 8; i += 1) {
       const p = slide[i] as Vector3;
@@ -68,6 +68,8 @@ function playground(b: City): void {
       for (const dx of [-0.22, 0.22]) b.bar("metal", V(sx + dx, 2.4, 2.6), V(sx + dx, 0.5, 2.66), 0.008, 0x999999, 4);
       b.box("gloss", sx, 0.46, 2.66, 0.5, 0.035, 0.2, { color: 0x23272a });
     }
+    b.solid(3.2, 2.35, 2.6, 3.7, 0.1, 0.1);
+    for (const sx of [1.4, 5]) b.solid(sx, 0, 2.6, 0.1, 2.35, 0.5);
     b.perch("swing-bar", 3.2, 2.45, 2.6, 0);
     // Spring riders.
     for (const [sx, sz, c] of [[5.4, -4.4, 0xe0563a], [3.4, -5.4, 0x3a9bb5]] as const) {

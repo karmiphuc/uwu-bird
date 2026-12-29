@@ -140,7 +140,7 @@ export function leafMaterial(map: Texture, through: number, cut = 0.4): MeshStan
     // Tropical leaves in the sun are deep olive; the pictures are brighter than that.
     color: 0xb9bc96,
     map,
-    roughness: 0.62,
+    roughness: 1,
     side: DoubleSide,
     vertexColors: true,
   });

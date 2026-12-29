@@ -9,6 +9,7 @@ import {
   Scene,
   type SceneFrame,
   VirtualShadowNode,
+  debugValue,
   defineGame,
   getPlatform,
   isMobile,
@@ -36,7 +37,9 @@ import type { ICity } from "../world/contracts.js";
 import { SLEEPER_WINDOWS, SUN } from "../world/layout.js";
 import { checkCity } from "./check.js";
 
-const query = new URLSearchParams(location.search);
+// `?name=value` through the engine's own launch flags.
+const FLAGS = ["at", "to", "perches", "solids", "lamps", "mirror", "haze", "only", "without"] as const;
+const query = new Map(FLAGS.flatMap((name) => { const value = debugValue(name); return value === undefined || value === null ? [] : [[name as string, String(value)] as const]; }));
 const triple = (key: string, fallback: readonly number[]): Vector3 => {
   const list = query.get(key)?.split(",").map(Number) ?? fallback;
   return new Vector3(list[0], list[1], list[2]);

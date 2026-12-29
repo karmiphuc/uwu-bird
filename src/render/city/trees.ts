@@ -27,8 +27,8 @@ class Leaves {
   card(o: Vector3, side: Vector3, up: Vector3, normals: readonly [Vector3, Vector3], color: number, shade: number, stiff: number, along = false): void {
     paint.set(color).multiplyScalar(shade);
     // Shade under a crown is green light, not grey.
-    paint.r *= 0.72 + 0.28 * shade;
-    paint.b *= 0.6 + 0.4 * shade;
+    paint.r *= 0.85 + 0.15 * shade;
+    paint.b *= 0.35 + 0.65 * shade;
     const phase = rand(o.x, o.y, o.z);
     const corners = [[-0.5, 0], [0.5, 0], [0.5, 1], [-0.5, 1]] as const;
     for (const [s, u] of corners) {
@@ -95,7 +95,7 @@ function windy(material: MeshStandardNodeMaterial): MeshStandardNodeMaterial {
 }
 
 /** A limb from `a` to `c`, bowed upward or sideways, thinning as it goes. */
-function limb(b: City, a: Vector3, c: Vector3, bow: Vector3, r0: number, r1: number, segments: number, key: "bark" | "palmBark", color: number): (t: number) => Vector3 {
+function limb(b: City, a: Vector3, c: Vector3, bow: Vector3, r0: number, r1: number, segments: number, key: "bark" | "palmBark" | "concrete", color: number): (t: number) => Vector3 {
   const mid = a.clone().add(c).multiplyScalar(0.5).add(bow);
   const at = (t: number): Vector3 => a.clone().multiplyScalar((1 - t) ** 2).addScaledVector(mid, 2 * t * (1 - t)).addScaledVector(c, t * t);
   const n = Math.max(3, Math.round(a.distanceTo(c) / 0.9));
@@ -164,7 +164,7 @@ function broadTree(b: City, leaves: Leaves, t: ITree, look: ICrown, seed: number
     const [ux, uz] = [dx / far, dz / far];
     const y = ROOST.y - 0.075;
     const under = V(ROOST.x, y, ROOST.z);
-    limb(b, V(fork.x, fork.y - 0.1, fork.z), V(ROOST.x - ux * 0.75, y - 0.03, ROOST.z - uz * 0.75), V(-ux * 0.5, 0.95, -uz * 0.5), girth * 0.42, 0.085, 10, "bark", 0xd3c6b2);
+    limb(b, V(fork.x, fork.y - 0.1, fork.z), V(ROOST.x - ux * 0.75, y - 0.03, ROOST.z - uz * 0.75), V(ux * far * 0.12, (y - fork.y) * 0.46, uz * far * 0.12), girth * 0.42, 0.085, 10, "bark", 0xd3c6b2);
     b.tube("bark", [V(ROOST.x - ux * 0.75, y - 0.03, ROOST.z - uz * 0.75), under, V(ROOST.x + ux * 0.8, y + 0.02, ROOST.z + uz * 0.8), V(ROOST.x + ux * 1.7, y + 0.3, ROOST.z + uz * 1.7), V(ROOST.x + ux * 2.9, y + 1.1, ROOST.z + uz * 2.9)], (n) => 0.085 - 0.055 * n, 10, 0xd3c6b2);
     for (let k = 0; k < 5; k += 1) {
       const s = 1.9 + k * 0.3;
@@ -257,7 +257,7 @@ function frond(to: Leaves, p: Vector3, along: Vector3, wing: Vector3, u0: number
 function frangipani(b: City, leaves: Leaves, t: ITree, seed: number): void {
   const grow = (from: Vector3, dir: Vector3, length: number, radius: number, depth: number, id: number): void => {
     const to = from.clone().addScaledVector(dir, length);
-    limb(b, from, to, V((rand(id, 1, seed) - 0.5) * 0.2, 0, (rand(id, 2, seed) - 0.5) * 0.2), radius, radius * 0.72, 8, "palmBark", 0xb3a796);
+    limb(b, from, to, V((rand(id, 1, seed) - 0.5) * 0.2, 0, (rand(id, 2, seed) - 0.5) * 0.2), radius, radius * 0.72, 9, "concrete", 0xa39a88);
     if (depth === 0) {
       for (let k = 0; k < 4; k += 1) {
         const a = rand(id, k + 5, seed) * TAU;

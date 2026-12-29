@@ -1,6 +1,6 @@
 // The promenade and what stands round the bay: rail, pier and fountain statue, and on the far shore
 // the three towers with their sky deck, the lotus museum, the twin theatre domes and the skyline.
-import { Vector3 } from "three";
+import { MathUtils, Vector3 } from "three";
 import { FAR_SHORE_Z, LOTUS, SKYDECK, STATUE, THEATRE } from "../../world/layout.js";
 import { FACADE_CELL } from "./atlas.js";
 import { rand } from "./builder.js";
@@ -75,7 +75,7 @@ function statue(b: City): void {
       const s = Math.min(4.999, t * 5);
       const i = Math.floor(s);
       const f = s - i;
-      const smooth = f * f * (3 - 2 * f);
+      const smooth = MathUtils.smoothstep(f, 0, 1);
       return [(spine[i] as Vector3).clone().lerp(spine[i + 1] as Vector3, f), (girth[i] as number) * (1 - smooth) + (girth[i + 1] as number) * smooth];
     };
     const path = Array.from({ length: 21 }, (_, i) => at(i / 20)[0]);
@@ -221,22 +221,36 @@ function lotus(b: City): void {
         const thick = inside ? -0.9 * (1 - s * s) - 0.05 : 0;
         return V(s * w, 1.4 + h * t ** 1.45 - cup * 0.55 - thick * 0.5, reach * (0.12 + 0.95 * t ** 0.72) + cup * 0.6 + thick);
       };
+      // One smooth shell: every corner takes the slope of the petal there, so no facets show.
+      const slope = (i: number, j: number, inside: boolean): Vector3 => {
+        const across = at(i, Math.min(cols, j + 0.5), inside).sub(at(i, Math.max(0, j - 0.5), inside));
+        const rise = at(Math.min(rows, i + 0.5), j, inside).sub(at(Math.max(0, i - 0.5), j, inside));
+        const n = across.cross(rise).normalize();
+        return inside ? n.negate() : n;
+      };
       for (let i = 0; i < rows; i += 1)
         for (let j = 0; j < cols; j += 1)
           for (const inside of [false, true]) {
+            const m = [slope(i, j, inside), slope(i, j + 1, inside), slope(i + 1, j + 1, inside), slope(i + 1, j, inside)] as const;
             const q = [at(i, j, inside), at(i, j + 1, inside), at(i + 1, j + 1, inside), at(i + 1, j, inside)] as const;
-            b.quad("plain", inside ? [q[1], q[0], q[3], q[2]] : q, [[j / 6, i / 4], [(j + 1) / 6, i / 4], [(j + 1) / 6, (i + 1) / 4], [j / 6, (i + 1) / 4]], 0xf2efe7);
+            b.quad("plain", inside ? [q[1], q[0], q[3], q[2]] : q, [[j / 6, i / 4], [(j + 1) / 6, i / 4], [(j + 1) / 6, (i + 1) / 4], [j / 6, (i + 1) / 4]], 0xf2efe7, inside ? [m[1], m[0], m[3], m[2]] : m);
           }
       // The skylight that closes the petal's tip.
       for (let j = 0; j < cols; j += 1)
         b.quad("plain", [at(rows, j, false), at(rows, j + 1, false), at(rows, j + 1, true), at(rows, j, true)], [[0, 0], [1, 0], [1, 1], [0, 1]], 0x9fb4b8, Array(4).fill(V(0, 1, 0)));
+      // Solid petals: a short stack of blocks up each one, stopping under the tip.
+      for (let i = 1; i < rows; i += 2) {
+        const [low, top] = [at(i, 3, false), at(Math.min(rows, i + 2), 3, false)];
+        const wide = at(i, cols, false).x * 1.3;
+        b.solid(0, low.y, (low.z + top.z) / 2 - 0.4, wide, Math.max(0.3, top.y - low.y - (i + 2 >= rows ? 0.5 : 0)), Math.abs(top.z - low.z) + 1);
+      }
       if (k === 5) {
         const tip = at(rows, 3, false).lerp(at(rows, 3, true), 0.5);
         b.perch("lotus", tip.x, tip.y + 0.05, tip.z, 0, "A petal of the lotus museum");
       }
     });
   }
-  b.solid(x, 0, z, radius * 1.3, height * 0.75, radius * 1.3);
+  b.solid(x, 0, z, radius * 0.9, 3.4, radius * 0.9);
 }
 
 function theatre(b: City): void {

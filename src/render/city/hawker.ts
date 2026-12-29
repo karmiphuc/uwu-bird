@@ -121,6 +121,25 @@ export function buildHawker(b: City): void {
       for (const [dx, dz] of [[-0.62, 0], [0.62, 0], [0, 0.64], [0, -0.64]] as const) stool(b, x + shift + dx, z + dz, color);
     }
   }
+  // More tables in the gaps, no game seats: umbrella-stand clutter of a busy morning.
+  for (const x of [74, 82]) for (const z of [-34.2, -14.2]) {
+    table(b, x, z, "hawker", x * 3 + z);
+    for (const [dx, dz] of [[-0.62, 0.05], [0.6, -0.08], [0.04, 0.64], [-0.06, -0.66]] as const) stool(b, x + dx, z + dz, 0xd0492e);
+  }
+  // Cloth banners from the beams, potted palms by the columns, a stack of spare stools, drink crates.
+  for (const [k, x] of [66, 71, 76, 81, 86].entries())
+    for (const z of [rowZ(1), rowZ(3)]) {
+      const color = [0xc8352a, 0xe0a02f, 0x2f8a82, 0xd8562f, 0x3f7fa8][k] as number;
+      b.box("plain", x, roof - 1.25, z, 0.72, 0.9, 0.012, { color });
+      b.box("plain", x, roof - 0.98, z, 0.56, 0.16, 0.016, { color: 0xf6efdc });
+      b.box("wood", x, roof - 0.37, z, 0.8, 0.03, 0.03, { color: 0x9a6a42 });
+    }
+  for (const [x, z] of [[62.8, rowZ(0) + 0.6], [62.8, rowZ(4) - 0.6], [74, rowZ(4) + 0.55], [82, rowZ(4) + 0.55]] as const) {
+    b.lathe("gloss", x, z, [[0.17, 0], [0.24, 0.36], [0.22, 0.36], [0, 0.32]], 16, 0x2f6d73);
+    for (let k = 0; k < 7; k += 1) b.panel("broadLeaf", x + Math.sin(k * 0.9) * 0.1, 0.72, z + Math.cos(k * 0.9) * 0.1, 0.95, 0.9, [512, 0, 512, 512], { yaw: k * 0.9 });
+  }
+  for (let k = 0; k < 4; k += 1) b.box("gloss", 88.4 + (k % 2) * 0.46, Math.floor(k / 2) * 0.3, -10.6, 0.42, 0.28, 0.32, { color: k % 2 ? 0xc8352a : 0x2c6e9c });
+  b.solid(88.63, 0, -10.6, 0.9, 0.6, 0.34);
   // Tray return and bins.
   for (const dz of [-1.08, 1.08]) b.box("steel", 63.4, 0, -20 + dz, 0.7, 1.5, 0.04);
   for (let k = 0; k < 5; k += 1) b.box("steel", 63.4, 0.05 + k * 0.36, -20, 0.68, 0.025, 2.12);
