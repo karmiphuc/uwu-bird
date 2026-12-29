@@ -19,7 +19,7 @@ export default async ({ page, shot, args, log }) => {
   const pics = [];
   const snap = async (view, label) => {
     await page.evaluate((v) => Object.assign(globalThis.people.view, v), view);
-    await page.waitForTimeout(450);
+    await page.waitForTimeout(Number(opt("hold", 450)));
     pics.push([await page.screenshot(), label]);
   };
   const kinds = await page.evaluate(() => [...globalThis.people.kinds]);
@@ -35,6 +35,11 @@ export default async ({ page, shot, args, log }) => {
     await face(k);
     await face(`${k} side`, 0.75);
   }
+  // --matrix --clips a,b,c: one row per clip, one column per loaded kind.
+  else if (args.includes("--matrix")) for (const clip of list("clips", "stand_idle")) for (const k of kinds) {
+    await page.evaluate(([q, c, t]) => globalThis.people.show(q, c, t), [k, clip, Number(at ?? 0.3)]);
+    await snap(/bed$/.test(clip) ? V.bed : clip === "zen" || /mat$/.test(clip) ? { ...V.front, x: 1.1, y: 1.1, z: 1.9, ty: 0.45 } : V.front, `${k} ${clip}`);
+  }
   else if (args.includes("--bodies")) for (const k of kinds) {
     await page.evaluate((q) => globalThis.people.show(q, "stand_idle", 0.02), k);
     await snap(V.front, k);
@@ -46,7 +51,7 @@ export default async ({ page, shot, args, log }) => {
     else await page.evaluate(([k, c, q]) => globalThis.people.show(k, c, q ?? 0.3), [opt("kind", kinds[0]), clip, t]);
     for (const v of list("views", /bed$/.test(clip) ? "bed" : "front")) await snap(V[v], `${clip} ${t ?? ""} ${v}`);
   }
-  const cols = Number(opt("cols", Math.min(5, Math.ceil(Math.sqrt(pics.length * 1.6))))), cell = Number(opt("cell", 420));
+  const cols = Number(opt("cols", Math.min(args.includes("--matrix") ? kinds.length : 5, Math.ceil(Math.sqrt(pics.length * 1.6))))), cell = Number(opt("cell", 420));
   const tiles = await Promise.all(pics.map(async ([b, label]) => {
     const { data, info } = await sharp(b).resize({ width: cell }).png().toBuffer({ resolveWithObject: true });
     const text = Buffer.from(`<svg width="${cell}" height="24"><rect width="100%" height="100%" fill="#000a"/><text x="6" y="17" font-family="Helvetica" font-size="15" fill="#fff">${label}</text></svg>`);

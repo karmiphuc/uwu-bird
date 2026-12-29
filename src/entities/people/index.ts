@@ -53,6 +53,9 @@ interface IModel {
   readonly animations: readonly AnimationClip[];
 }
 
+/** Running totals of the crowd's pose call, for tools/people/cost.mjs. */
+export const poseCost = { ms: 0, frames: 0, posed: 0 };
+
 /** Seconds between two poses of somebody this far away. */
 function interval(distance: number): number {
   if (distance < 14) return 0;
@@ -69,7 +72,6 @@ const scratch = {
   a: new Vector3(),
   b: new Vector3(),
 };
-const FORWARD = new Vector3(0, 0, 1);
 const UP = new Vector3(0, 1, 0);
 const RIGHT = new Vector3(1, 0, 0);
 const limit = (x: number, m: number): number => Math.max(-m, Math.min(m, x));
@@ -81,6 +83,9 @@ class Person implements IPerson {
   readonly #actions = new Map<PersonClip, AnimationAction>();
   readonly #layers: ILayer[] = [];
   readonly #bones = new Map<string, Object3D>();
+  /** The figure at full, middle and far detail. */
+  readonly #shapes: Object3D[][] = [[], [], []];
+  #detail = 0;
   readonly #props: IProps;
   readonly #blanket: Object3D | undefined;
   readonly #last = new Vector3(Number.NaN, 0, 0);
@@ -117,7 +122,12 @@ class Person implements IPerson {
       o.receiveShadow = true;
       if ((o.material as Material).name === "blanket") blanket = o;
       // A lying or leaning figure leaves the box measured at rest.
-      else o.frustumCulled = false;
+      else {
+        o.frustumCulled = false;
+        const detail = Number(/_(\d)$/.exec(o.name)?.[1] ?? 0);
+        this.#shapes[detail]?.push(o);
+        o.visible = detail === 0;
+      }
     });
     this.#blanket = blanket;
     const rig = RIGS[kind];
@@ -198,14 +208,27 @@ class Person implements IPerson {
 
   update(dt: number, cameraDistance: number): void {
     const p = this.root.position;
-    if (!Number.isNaN(this.#last.x)) this.#travelled += Math.hypot(p.x - this.#last.x, p.z - this.#last.z);
+    if (!Number.isNaN(this.#last.x))
+      this.#travelled += Math.hypot(p.x - this.#last.x, p.z - this.#last.z);
     this.#last.copy(p);
+    this.#setDetail(cameraDistance);
     this.#wait += dt;
     if (this.#wait + 1e-4 < interval(cameraDistance)) return;
     const step = this.#wait;
     this.#wait = 0;
     this.#advance(step);
     this.due = true;
+  }
+  #setDetail(distance: number): void {
+    // A metre or two of slack, so nobody flickers between two shapes on the line.
+    const now = this.#detail;
+    const near = now === 0 ? 11 : 9.5;
+    const far = now === 2 ? 30 : 33;
+    const detail = distance < near ? 0 : distance < far ? 1 : 2;
+    if (detail === now || (this.#shapes[detail]?.length ?? 0) === 0) return;
+    for (const o of this.#shapes[now] ?? []) o.visible = false;
+    for (const o of this.#shapes[detail] ?? []) o.visible = true;
+    this.#detail = detail;
   }
   #advance(dt: number): void {
     const top = this.#layers.at(-1);
@@ -226,7 +249,9 @@ class Person implements IPerson {
       const length = l.action.getClip().duration;
       if (!(l === top && this.#scrubbing)) {
         l.time += dt * l.speed * this.#gait(l.name, dt);
-        l.time = ONCE.test(l.name) ? Math.min(l.time, length) : ((l.time % length) + length) % length;
+        l.time = ONCE.test(l.name)
+          ? Math.min(l.time, length)
+          : ((l.time % length) + length) % length;
       }
       l.action.time = Math.min(l.time, length - 1e-4);
       l.action.setEffectiveWeight(l.weight);
@@ -239,7 +264,9 @@ class Person implements IPerson {
   #gait(name: PersonClip, dt: number): number {
     if ((name !== "walk" && name !== "run") || dt <= 0) return 1;
     const natural = RIGS[this.kind]?.speed[name] ?? 1;
-    return this.#travelled < 1e-5 ? 1 : Math.min(2.2, Math.max(0.3, this.#travelled / dt / natural));
+    return this.#travelled < 1e-5
+      ? 1
+      : Math.min(2.2, Math.max(0.3, this.#travelled / dt / natural));
   }
 
   /** After the clips are posed: turns neck and head, within what a neck can do. */
@@ -252,9 +279,7 @@ class Person implements IPerson {
     const { a, b, turn } = scratch;
     chest.getWorldQuaternion(scratch.chest);
     const back = scratch.parent.copy(scratch.chest).invert();
-    a.copy(this.#target)
-      .sub(b.setFromMatrixPosition(head.matrixWorld))
-      .applyQuaternion(back);
+    a.copy(this.#target).sub(b.setFromMatrixPosition(head.matrixWorld)).applyQuaternion(back);
     const yaw = limit(Math.atan2(a.x, a.z), 1.15);
     const pitch = limit(-Math.atan2(a.y, Math.hypot(a.x, a.z)), 0.75);
     this.#yaw += (yaw - this.#yaw) * 0.18;
@@ -292,7 +317,10 @@ function dress(source: MeshStandardMaterial, tint: number): Material {
   return m;
 }
 
-export async function loadPeople(ctx: Pick<ICtx, "assets" | "beforeRender">, only: readonly PersonKind[] = KINDS): Promise<IPeople> {
+export async function loadPeople(
+  ctx: Pick<ICtx, "assets" | "beforeRender">,
+  only: readonly PersonKind[] = KINDS,
+): Promise<IPeople> {
   const models = new Map<PersonKind, IModel>();
   await Promise.all(
     only.map(async (kind) => {
@@ -303,6 +331,7 @@ export async function loadPeople(ctx: Pick<ICtx, "assets" | "beforeRender">, onl
   const crowd: Person[] = [];
   const due: Person[] = [];
   ctx.beforeRender(() => {
+    const start = performance.now();
     due.length = 0;
     for (const p of crowd)
       if (p.due && p.root.parent !== null) {
@@ -313,6 +342,9 @@ export async function loadPeople(ctx: Pick<ICtx, "assets" | "beforeRender">, onl
     if (due.length === 0) return;
     poseMixers(due.map((p) => p.mixer));
     for (const p of due) p.turnHead();
+    poseCost.ms += performance.now() - start;
+    poseCost.frames += 1;
+    poseCost.posed += due.length;
   });
   return {
     create(kind, seed) {

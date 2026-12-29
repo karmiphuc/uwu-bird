@@ -1,4 +1,4 @@
-import { defineGame, replay } from "@threenative/core";
+import { debugValue, defineGame, replay } from "@threenative/core";
 import { playtest } from "@threenative/core/playtest";
 import type { IPhysicsContext } from "@threenative/physics";
 import { rapier } from "@threenative/physics";
@@ -34,10 +34,7 @@ const game = defineGame<GameState, IPhysicsContext>({
   renderer: config.renderer,
   scenes: { people: PeopleStage, play: Play },
   seed: 90210,
-  start:
-    new URLSearchParams(globalThis.location?.search ?? "").get("scene") === "people"
-      ? "people"
-      : "play",
+  start: debugValue("scene") === "people" ? "people" : "play",
 });
 
 export default game;

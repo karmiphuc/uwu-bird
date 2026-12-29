@@ -238,7 +238,7 @@ async function clothPicture(k, part, kindOfFace) {
       const weave = 0.97 + 0.03 * Math.sin(i * 1.7) * Math.sin(Math.floor(i / S) * 1.9);
       for (let c = 0; c < 3; c++) out[i * 3 + c] = 236 * shade ** 0.75 * weave;
     } else if (mask[i] === LEGS && part.legs) {
-      const d = clamp(lum(i) / broad[i], 0.4, 1.6) ** 0.6;
+      const d = clamp(lum(i) / broad[i], 0.4, 1.2) ** 0.6;
       for (let c = 0; c < 3; c++) out[i * 3 + c] = clamp(toSrgb(part.legs[c]) * 255 * d * shade ** 0.7, 0, 255);
     } else if (part.recolour === "all") {
       const d = clamp(lum(i) / (mean[0] / n[0]), 0.45, 1.5) ** 0.45;
@@ -596,7 +596,9 @@ export async function buildPerson(kindName, k) {
     const mean = sum / Math.max(1, n);
     const rgb = k.hairRgb.map((x) => toSrgb(x) * 255);
     for (let i = 0; i < data.length; i += 4) {
-      const d = clamp((data[i] * 0.3 + data[i + 1] * 0.59 + data[i + 2] * 0.11) / mean, 0.35, 2.2) ** 0.8;
+      // See-through texels hold black in the source; it would bleed into the strand edges.
+      const solid = clamp((data[i + 3] - 215) / 40) * (k.age > 0.8 ? 0.55 : 1);
+      const d = 1 + (clamp((data[i] * 0.3 + data[i + 1] * 0.59 + data[i + 2] * 0.11) / mean, 0.4, 1.8) ** 0.8 - 1) * solid;
       for (let c = 0; c < 3; c++) data[i + c] = clamp(rgb[c] * d, 0, 255);
     }
     const c = cropOf(h.vt, h.faces);
@@ -619,6 +621,14 @@ export async function buildPerson(kindName, k) {
   const soles = Math.min(...parts.filter((p) => p.role === "shoes").flatMap((p) => { let m = 9; for (let i = 1; i < p.v.length; i += 3) m = Math.min(m, p.v[i]); return m; }));
   const bare = { pos: Float32Array.from(body.subarray(0, 13380 * 3)), wei: weights.slice(0, 13380) };
   return { kind: kindName, gender: k.gender, bare, joints: list, face, opaque, hair, pics: { colour, normal, orm, hair: hairPic }, soles, factor, outfitPieces: outfit?.pieces };
+}
+
+/** Lighter index lists over the same vertices, for people further away. */
+export function lighter(m, target, error) {
+  const n = m.pos.length / 3, A = new Float32Array(n * 5);
+  for (let i = 0; i < n; i++) A.set([m.nor[i * 3], m.nor[i * 3 + 1], m.nor[i * 3 + 2], m.uv[i * 2], m.uv[i * 2 + 1]], i * 5);
+  const [index] = MeshoptSimplifier.simplifyWithAttributes(m.idx, m.pos, 3, A, 5, [0.2, 0.2, 0.2, 0.5, 0.5], null, target * 3, error, ["Permissive"]);
+  return Uint32Array.from(index);
 }
 
 /** Joins pieces into one indexed mesh, each reduced to its own triangle budget. */

@@ -8,7 +8,7 @@ import { clipsFor } from "./clips.mjs";
 import { gait } from "./gait.mjs";
 import { KINDS } from "./kinds.mjs";
 import { HERE } from "./mh.mjs";
-import { buildPerson, sharp } from "./person.mjs";
+import { buildPerson, lighter, sharp } from "./person.mjs";
 import { Body, smooth } from "./solve.mjs";
 
 const ROOT = join(HERE, "../..");
@@ -81,7 +81,7 @@ async function one(kind) {
   writeFileSync(join(TABLE, `${kind}.json`), JSON.stringify({ height: k.height, palm: { l: m("l"), r: m("r") }, top: +(B.top - B.rest.get("head").y).toFixed(3), speed, paper: props.paperAt, camera: props.cameraAt, tints: k.tints }));
   table();
   const tris = (p.opaque.idx.length + p.hair.idx.length) / 3;
-  console.log(`${kind}: ${tris} triangles, ${(size / 1e6).toFixed(2)} MB, walk ${speed.walk} run ${speed.run} m/s, atlas ${p.factor.toFixed(2)}\n  ${[...lint, ...[...B.warn].map(([a, b]) => `${a} ${b}`)].join("\n  ")}`);
+  console.log(`${kind}: ${tris} triangles (far ${p.far.map((x) => (x[0].length + x[1].length) / 3).join(", ")}), ${(size / 1e6).toFixed(2)} MB, walk ${speed.walk} run ${speed.run} m/s, atlas ${p.factor.toFixed(2)}\n  ${[...lint, ...[...B.warn].map(([a, b]) => `${a} ${b}`)].join("\n  ")}`);
 }
 
 /** Where the lips and the chin are when somebody leans over the table. */
@@ -222,10 +222,17 @@ async function write(kind, k, p, B, baked, blanket) {
     return { attributes: { POSITION: acc(m.pos, "VEC3", 5126, range(m.pos, 3), 34962), NORMAL: acc(m.nor, "VEC3", 5126, {}, 34962), TEXCOORD_0: acc(m.uv, "VEC2", 5126, {}, 34962), JOINTS_0: acc(J, "VEC4", 5121, {}, 34962), WEIGHTS_0: acc(W, "VEC4", 5121, { normalized: true }, 34962) }, indices: acc(m.idx, "SCALAR", 5125, {}, 34963), material };
   };
   const plain = { pos: Float32Array.from(blanket.pos), nor: Float32Array.from(blanket.nor), uv: Float32Array.from(blanket.uv), idx: Uint32Array.from(blanket.idx) };
+  const full = [skinned(p.opaque, 0), skinned(p.hair, 1)];
+  // Detail 1 from about 10 m, detail 2 from about 32 m: the same vertices, fewer triangles.
+  // Without the lashes (the last piece of the hair): thinned out they turn into a bar over the eyes.
+  const locks = { ...p.hair, idx: p.hair.idx.slice(0, p.hair.idx.length - p.hair.report.lashes[1] * 3) };
+  p.far = [[lighter(p.opaque, 3400, 0.012), lighter(locks, 900, 0.02)], [lighter(p.opaque, 850, 0.05), lighter(locks, 220, 0.08)]];
+  const far = p.far.flatMap((pair, d) => pair.map((idx, i) => ({ name: `${i ? "hair" : "body"}_${d + 1}`, primitives: [{ ...full[i], indices: acc(idx, "SCALAR", 5125, {}, 34963) }] })));
   const meshes = [
-    { name: "body", primitives: [skinned(p.opaque, 0)] },
-    { name: "hair", primitives: [skinned(p.hair, 1)] },
+    { name: "body", primitives: [full[0]] },
+    { name: "hair", primitives: [full[1]] },
     { name: "blanket", primitives: [{ attributes: { POSITION: acc(plain.pos, "VEC3", 5126, range(plain.pos, 3), 34962), NORMAL: acc(plain.nor, "VEC3", 5126, {}, 34962), TEXCOORD_0: acc(plain.uv, "VEC2", 5126, {}, 34962) }, indices: acc(plain.idx, "SCALAR", 5125, {}, 34963), material: 2 }] },
+    ...far,
   ];
   const pic = async (x, how) => {
     const s = sharp(x.data, { raw: { width: x.w, height: x.h, channels: x.c } });
@@ -242,7 +249,7 @@ async function write(kind, k, p, B, baked, blanket) {
   joints.forEach((j, i) => { const a = B.rest.get(j.name); ibm.set([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, -a.x, -a.y, -a.z, 1], i * 16); });
   const skins = [{ joints: joints.map((_, i) => i), skeleton: id.get("Root"), inverseBindMatrices: acc(ibm, "MAT4", 5126) }];
   const base = nodes.length;
-  nodes.push({ name: "body", mesh: 0, skin: 0 }, { name: "hair", mesh: 1, skin: 0 }, { name: "blanket", mesh: 2 }, { name: `person_${kind}`, children: [id.get("Root"), base, base + 1, base + 2] });
+  nodes.push({ name: "body", mesh: 0, skin: 0 }, { name: "hair", mesh: 1, skin: 0 }, { name: "blanket", mesh: 2 }, ...far.map((m, i) => ({ name: m.name, mesh: 3 + i, skin: 0 })), { name: `person_${kind}`, children: [id.get("Root"), ...Array.from({ length: 3 + far.length }, (_, i) => base + i)] });
 
   const animations = baked.map(({ name, dur, frames }) => {
     const n = frames.length, samplers = [], channels = [];
@@ -263,7 +270,7 @@ async function write(kind, k, p, B, baked, blanket) {
     return { name, samplers, channels };
   });
   const json = {
-    asset: { version: "2.0", generator: "uwu-bird tools/people" }, scene: 0, scenes: [{ nodes: [base + 3] }], nodes, meshes, skins, animations, accessors, bufferViews: views, buffers: [{ byteLength: 0 }],
+    asset: { version: "2.0", generator: "uwu-bird tools/people" }, scene: 0, scenes: [{ nodes: [nodes.length - 1] }], nodes, meshes, skins, animations, accessors, bufferViews: views, buffers: [{ byteLength: 0 }],
     images, samplers: [{ magFilter: 9729, minFilter: 9987, wrapS: 33071, wrapT: 33071 }], textures: images.map((_, i) => ({ source: i, sampler: 0 })),
     materials: [
       { name: "person", doubleSided: true, pbrMetallicRoughness: { baseColorTexture: { index: 0 }, metallicRoughnessTexture: { index: 2 }, metallicFactor: 0, roughnessFactor: 1 }, normalTexture: { index: 1 } },

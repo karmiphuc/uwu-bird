@@ -28,12 +28,23 @@ export interface IProps {
 }
 
 const black = new MeshStandardMaterial({ color: 0x111214, metalness: 0.2, roughness: 0.35 });
-const screen = new MeshStandardMaterial({ color: 0x0b1420, emissive: 0x7fa8d8, emissiveIntensity: 0.55, roughness: 0.15 });
+const screen = new MeshStandardMaterial({
+  color: 0x0b1420,
+  emissive: 0x7fa8d8,
+  emissiveIntensity: 0.55,
+  roughness: 0.15,
+});
 const steel = new MeshStandardMaterial({ color: 0xc8ccd0, metalness: 1, roughness: 0.25 });
 const paper = new MeshStandardMaterial({ color: 0xd9d4c7, roughness: 0.95, side: 2 });
 const ink = new MeshStandardMaterial({ color: 0x8d8a83, roughness: 0.95, side: 2 });
 
-function part(geometry: Mesh["geometry"], material: MeshStandardMaterial, x = 0, y = 0, z = 0): Mesh {
+function part(
+  geometry: Mesh["geometry"],
+  material: MeshStandardMaterial,
+  x = 0,
+  y = 0,
+  z = 0,
+): Mesh {
   const mesh = new Mesh(geometry, material);
   mesh.position.set(x, y, z);
   mesh.castShadow = true;
@@ -57,7 +68,13 @@ function newspaper(): Group {
         const wide = row === 0;
         if (wide && col > 0) continue;
         const x = wide ? 0.15 : 0.065 + col * 0.084;
-        const print = part(new PlaneGeometry(wide ? 0.23 : 0.072, wide ? 0.022 : 0.008), ink, side * x, 0.17 - row * 0.022, 0);
+        const print = part(
+          new PlaneGeometry(wide ? 0.23 : 0.072, wide ? 0.022 : 0.008),
+          ink,
+          side * x,
+          0.17 - row * 0.022,
+          0,
+        );
         print.position.z = -0.02 * Math.cos((Math.abs(print.position.x) / 0.29) * Math.PI) - 0.0025;
         print.castShadow = false;
         const again = print.clone();
@@ -98,7 +115,12 @@ const make: Record<PropName, () => Object3D> = {
     lens.rotation.x = Math.PI / 2;
     const glass = part(new CylinderGeometry(0.026, 0.026, 0.004, 18), screen, 0, -0.005, 0.098);
     glass.rotation.x = Math.PI / 2;
-    g.add(part(new BoxGeometry(0.128, 0.082, 0.05), black), part(new BoxGeometry(0.045, 0.026, 0.045), black, 0, 0.05, 0), lens, glass);
+    g.add(
+      part(new BoxGeometry(0.128, 0.082, 0.05), black),
+      part(new BoxGeometry(0.045, 0.026, 0.045), black, 0, 0.05, 0),
+      lens,
+      glass,
+    );
     return g;
   },
 };

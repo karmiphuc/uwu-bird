@@ -22,11 +22,11 @@ export const KINDS = {
     tints: [0xc9577a, 0x3f9a93, 0xd98a3d, 0x7d64a8, 0xe3d3b1] },
   grandpa: { gender: "male", age: 0.86, race: { asian: 1 }, muscle: 0.35, weight: 0.45, height: 1.64,
     skin: [[OAM, 1]], sat: 0.62, gain: [1, 0.96, 0.9], outfit: "clothes/male_casualsuit03", shoes: "clothes/shoes02",
-    legs: { rgb: [0.33, 0.31, 0.28] }, hair: "hair/short04", hairRgb: [0.55, 0.55, 0.54], brow: "eyebrow012", browRgb: [0.4, 0.4, 0.39],
+    legs: { rgb: [0.33, 0.31, 0.28] }, hair: "hair/short04", hairRgb: [0.36, 0.36, 0.355], brow: "eyebrow012", browRgb: [0.4, 0.4, 0.39],
     tints: [0xe9e4d8, 0xa9b9c4, 0xc7c2a0, 0xb8a58f] },
   grandma: { gender: "female", age: 0.88, race: { asian: 1 }, muscle: 0.38, weight: 0.55, height: 1.52,
     skin: [[OAF, 1]], sat: 0.64, gain: [1.02, 0.98, 0.93], outfit: "clothes/female_casualsuit01", shoes: "clothes/shoes02",
-    legs: { rgb: [0.17, 0.17, 0.22] }, hair: "hair/bob02", fringe: true, hairRgb: [0.6, 0.6, 0.59], brow: "eyebrow005", browRgb: [0.4, 0.4, 0.39],
+    legs: { rgb: [0.17, 0.17, 0.22] }, hair: "hair/bob02", fringe: true, hairRgb: [0.38, 0.38, 0.375], brow: "eyebrow005", browRgb: [0.4, 0.4, 0.39],
     tints: [0xb98fb2, 0x86a7b8, 0xd8b7a4, 0x93a878] },
   // Malay young man
   guy: { gender: "male", age: 0.05, race: { asian: 0.8, african: 0.2 }, muscle: 0.6, weight: 0.45, height: 1.74,

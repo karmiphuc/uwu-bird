@@ -1,11 +1,27 @@
 // A room to look at the residents: main.html?scene=people[&kinds=uncle,girl][&crowd=40]. Not part of the game.
 // `globalThis.people` drives it: show(kind, clip, at, seed), pair(a, b, clip, at), view, line(clip).
-import { Scene, type SceneFrame, getPlatform, isMobile, resolveTargetFps } from "@threenative/core";
+import {
+  Scene,
+  type SceneFrame,
+  debugValue,
+  getPlatform,
+  isMobile,
+  resolveTargetFps,
+} from "@threenative/core";
 import { type IEnvironmentSample, sampleEnvironment } from "@threenative/core/render/environment";
 import type { IPhysicsContext } from "@threenative/physics";
-import { BoxGeometry, CylinderGeometry, Group, Mesh, MeshStandardMaterial, type PerspectiveCamera, PlaneGeometry, Vector3 } from "three";
+import {
+  BoxGeometry,
+  CylinderGeometry,
+  Group,
+  Mesh,
+  MeshStandardMaterial,
+  type PerspectiveCamera,
+  PlaneGeometry,
+  Vector3,
+} from "three";
 import config from "../../threenative.config.js";
-import { KINDS, loadPeople } from "../entities/people/index.js";
+import { KINDS, loadPeople, poseCost } from "../entities/people/index.js";
 import { setupLighting, shadeLikeSubstrate } from "../render/lighting.js";
 import { createMaterialLighting } from "../render/materialLighting.js";
 import { setupPost } from "../render/postprocessing.js";
@@ -16,9 +32,10 @@ import type { GameState } from "../state.js";
 import type { IPeople, IPerson, PersonClip, PersonKind } from "../world/contracts.js";
 import { SUN } from "../world/layout.js";
 
-const query = new URLSearchParams(globalThis.location?.search ?? "");
-const wanted = (query.get("kinds")?.split(",") ?? []).filter((k): k is PersonKind => KINDS.includes(k as PersonKind));
-const crowdSize = Number(query.get("crowd") ?? 0);
+const wanted = (debugValue("kinds")?.split(",") ?? []).filter((k): k is PersonKind =>
+  KINDS.includes(k as PersonKind),
+);
+const crowdSize = Number(debugValue("crowd") ?? 0);
 const view = { x: 0.9, y: 1.45, z: 2.6, tx: 0, ty: 0.95, tz: 0, fov: 40 };
 
 const wood = new MeshStandardMaterial({ color: 0x8a6a4a, roughness: 0.8 });
@@ -27,7 +44,15 @@ const cloth = new MeshStandardMaterial({ color: 0xd8dce0, roughness: 0.95 });
 /** Plain boxes in the exact sizes promised by layout.ts. */
 function furniture(clip: PersonClip): Group {
   const g = new Group();
-  const box = (w: number, h: number, d: number, x: number, y: number, z: number, m = wood): void => {
+  const box = (
+    w: number,
+    h: number,
+    d: number,
+    x: number,
+    y: number,
+    z: number,
+    m = wood,
+  ): void => {
     const b = new Mesh(new BoxGeometry(w, h, d), m);
     b.position.set(x, y, z);
     b.castShadow = b.receiveShadow = true;
@@ -79,9 +104,15 @@ export class PeopleStage extends Scene<GameState, IPhysicsContext> {
   }
   #sky(ctx: GameCtx): void {
     const a = (SUN.azimuth * Math.PI) / 180;
-    const e = (Number(query.get("sun") ?? SUN.elevation) * Math.PI) / 180;
-    SUN_DIRECTION.set(Math.sin(a) * Math.cos(e), Math.sin(e), -Math.cos(a) * Math.cos(e)).normalize();
-    setupSky(ctx.scene, undefined, false, undefined, undefined, { sceneResources: ctx.sceneResources });
+    const e = (Number(debugValue("sun") ?? SUN.elevation) * Math.PI) / 180;
+    SUN_DIRECTION.set(
+      Math.sin(a) * Math.cos(e),
+      Math.sin(e),
+      -Math.cos(a) * Math.cos(e),
+    ).normalize();
+    setupSky(ctx.scene, undefined, false, undefined, undefined, {
+      sceneResources: ctx.sceneResources,
+    });
   }
   override async load(ctx: GameCtx): Promise<void> {
     const t = performance.now();
@@ -96,7 +127,14 @@ export class PeopleStage extends Scene<GameState, IPhysicsContext> {
     if (people === undefined) throw new Error("People did not load.");
     const where = this.#where(ctx);
     this.#sky(ctx);
-    const { key } = setupLighting(ctx.scene, ctx.renderer.raw as Parameters<typeof setupLighting>[1], false, undefined, undefined, { sceneResources: ctx.sceneResources });
+    const { key } = setupLighting(
+      ctx.scene,
+      ctx.renderer.raw as Parameters<typeof setupLighting>[1],
+      false,
+      undefined,
+      undefined,
+      { sceneResources: ctx.sceneResources },
+    );
     const post = setupPost(ctx.renderer, ctx.scene, ctx.camera, {
       sceneResources: ctx.sceneResources,
       onTierChanged: (tier) => this.#materials?.setEnabled(materialLightingEnabled(tier, where)),
@@ -106,13 +144,16 @@ export class PeopleStage extends Scene<GameState, IPhysicsContext> {
       ready: () => ctx.startup.phase === "ready",
     });
     ctx.entities.add("quality", post);
-    const floor = new Mesh(new PlaneGeometry(80, 80), new MeshStandardMaterial({ color: 0x8c877d, roughness: 0.9 }));
+    const floor = new Mesh(
+      new PlaneGeometry(80, 80),
+      new MeshStandardMaterial({ color: 0x8c877d, roughness: 0.9 }),
+    );
     floor.rotation.x = -Math.PI / 2;
     floor.receiveShadow = true;
     ctx.add(floor);
     ctx.add(ctx.camera);
 
-    const cast: { person: IPerson; clip: PersonClip; at: number | undefined }[] = [];
+    const cast: { person: IPerson; clip: PersonClip; at: number | undefined; speed: number }[] = [];
     let room = new Group();
     ctx.add(room);
     const cache = new Map<string, IPerson>();
@@ -133,12 +174,18 @@ export class PeopleStage extends Scene<GameState, IPhysicsContext> {
       room = furniture(clip);
       ctx.add(room);
     };
-    const put = (person: IPerson, clip: PersonClip, at: number | undefined, x: number, z = 0): void => {
+    const put = (
+      person: IPerson,
+      clip: PersonClip,
+      at: number | undefined,
+      x: number,
+      z = 0,
+    ): void => {
       person.root.position.set(x, 0, z);
       ctx.add(person.root);
       if (at === undefined) person.play(clip, { fade: 0 });
       else person.scrub(clip, at);
-      cast.push({ person, clip, at });
+      cast.push({ person, clip, at, speed: 0 });
     };
     const api = {
       view,
@@ -147,33 +194,83 @@ export class PeopleStage extends Scene<GameState, IPhysicsContext> {
         clear(clip);
         put(get(kind, seed), clip, at, 0);
       },
-      pair: (left: PersonKind, right: PersonKind, clip: "lean_bench" | "lean_stand" | "lean_mat", at?: number) => {
+      pair: (
+        left: PersonKind,
+        right: PersonKind,
+        clip: "lean_bench" | "lean_stand" | "lean_mat",
+        at?: number,
+      ) => {
         clear(`${clip}_l`);
         put(get(left, 0), `${clip}_l`, at, 0.26);
         put(get(right, 0), `${clip}_r`, at, -0.26);
       },
       line: (clip: PersonClip, at?: number, seed = 0) => {
         clear("stand_idle");
-        api.kinds.forEach((k, i) => put(get(k, seed), clip, at, (i - (api.kinds.length - 1) / 2) * 0.85));
+        api.kinds.forEach((k, i) =>
+          put(get(k, seed), clip, at, (i - (api.kinds.length - 1) / 2) * 0.85),
+        );
       },
       look: (x: number, y: number, z: number) => {
         for (const c of cast) c.person.lookAt(new Vector3(x, y, z));
       },
+      /** Lets the first person play on in real time, with a cross-fade, moving forward at `speed`. */
+      play: (clip: PersonClip, fade = 0.25, speed = 0) => {
+        const c = cast[0];
+        if (c === undefined) return;
+        c.at = undefined;
+        c.speed = speed;
+        c.person.play(clip, { fade });
+      },
       unlook: () => {
         for (const c of cast) c.person.lookAt(undefined);
       },
-      report: () => cast.map((c) => ({ kind: c.person.kind, clip: c.clip, top: c.person.headTop(new Vector3()).toArray(), l: c.person.hand("l", new Vector3()).toArray(), r: c.person.hand("r", new Vector3()).toArray() })),
+      report: () =>
+        cast.map((c) => ({
+          kind: c.person.kind,
+          clip: c.clip,
+          top: c.person.headTop(new Vector3()).toArray(),
+          at: c.person.root.position.toArray(),
+          l: c.person.hand("l", new Vector3()).toArray(),
+          r: c.person.hand("r", new Vector3()).toArray(),
+        })),
       cost: { js: 0, frames: 0 },
-      paused: false,
+      pose: poseCost,
     };
     if (crowdSize > 0) {
-      const calm: PersonClip[] = ["stand_idle", "stand_phone", "taichi", "angry_stand", "walk", "stand_camera", "cover_ears_stand"];
-      for (let i = 0; i < crowdSize; i += 1) put(people.create(api.kinds[i % api.kinds.length] as PersonKind, i), calm[i % calm.length] as PersonClip, undefined, ((i % 8) - 3.5) * 1.1, -Math.floor(i / 8) * 1.4);
-      Object.assign(view, { x: 0, y: 2.4, z: 6.5, ty: 0.9, tz: -2 });
+      const calm: PersonClip[] = [
+        "stand_idle",
+        "stand_phone",
+        "taichi",
+        "angry_stand",
+        "walk",
+        "stand_camera",
+        "cover_ears_stand",
+      ];
+      for (let i = 0; i < crowdSize; i += 1)
+        put(
+          people.create(api.kinds[i % api.kinds.length] as PersonKind, i),
+          calm[i % calm.length] as PersonClip,
+          undefined,
+          ((i % 8) - 3.5) * 1.1,
+          -Math.floor(i / 8) * 1.4,
+        );
+      Object.assign(view, { x: 0, y: 2.4, z: Number(debugValue("z") ?? 6.5), ty: 0.9, tz: -2 });
     } else api.show(api.kinds[0] as PersonKind, "stand_idle", 0.25);
     shadeLikeSubstrate(ctx.scene);
-    this.#materials = ctx.entities.add("material-lighting", createMaterialLighting(ctx.scene, ctx.camera as PerspectiveCamera, key, { ...where, enabled: materialLightingEnabled(post.tier, where) }));
-    if (this.#sample !== undefined) this.#materials.setEnvironmentMeasurement(this.#sample.measurement, this.#sample.source, this.#sample.intensity, this.#sample);
+    this.#materials = ctx.entities.add(
+      "material-lighting",
+      createMaterialLighting(ctx.scene, ctx.camera as PerspectiveCamera, key, {
+        ...where,
+        enabled: materialLightingEnabled(post.tier, where),
+      }),
+    );
+    if (this.#sample !== undefined)
+      this.#materials.setEnvironmentMeasurement(
+        this.#sample.measurement,
+        this.#sample.source,
+        this.#sample.intensity,
+        this.#sample,
+      );
     (globalThis as { people?: typeof api }).people = api;
 
     const camera = ctx.camera as PerspectiveCamera;
@@ -188,6 +285,7 @@ export class PeopleStage extends Scene<GameState, IPhysicsContext> {
       const t = performance.now();
       for (const c of cast) {
         if (c.at !== undefined) c.person.scrub(c.clip, c.at);
+        c.person.root.position.z += c.speed * dt;
         c.person.update(dt, head.copy(c.person.root.position).distanceTo(camera.position));
       }
       api.cost.js += performance.now() - t;
