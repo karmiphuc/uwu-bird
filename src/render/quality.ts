@@ -49,7 +49,10 @@ const GRADE_PRESETS: Record<QualityTier, IGradeSettings> = {
 
 /** The stages and strengths a tier turns on. Throws on a name that is not a tier. */
 export function qualityPreset(tier: string): IWorldEnvironmentOptions {
-  return { ...coreQualityPreset(tier), exposurePolicy: exposureSettings };
+  const preset = { ...coreQualityPreset(tier), exposurePolicy: exposureSettings };
+  // The screen probes of `high` take a third of the whole picture (32.6 against 21.8 ms at 2560x1440 on an
+  // Apple M4, `tools/looks.mjs`) and the difference can hardly be seen in this city.
+  return tier === "high" ? { ...preset, finalGatherMethod: "irradianceField" } : preset;
 }
 
 /**

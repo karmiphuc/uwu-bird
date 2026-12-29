@@ -2,6 +2,7 @@
 import {
   type ICtx,
   VirtualShadowNode,
+  debugValue,
   getPlatform,
   isMobile,
   resolveTargetFps,
@@ -14,7 +15,11 @@ import { tropicalHaze } from "../render/city/haze.js";
 import { setupLighting, shadeLikeSubstrate } from "../render/lighting.js";
 import { createMaterialLighting } from "../render/materialLighting.js";
 import { setupPost } from "../render/postprocessing.js";
-import { isWebGLFallbackRenderer, materialLightingEnabled } from "../render/quality.js";
+import {
+  type QualityTier,
+  isWebGLFallbackRenderer,
+  materialLightingEnabled,
+} from "../render/quality.js";
 import { SUN_DIRECTION, prepareSky, setupSky } from "../render/sky.js";
 import type { GameState } from "../state.js";
 import { SUN } from "../world/layout.js";
@@ -80,6 +85,9 @@ function buildPost(
     gpuClass: ctx.renderer.gpuClass?.class,
     targetFps: resolveTargetFps(config, getPlatform()).targetFps,
     ready: () => ctx.startup.phase === "ready",
+    ...(debugValue("tier") === undefined
+      ? {}
+      : { tier: String(debugValue("tier")) as QualityTier }),
   });
 }
 

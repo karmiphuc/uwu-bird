@@ -16,6 +16,7 @@ import {
 } from "./adaptiveQuality.js";
 import { type IGradeTable, filterableTable, gradeStages } from "./grade.js";
 import { type QualityTier, gradePreset, qualityPreset, tierShadows } from "./quality.js";
+import { shownFrames } from "./shownFrames.js";
 import { type TemporalAAProvider, temporalAAStages } from "./temporalAAStage.js";
 import { temporalDetailRequested, temporalDetailStages } from "./temporalDetailStage.js";
 import type { FogMedium } from "./volumetricFog.js";
@@ -42,7 +43,7 @@ let cachedTable: IGradeTable | undefined;
 
 /** The starter's game.ts connects its existing completed frame-window callback here. */
 export function observeQualityWindow(window: IQualityWindow): void {
-  active?.observe(window);
+  active?.observe(shownFrames(window, active.tier));
 }
 
 export function setupPost(
