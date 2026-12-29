@@ -1,4 +1,4 @@
-import { defineGame, replay } from "@threenative/core";
+import { debugValue, defineGame, replay } from "@threenative/core";
 import { playtest } from "@threenative/core/playtest";
 import type { IPhysicsContext } from "@threenative/physics";
 import { rapier } from "@threenative/physics";
@@ -6,6 +6,7 @@ import config from "../threenative.config.js";
 import { observeQualityWindow } from "./render/postprocessing.js";
 import { Aviary } from "./scenes/Aviary.js";
 import { Play } from "./scenes/Play.js";
+import { PeopleStage } from "./stage/people.js";
 import type { GameState } from "./state.js";
 
 // game.state is the single store: the fixed-step loop writes it, and React/playtests read it.
@@ -30,9 +31,10 @@ const game = defineGame<GameState, IPhysicsContext>({
   plugins: [rapier(), replay(), playtest()],
   display: config.display,
   renderer: config.renderer,
-  scenes: { aviary: Aviary, play: Play },
+  scenes: { aviary: Aviary, people: PeopleStage, play: Play },
   seed: 90210,
-  start: new URLSearchParams(globalThis.location?.search ?? "").get("scene") === "aviary" ? "aviary" : "play",
+  // main.html?scene=aviary or people opens a viewing room instead of the game.
+  start: (["aviary", "people"] as const).find((name) => name === debugValue("scene")) ?? "play",
 });
 
 export default game;

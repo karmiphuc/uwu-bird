@@ -22,7 +22,7 @@ Build and test on this Mac, in this folder. Allowed installs are only those in t
 |---|---|---|---|
 | `main` | none checked out | | starter, map, contracts, plan |
 | `bird` | `~/Projs/uwu-bird` | 5199 | bird, flight, call, stage, this file |
-| `people` | `.wt/people` | 5201 | 14 kinds of people and their movements |
+| `people` | `.wt/people` | 5201 | 14 kinds of people and their movements. Done, merged into `bird` |
 | `city` | `.wt/city` | 5202 | estate, green, hawker centre, bay |
 
 There is no git remote. Nothing has been pushed or published. When people and city are done: check them with your
@@ -42,6 +42,9 @@ own pictures, then merge both into `bird`, then `bird` into `main`.
 - By real mouse and keys: steering, braking down to a landing, walking, take-off, E to perch, R for home.
 - `node --test tests/sim.test.mjs`: 8 tests of flying, walls, landing and the song pass.
 
+- People: merged; look at them with `?scene=people` (`HANDOFF-people.md` has the commands and weak points). `Play.ts` does
+  not use them yet. After new files land in `assets/`, the dev server needs a moment before the page starts without errors.
+
 ## Written, but not checked
 - Sounds from `tools/make-sounds.mjs` in `assets/audio`: computed, nobody has listened to them, nothing plays them yet.
 - Being hit by a slipper, seen on screen (only its numbers are tested).
@@ -59,7 +62,7 @@ own pictures, then merge both into `bird`, then `bird` into `main`.
 ## Next, in this order
 1. A better dive pose.
 2. Rules, sound, HUD (design below).
-3. Merge people and city. Tune look and speed together: whole frame under 16.6 ms at 1600x900.
+3. Merge the city. Tune look and speed together: whole frame under 16.6 ms at 1600x900.
 4. New playtests, `CREDITS.md`, a long play, the real window opened once.
 
 ## The design that was settled
