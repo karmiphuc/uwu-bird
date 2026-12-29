@@ -46,7 +46,15 @@ function districtOf(a: IAnchor): string {
 /** Bedside lamps: a foot that belongs to the furniture, and a shade that can glow. */
 function createLamps(b: Builder<SurfaceKey>, root: Group): Map<string, ILamp> {
   const lamps = new Map<string, ILamp>();
-  const shape = new LatheGeometry([new Vector2(0.15, 0), new Vector2(0.095, 0.21), new Vector2(0.088, 0.21), new Vector2(0.142, 0)], 20);
+  const shape = new LatheGeometry(
+    [
+      new Vector2(0.15, 0),
+      new Vector2(0.095, 0.21),
+      new Vector2(0.088, 0.21),
+      new Vector2(0.142, 0),
+    ],
+    20,
+  );
   for (const w of SLEEPER_WINDOWS) {
     const block = BLOCKS.find((c) => c.id === w.block);
     if (block === undefined) throw new Error(`No block "${w.block}" for ${w.id}`);
@@ -54,8 +62,28 @@ function createLamps(b: Builder<SurfaceKey>, root: Group): Map<string, ILamp> {
     const y = HDB.deck + HDB.storey * w.floor + 0.46;
     const z = block.z + block.depth / 2 - 2.18;
     b.district = w.block;
-    b.lathe("gloss", x, z, [[0.075, y], [0.07, y + 0.02], [0.045, y + 0.05], [0.07, y + 0.13], [0.02, y + 0.21], [0.012, y + 0.3]], 14, 0x5d8a8c);
-    const shade = new MeshStandardNodeMaterial({ color: 0xf2e3c6, emissive: new Color(0xffb765), emissiveIntensity: 0, roughness: 0.9, side: 2 });
+    b.lathe(
+      "gloss",
+      x,
+      z,
+      [
+        [0.075, y],
+        [0.07, y + 0.02],
+        [0.045, y + 0.05],
+        [0.07, y + 0.13],
+        [0.02, y + 0.21],
+        [0.012, y + 0.3],
+      ],
+      14,
+      0x5d8a8c,
+    );
+    const shade = new MeshStandardNodeMaterial({
+      color: 0xf2e3c6,
+      emissive: new Color(0xffb765),
+      emissiveIntensity: 0,
+      roughness: 0.9,
+      side: 2,
+    });
     const mesh = new Mesh(shape, shade);
     mesh.position.set(x, y + 0.22, z);
     mesh.name = `lamp:${w.id}`;
@@ -65,7 +93,10 @@ function createLamps(b: Builder<SurfaceKey>, root: Group): Map<string, ILamp> {
   return lamps;
 }
 
-export async function createCity(ctx: ICityContext, options: { mirror?: boolean } = {}): Promise<ICity> {
+export async function createCity(
+  ctx: ICityContext,
+  options: { mirror?: boolean } = {},
+): Promise<ICity> {
   const textures = await loadTextures(ctx.assets);
   const b = new Builder<SurfaceKey>(createSurfaces(textures));
   const root = new Group();
@@ -86,7 +117,8 @@ export async function createCity(ctx: ICityContext, options: { mirror?: boolean 
   for (const mesh of [...fixed.children, ...leaves]) {
     const district = mesh.name.split(":")[1]?.split("|")[0] ?? "";
     if (NO_SHADOW.includes(district) || mesh.name === "leaves:far") mesh.castShadow = false;
-    if (IN_WATER.includes(district) || mesh.name === "leaves:palms" || mesh.name === "leaves:far") mirrored(mesh);
+    if (IN_WATER.includes(district) || mesh.name === "leaves:palms" || mesh.name === "leaves:far")
+      mirrored(mesh);
   }
   root.add(fixed);
   for (const mesh of leaves) root.add(mesh);
@@ -124,13 +156,13 @@ export async function createCity(ctx: ICityContext, options: { mirror?: boolean 
   const setLamp = (id: string, on: boolean): void => {
     const lamp = lamps.get(id);
     if (lamp === undefined) throw new Error(`No sleeper window "${id}"`);
-    lamp.shade.emissiveIntensity = on ? 7 : 0;
+    lamp.shade.emissiveIntensity = on ? 26 : 0;
     const at = lit.indexOf(id);
     if (at >= 0) lit.splice(at, 1);
     if (on) lit.unshift(id);
     pool.forEach((light, i) => {
       const use = lamps.get(lit[i] ?? "");
-      light.intensity = use === undefined ? 0 : 9;
+      light.intensity = use === undefined ? 0 : 60;
       if (use !== undefined) light.position.set(use.x + 0.1, use.y + 0.1, use.z + 0.1);
     });
   };

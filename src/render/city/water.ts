@@ -40,7 +40,11 @@ export function mirrored(object: Object3D): void {
   object.traverse((part) => part.layers.enable(MIRROR_LAYER));
 }
 
-export function createWater(ripples: Texture, grime: Texture, mirrorOn = true): { objects: Object3D[]; dispose(): void } {
+export function createWater(
+  ripples: Texture,
+  grime: Texture,
+  mirrorOn = true,
+): { objects: Object3D[]; dispose(): void } {
   const mirror = mirrorOn
     ? new WaterSurface3D({
         level: WATER.level,
@@ -84,15 +88,25 @@ export function createWater(ripples: Texture, grime: Texture, mirrorOn = true): 
   const end = new Vector3(JET.from.x, WATER.level, JET.landZ);
   const bend = new Vector3(JET.from.x, JET.from.y + 0.9, JET.from.z + 6.2);
   const curve = new QuadraticBezierCurve3(JET.from, bend, end);
-  for (const [radius, density, speed] of [[0.1, 0.75, 1.5], [0.17, 0.42, 1.3], [0.29, 0.22, 1.1]] as const) {
-    const jet = new MeshStandardNodeMaterial({ color: new Color(0xb9ccd2), roughness: 0.2, side: DoubleSide });
+  for (const [radius, density, speed] of [
+    [0.1, 0.75, 1.5],
+    [0.17, 0.42, 1.3],
+    [0.29, 0.22, 1.1],
+  ] as const) {
+    const jet = new MeshStandardNodeMaterial({
+      color: new Color(0xb9ccd2),
+      roughness: 0.2,
+      side: DoubleSide,
+    });
     jet.transparent = true;
     jet.depthWrite = false;
     const at = uv();
     const torn = texture(grime, vec2(at.x.mul(0.7).sub(time.mul(speed * 0.33)), at.y.mul(3))).r;
     const fine = texture(grime, vec2(at.x.mul(4.1).sub(time.mul(speed * 1.9)), at.y.mul(5))).b;
     // Solid at the mouth, beads and gaps by the time it falls.
-    jet.opacityNode = saturate(torn.mul(0.6).add(fine.mul(0.7)).sub(at.x.mul(0.42)).sub(0.12).mul(2.4)).mul(density);
+    jet.opacityNode = saturate(
+      torn.mul(0.6).add(fine.mul(0.7)).sub(at.x.mul(0.42)).sub(0.12).mul(2.4),
+    ).mul(density);
     const rope = new Mesh(new TubeGeometry(curve, 28, radius, 9), jet);
     rope.name = "fountain-jet";
     objects.push(rope);

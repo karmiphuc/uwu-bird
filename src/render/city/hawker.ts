@@ -14,12 +14,35 @@ function stall(b: City, i: number, span: number): void {
   const ty = (Math.floor(i / 2) % 2) * 512;
   b.box("plaster", -span / 2, 0, -2, 0.12, 3.6, 3.9, { color: 0xeae5d9 });
   // Tiles 20 cm wide: the pattern is laid again and again, never stretched.
-  const tiles = (cx: number, y0: number, z: number, w: number, rows: number, color?: number): void => {
+  const tiles = (
+    cx: number,
+    y0: number,
+    z: number,
+    w: number,
+    rows: number,
+    color?: number,
+  ): void => {
     const n = Math.round(w / 0.82);
     for (let c = 0; c < n; c += 1)
-      for (let r = 0; r < rows; r += 1) b.panel("peranakan", cx - w / 2 + ((c + 0.5) * w) / n, y0 + 0.205 + r * 0.41, z, w / n, 0.41, [tx, ty, 512, 256], { color });
+      for (let r = 0; r < rows; r += 1)
+        b.panel(
+          "peranakan",
+          cx - w / 2 + ((c + 0.5) * w) / n,
+          y0 + 0.205 + r * 0.41,
+          z,
+          w / n,
+          0.41,
+          [tx, ty, 512, 256],
+          { color },
+        );
   };
-  b.face("plaster", V(-span / 2 + 0.07, 0, -3.87), V(span - 0.14, 0, 0), V(0, 3.6, 0), [0xd9e8e4, 0xf0e4c4, 0xe9d3cd, 0xd3dfec][i % 4]);
+  b.face(
+    "plaster",
+    V(-span / 2 + 0.07, 0, -3.87),
+    V(span - 0.14, 0, 0),
+    V(0, 3.6, 0),
+    [0xd9e8e4, 0xf0e4c4, 0xe9d3cd, 0xd3dfec][i % 4],
+  );
   tiles(0, 0.85, -3.86, span - 0.14, 4);
   b.box("steel", 0, 0, 0, span - 0.2, 0.9, 0.6);
   tiles(0, 0.04, 0.306, span - 0.22, 2);
@@ -37,9 +60,32 @@ function stall(b: City, i: number, span: number): void {
   b.box("gloss", 1.35, 0.95, 0.05, 0.26, 0.24, 0.24, { color: 0xc8352a });
   // Behind: hob, pots, a shelf of jars.
   b.box("steel", 0, 0, -3.3, span - 0.4, 0.85, 0.8);
-  for (let k = 0; k < 3; k += 1) b.lathe("steel", -1 + k, -3.3, [[0.24, 0.85], [0.26, 1.2], [0.25, 1.21], [0, 1.24]], 14, 0xe8e8e4);
+  for (let k = 0; k < 3; k += 1)
+    b.lathe(
+      "steel",
+      -1 + k,
+      -3.3,
+      [
+        [0.24, 0.85],
+        [0.26, 1.2],
+        [0.25, 1.21],
+        [0, 1.24],
+      ],
+      14,
+      0xe8e8e4,
+    );
   b.box("steel", 0, 2, -3.68, span - 0.5, 0.04, 0.34);
-  for (let k = 0; k < 9; k += 1) b.cylinder("gloss", -1.5 + k * 0.36, 2.04, -3.68, 0.07, 0.2 + (k % 3) * 0.06, 8, [0xc93a26, 0xe8d9a0, 0x7a4a2a, 0x3f7f5b][k % 4]);
+  for (let k = 0; k < 9; k += 1)
+    b.cylinder(
+      "gloss",
+      -1.5 + k * 0.36,
+      2.04,
+      -3.68,
+      0.07,
+      0.2 + (k % 3) * 0.06,
+      8,
+      [0xc93a26, 0xe8d9a0, 0x7a4a2a, 0x3f7f5b][k % 4],
+    );
   b.box("metal", 0, 2.55, 0.28, span - 0.1, 0.98, 0.22, { color: 0x4a4a46 });
   b.panel("signs", 0, 3.04, 0.396, span - 0.2, 0.9, stallSign(i));
   b.panel("signs", 0.95, 2.1, 0.3, 1.1, 0.82, menu(i), { both: true });
@@ -47,7 +93,8 @@ function stall(b: City, i: number, span: number): void {
   b.solid(0, 0, 0.05, span, 0.95, 0.76);
   b.solid(0, 2.55, 0.28, span, 0.98, 0.24);
   b.solid(0, 0, -2.3, span, 3.6, 3.4);
-  if (i % 3 === 1) b.perch(`stall:${i}`, 0.4, 3.53, 0.28, 0, i === 4 ? "Top of the satay sign" : undefined);
+  if (i % 3 === 1)
+    b.perch(`stall:${i}`, 0.4, 3.53, 0.28, 0, i === 4 ? "Top of the satay sign" : undefined);
 }
 
 export function buildHawker(b: City): void {
@@ -84,7 +131,8 @@ export function buildHawker(b: City): void {
   b.tube("roof", [V(cx, roof + 4.24, minZ - 1), V(cx, roof + 4.24, maxZ + 1)], 0.13, 8, 0xd8a080);
   for (const s of [-1, 1]) {
     b.box("wood", cx + s * 19.6, roof - 0.12, cz, 0.08, 0.3, d + 2, { color: MAROON });
-    for (let i = 0; i < 5; i += 1) b.box("metal", cx + s * 4.4, roof - 0.2, rowZ(i), 0.14, 3.4, 0.14, { color: MAROON });
+    for (let i = 0; i < 5; i += 1)
+      b.box("metal", cx + s * 4.4, roof - 0.2, rowZ(i), 0.14, 3.4, 0.14, { color: MAROON });
     // Two steps per slope, near enough to stand on.
     b.solid(cx + s * 15.7, roof, cz, 7.8, 0.6, d + 2);
     b.solid(cx + s * 7.9, roof + 1.0, cz, 7.8, 0.9, d + 2);
@@ -98,7 +146,10 @@ export function buildHawker(b: City): void {
       b.cylinder("metal", x, 3.82, z, 0.13, 0.16, 12, 0xe8e6de);
       for (let k = 0; k < 3; k += 1) {
         const a = k * 2.094;
-        b.box("metal", x + Math.cos(a) * 0.42, 3.86, z - Math.sin(a) * 0.42, 0.66, 0.014, 0.15, { color: 0xe8e6de, yaw: a });
+        b.box("metal", x + Math.cos(a) * 0.42, 3.86, z - Math.sin(a) * 0.42, 0.66, 0.014, 0.15, {
+          color: 0xe8e6de,
+          yaw: a,
+        });
       }
       b.box("lit", x + 3.2, 4.72, z, 0.09, 0.05, 1.3);
       b.box("metal", x + 3.2, 4.77, z, 0.18, 0.12, 1.36, { color: 0xe4e2d8 });
@@ -106,7 +157,9 @@ export function buildHawker(b: City): void {
 
   const span = d / STALLS;
   for (let i = 0; i < STALLS; i += 1)
-    b.at(maxX - HAWKER.stallDepth, 0, minZ + span * (i + 0.5), -Math.PI / 2, () => stall(b, i, span));
+    b.at(maxX - HAWKER.stallDepth, 0, minZ + span * (i + 0.5), -Math.PI / 2, () =>
+      stall(b, i, span),
+    );
   b.box("plaster", maxX - 0.05, 0, cz, 0.12, roof, d, { color: 0xeae5d9 });
   b.solid(maxX - 0.05, 0, cz, 0.12, roof, d);
 
@@ -118,14 +171,27 @@ export function buildHawker(b: City): void {
       if (x + shift > 86.5) continue;
       table(b, x + shift, z, "hawker", x + z);
       const color = shift ? 0xe0a02f : 0x2f8a82;
-      for (const [dx, dz] of [[-0.62, 0], [0.62, 0], [0, 0.64], [0, -0.64]] as const) stool(b, x + shift + dx, z + dz, color);
+      for (const [dx, dz] of [
+        [-0.62, 0],
+        [0.62, 0],
+        [0, 0.64],
+        [0, -0.64],
+      ] as const)
+        stool(b, x + shift + dx, z + dz, color);
     }
   }
   // More tables in the gaps, no game seats: umbrella-stand clutter of a busy morning.
-  for (const x of [74, 82]) for (const z of [-34.2, -14.2]) {
-    table(b, x, z, "hawker", x * 3 + z);
-    for (const [dx, dz] of [[-0.62, 0.05], [0.6, -0.08], [0.04, 0.64], [-0.06, -0.66]] as const) stool(b, x + dx, z + dz, 0xd0492e);
-  }
+  for (const x of [74, 82])
+    for (const z of [-34.2, -14.2]) {
+      table(b, x, z, "hawker", x * 3 + z);
+      for (const [dx, dz] of [
+        [-0.62, 0.05],
+        [0.6, -0.08],
+        [0.04, 0.64],
+        [-0.06, -0.66],
+      ] as const)
+        stool(b, x + dx, z + dz, 0xd0492e);
+    }
   // Cloth banners from the beams, potted palms by the columns, a stack of spare stools, drink crates.
   for (const [k, x] of [66, 71, 76, 81, 86].entries())
     for (const z of [rowZ(1), rowZ(3)]) {
@@ -134,16 +200,47 @@ export function buildHawker(b: City): void {
       b.box("plain", x, roof - 0.98, z, 0.56, 0.16, 0.016, { color: 0xf6efdc });
       b.box("wood", x, roof - 0.37, z, 0.8, 0.03, 0.03, { color: 0x9a6a42 });
     }
-  for (const [x, z] of [[62.8, rowZ(0) + 0.6], [62.8, rowZ(4) - 0.6], [74, rowZ(4) + 0.55], [82, rowZ(4) + 0.55]] as const) {
-    b.lathe("gloss", x, z, [[0.17, 0], [0.24, 0.36], [0.22, 0.36], [0, 0.32]], 16, 0x2f6d73);
-    for (let k = 0; k < 7; k += 1) b.panel("broadLeaf", x + Math.sin(k * 0.9) * 0.1, 0.72, z + Math.cos(k * 0.9) * 0.1, 0.95, 0.9, [512, 0, 512, 512], { yaw: k * 0.9 });
+  for (const [x, z] of [
+    [62.8, rowZ(0) + 0.6],
+    [62.8, rowZ(4) - 0.6],
+    [74, rowZ(4) + 0.55],
+    [82, rowZ(4) + 0.55],
+  ] as const) {
+    b.lathe(
+      "gloss",
+      x,
+      z,
+      [
+        [0.17, 0],
+        [0.24, 0.36],
+        [0.22, 0.36],
+        [0, 0.32],
+      ],
+      16,
+      0x2f6d73,
+    );
+    for (let k = 0; k < 7; k += 1)
+      b.panel(
+        "broadLeaf",
+        x + Math.sin(k * 0.9) * 0.1,
+        0.72,
+        z + Math.cos(k * 0.9) * 0.1,
+        0.95,
+        0.9,
+        [512, 0, 512, 512],
+        { yaw: k * 0.9 },
+      );
   }
-  for (let k = 0; k < 4; k += 1) b.box("gloss", 88.4 + (k % 2) * 0.46, Math.floor(k / 2) * 0.3, -10.6, 0.42, 0.28, 0.32, { color: k % 2 ? 0xc8352a : 0x2c6e9c });
+  for (let k = 0; k < 4; k += 1)
+    b.box("gloss", 88.4 + (k % 2) * 0.46, Math.floor(k / 2) * 0.3, -10.6, 0.42, 0.28, 0.32, {
+      color: k % 2 ? 0xc8352a : 0x2c6e9c,
+    });
   b.solid(88.63, 0, -10.6, 0.9, 0.6, 0.34);
   // Tray return and bins.
   for (const dz of [-1.08, 1.08]) b.box("steel", 63.4, 0, -20 + dz, 0.7, 1.5, 0.04);
   for (let k = 0; k < 5; k += 1) b.box("steel", 63.4, 0.05 + k * 0.36, -20, 0.68, 0.025, 2.12);
-  for (let k = 0; k < 4; k += 1) tray(b, 63.4, 0.076 + k * 0.36, -20.5 + (k % 2) * 0.9, Math.PI / 2, k);
+  for (let k = 0; k < 4; k += 1)
+    tray(b, 63.4, 0.076 + k * 0.36, -20.5 + (k % 2) * 0.9, Math.PI / 2, k);
   b.solid(63.4, 0, -20, 0.7, 1.52, 2.2);
   for (const z of [-14, -28]) {
     b.cylinder("gloss", 63.3, 0, z, 0.28, 0.85, 14, 0x3b7a4d, 0.32);

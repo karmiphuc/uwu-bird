@@ -38,8 +38,23 @@ import { SLEEPER_WINDOWS, SUN } from "../world/layout.js";
 import { checkCity } from "./check.js";
 
 // `?name=value` through the engine's own launch flags.
-const FLAGS = ["at", "to", "perches", "solids", "lamps", "mirror", "haze", "only", "without"] as const;
-const query = new Map(FLAGS.flatMap((name) => { const value = debugValue(name); return value === undefined || value === null ? [] : [[name as string, String(value)] as const]; }));
+const FLAGS = [
+  "at",
+  "to",
+  "perches",
+  "solids",
+  "lamps",
+  "mirror",
+  "haze",
+  "only",
+  "without",
+] as const;
+const query = new Map(
+  FLAGS.flatMap((name) => {
+    const value = debugValue(name);
+    return value === undefined || value === null ? [] : [[name as string, String(value)] as const];
+  }),
+);
 const triple = (key: string, fallback: readonly number[]): Vector3 => {
   const list = query.get(key)?.split(",").map(Number) ?? fallback;
   return new Vector3(list[0], list[1], list[2]);
@@ -64,18 +79,57 @@ type StageCtx = ICtx<StageState>;
 /** Red balls on the perches and wire boxes round the solids. */
 function drawAids(ctx: StageCtx, city: ICity): void {
   if (query.has("perches")) {
-    const balls = new InstancedMesh(new SphereGeometry(0.12, 8, 6), new MeshBasicMaterial({ color: 0xff2020 }), city.perches.length);
-    city.perches.forEach((p, i) => balls.setMatrixAt(i, new Matrix4().makeTranslation(p.x, p.y + 0.12, p.z)));
+    const balls = new InstancedMesh(
+      new SphereGeometry(0.12, 8, 6),
+      new MeshBasicMaterial({ color: 0xff2020 }),
+      city.perches.length,
+    );
+    city.perches.forEach((p, i) =>
+      balls.setMatrixAt(i, new Matrix4().makeTranslation(p.x, p.y + 0.12, p.z)),
+    );
     ctx.add(balls);
   }
   if (!query.has("solids")) return;
   const points: number[] = [];
   const add = (x0: number, x1: number, y0: number, y1: number, z0: number, z1: number): void => {
-    for (const y of [y0, y1]) points.push(x0, y, z0, x1, y, z0, x1, y, z0, x1, y, z1, x1, y, z1, x0, y, z1, x0, y, z1, x0, y, z0);
-    for (const [x, z] of [[x0, z0], [x1, z0], [x1, z1], [x0, z1]] as const) points.push(x, y0, z, x, y1, z);
+    for (const y of [y0, y1])
+      points.push(
+        x0,
+        y,
+        z0,
+        x1,
+        y,
+        z0,
+        x1,
+        y,
+        z0,
+        x1,
+        y,
+        z1,
+        x1,
+        y,
+        z1,
+        x0,
+        y,
+        z1,
+        x0,
+        y,
+        z1,
+        x0,
+        y,
+        z0,
+      );
+    for (const [x, z] of [
+      [x0, z0],
+      [x1, z0],
+      [x1, z1],
+      [x0, z1],
+    ] as const)
+      points.push(x, y0, z, x, y1, z);
   };
   for (const c of city.boxes) add(c.minX, c.maxX, c.minY, c.maxY, c.minZ, c.maxZ);
-  for (const c of city.pillars) add(c.x - c.radius, c.x + c.radius, c.minY, c.maxY, c.z - c.radius, c.z + c.radius);
+  for (const c of city.pillars)
+    add(c.x - c.radius, c.x + c.radius, c.minY, c.maxY, c.z - c.radius, c.z + c.radius);
   const g = new BufferGeometry().setAttribute("position", new Float32BufferAttribute(points, 3));
   ctx.add(new LineSegments(g, new LineBasicMaterial({ color: 0x20ff60 })));
 }
@@ -88,7 +142,11 @@ class CityStage extends Scene<StageState> {
     const start = performance.now();
     const e = (SUN.elevation * Math.PI) / 180;
     const a = (SUN.azimuth * Math.PI) / 180;
-    SUN_DIRECTION.set(Math.sin(a) * Math.cos(e), Math.sin(e), -Math.cos(a) * Math.cos(e)).normalize();
+    SUN_DIRECTION.set(
+      Math.sin(a) * Math.cos(e),
+      Math.sin(e),
+      -Math.cos(a) * Math.cos(e),
+    ).normalize();
     this.#city = await createCity(ctx, { mirror: query.get("mirror") !== "0" });
     console.info(`CITY built in ${Math.round(performance.now() - start)} ms`);
     await prepareSky(ctx.assets.memo);
@@ -118,7 +176,9 @@ class CityStage extends Scene<StageState> {
     const city = this.#city;
     if (city === undefined) throw new Error("The city did not load.");
     const software = ctx.renderer.softwareAdapter !== undefined;
-    setupSky(ctx.scene, undefined, software, undefined, undefined, { sceneResources: ctx.sceneResources });
+    setupSky(ctx.scene, undefined, software, undefined, undefined, {
+      sceneResources: ctx.sceneResources,
+    });
     tropicalHaze(ctx.scene, SUN_DIRECTION, Number(query.get("haze") ?? 1.5));
     const { key } = setupLighting(
       ctx.scene,
@@ -132,11 +192,17 @@ class CityStage extends Scene<StageState> {
     ctx.add(key.target);
     // &only=ground,leaves  keeps just the meshes whose name contains one of these (fault finding).
     for (const word of query.get("without")?.split(",") ?? [])
-      for (const mesh of [...city.root.children, ...(city.root.getObjectByName("city-fixed")?.children ?? [])])
+      for (const mesh of [
+        ...city.root.children,
+        ...(city.root.getObjectByName("city-fixed")?.children ?? []),
+      ])
         if (mesh.name.includes(word) || mesh.constructor.name.includes(word)) mesh.visible = false;
     const only = query.get("only")?.split(",");
-    for (const mesh of only === undefined ? [] : [...city.root.children, ...(city.root.getObjectByName("city-fixed")?.children ?? [])])
-      if (mesh.name !== "city-fixed" && !only?.some((word) => mesh.name.includes(word))) mesh.removeFromParent();
+    for (const mesh of only === undefined
+      ? []
+      : [...city.root.children, ...(city.root.getObjectByName("city-fixed")?.children ?? [])])
+      if (mesh.name !== "city-fixed" && !only?.some((word) => mesh.name.includes(word)))
+        mesh.removeFromParent();
     ctx.add(city.root);
     drawAids(ctx, city);
     shadeLikeSubstrate(ctx.scene);

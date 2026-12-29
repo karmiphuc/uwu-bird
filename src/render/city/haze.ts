@@ -19,10 +19,20 @@ export function tropicalHaze(scene: Scene, sun: Vector3, thickness = 1.5): () =>
   fog.color.copy(pale);
   scene.fogNode = heightFogNode(
     fog,
-    { ...HEIGHT_FOG, density: 0.00436 * Math.LN2 * thickness, fogHeight: -68.5, heightFalloff: 0.02 },
+    {
+      ...HEIGHT_FOG,
+      density: 0.00436 * Math.LN2 * thickness,
+      fogHeight: -68.5,
+      heightFalloff: 0.02,
+    },
     sun,
   );
-  const material = new MeshBasicNodeMaterial({ depthWrite: false, fog: false, side: BackSide, transparent: true });
+  const material = new MeshBasicNodeMaterial({
+    depthWrite: false,
+    fog: false,
+    side: BackSide,
+    transparent: true,
+  });
   const ray = positionWorld.sub(cameraPosition).normalize();
   material.colorNode = vec3(pale.r, pale.g, pale.b);
   material.opacityNode = smoothstep(-0.004, 0.05, ray.y).oneMinus();

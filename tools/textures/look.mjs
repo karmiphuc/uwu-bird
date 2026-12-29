@@ -2,6 +2,8 @@
 // node tools/play.mjs --out tour --script tools/textures/look.mjs \
 //   --url http://127.0.0.1:5202/src/stage/city.html --views green,street   (no --views = all)
 export const VIEWS = {
+  shoreback: [20, 6, 200, -20, 12, 60],
+  shorewest: [-150, 14, 150, -40, 20, 210],
   carpark: [99, 2.6, -66, 90, 0.8, -78],
   carclose: [88.5, 1.6, -76, 84, 0.7, -80],
   busstop: [14, 2.2, -62, 23, 1.6, -57],

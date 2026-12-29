@@ -112,7 +112,8 @@ function stained(map: Texture | undefined, grime: Texture, look: ILook): MeshSta
   const near = map === undefined ? vec3(1, 1, 1) : texture(map, at).rgb;
   // The same picture again, larger and turned: from above no tile repeats.
   const broad = vec2(at.x.mul(0.21).sub(at.y.mul(0.08)), at.y.mul(0.21).add(at.x.mul(0.08)));
-  const base = look.macro && map !== undefined ? near.mul(0.45).add(texture(map, broad).rgb.mul(0.55)) : near;
+  const base =
+    look.macro && map !== undefined ? near.mul(0.45).add(texture(map, broad).rgb.mul(0.55)) : near;
   const paint = new Color(look.color ?? 0xffffff);
   const painted = base.mul(vec3(paint.r, paint.g, paint.b));
   if (dirt === 0) {
@@ -180,20 +181,34 @@ export function createSurfaces(t: CityTextures) {
     vertexColors: true,
   });
   // Paper with the sun behind it.
-  const lantern = new MeshStandardNodeMaterial({ emissive: 0x3a0d06, roughness: 0.55, vertexColors: true });
+  const lantern = new MeshStandardNodeMaterial({
+    emissive: 0x3a0d06,
+    roughness: 0.55,
+    vertexColors: true,
+  });
   const facade = stained(t["facades.webp"], grime, { roughness: 0.34, metalness: 0.2 });
   const plain = stained(undefined, grime, { roughness: 0.62, dirt: 0.5 });
   const gloss = stained(undefined, grime, { roughness: 0.22 });
   for (const m of [plain, gloss, lit, glass]) m.side = FrontSide;
-  const surface = (material: MeshStandardNodeMaterial, tile: number, rest: Partial<ISurface> = {}): ISurface => ({
+  const surface = (
+    material: MeshStandardNodeMaterial,
+    tile: number,
+    rest: Partial<ISurface> = {},
+  ): ISurface => ({
     material,
     tile,
     ...rest,
   });
   return {
-    asphalt: surface(stained(t["asphalt.webp"], grime, { roughness: 0.9, dirt: 0.7 }), 4, { castShadow: false }),
+    asphalt: surface(stained(t["asphalt.webp"], grime, { roughness: 0.9, dirt: 0.7 }), 4, {
+      castShadow: false,
+    }),
     bark: surface(
-      stained(t["tex-bark.webp"], grime, { bump: 1.3, normal: t["tex-bark-normal.webp"], roughness: 0.92 }),
+      stained(t["tex-bark.webp"], grime, {
+        bump: 1.3,
+        normal: t["tex-bark-normal.webp"],
+        roughness: 0.92,
+      }),
       1.3,
     ),
     palmBark: surface(stained(t["palm-bark.webp"], grime, { roughness: 0.9, dirt: 0.8 }), 1.2),
@@ -201,42 +216,89 @@ export function createSurfaces(t: CityTextures) {
     cloth: surface(cloth, 1, { atlas: [1024, 1024] }),
     concrete: surface(stained(t["bay-ground.webp"], grime, { roughness: 0.88, dirt: 1 }), 3.4),
     facade: surface(facade, 1, { atlas: [1024, 1024] }),
-    floor: surface(stained(t["tiles-floor.webp"], grime, { roughness: 0.38, dirt: 0.5 }), 2.4, { castShadow: false }),
+    floor: surface(stained(t["tiles-floor.webp"], grime, { roughness: 0.38, dirt: 0.5 }), 2.4, {
+      castShadow: false,
+    }),
     glass: surface(glass, 2),
     gloss: surface(gloss, 1),
-    grassGround: surface(stained(t["tex-grass.webp"], grime, { color: 0xb9bd84, macro: true, roughness: 0.95, dirt: 0.9 }), 1.7, { castShadow: false }),
+    grassGround: surface(
+      stained(t["tex-grass.webp"], grime, {
+        color: 0xb9bd84,
+        macro: true,
+        roughness: 0.95,
+        dirt: 0.9,
+      }),
+      1.7,
+      { castShadow: false },
+    ),
     lantern: surface(lantern, 1),
     lit: surface(lit, 1, { castShadow: false }),
-    metal: surface(stained(t["bay-metal.webp"], grime, { metalness: 0.35, roughness: 0.42, dirt: 0.5 }), 2),
+    metal: surface(
+      stained(t["bay-metal.webp"], grime, { metalness: 0.35, roughness: 0.42, dirt: 0.5 }),
+      2,
+    ),
     paving: surface(
-      stained(t["bay-pavement.webp"], grime, { bump: 0.8, normal: t["bay-pavement-normal.webp"], roughness: 0.82, dirt: 0.8 }),
+      stained(t["bay-pavement.webp"], grime, {
+        bump: 0.8,
+        normal: t["bay-pavement-normal.webp"],
+        roughness: 0.82,
+        dirt: 0.8,
+      }),
       2.2,
       { castShadow: false },
     ),
     plain: surface(plain, 1),
     planks: surface(
-      stained(t["tex-planks.webp"], grime, { bump: 0.8, normal: t["tex-planks-normal.webp"], roughness: 0.68, dirt: 0.4 }),
+      stained(t["tex-planks.webp"], grime, {
+        bump: 0.8,
+        normal: t["tex-planks-normal.webp"],
+        roughness: 0.68,
+        dirt: 0.4,
+      }),
       0.62,
     ),
     plaster: surface(
-      stained(t["bay-plaster.webp"], grime, { bump: 0.6, normal: t["bay-plaster-normal.webp"], roughness: 0.86, dirt: 1 }),
+      stained(t["bay-plaster.webp"], grime, {
+        bump: 0.6,
+        normal: t["bay-plaster-normal.webp"],
+        roughness: 0.86,
+        dirt: 1,
+      }),
       3.1,
     ),
-    peranakan: surface(stained(t["tiles-peranakan.webp"], grime, { roughness: 0.16 }), 1.2, { atlas: [1024, 1024] }),
+    peranakan: surface(stained(t["tiles-peranakan.webp"], grime, { roughness: 0.16 }), 1.2, {
+      atlas: [1024, 1024],
+    }),
     roof: surface(
-      stained(t["tex-roof-tiles.webp"], grime, { bump: 1.2, normal: t["tex-roof-tiles-normal.webp"], roughness: 0.8, dirt: 0.8 }),
+      stained(t["tex-roof-tiles.webp"], grime, {
+        bump: 1.2,
+        normal: t["tex-roof-tiles-normal.webp"],
+        roughness: 0.8,
+        dirt: 0.8,
+      }),
       2.6,
     ),
-    shutters: surface(stained(t["shutters.webp"], grime, { roughness: 0.55, dirt: 0.5 }), 1, { atlas: [1024, 1024] }),
+    shutters: surface(stained(t["shutters.webp"], grime, { roughness: 0.55, dirt: 0.5 }), 1, {
+      atlas: [1024, 1024],
+    }),
     signs: surface(signs, 1, { atlas: [2048, 2048] }),
     steel: surface(stained(t["bay-metal.webp"], grime, { metalness: 0.9, roughness: 0.28 }), 2),
     stone: surface(
-      stained(t["tex-stone-wall.webp"], grime, { normal: t["tex-stone-wall-normal.webp"], roughness: 0.9, dirt: 0.6 }),
+      stained(t["tex-stone-wall.webp"], grime, {
+        normal: t["tex-stone-wall-normal.webp"],
+        roughness: 0.9,
+        dirt: 0.6,
+      }),
       2.4,
     ),
     windows: surface(windows, 1, { atlas: [2048, 1024] }),
     wood: surface(
-      stained(t["bay-wood.webp"], grime, { bump: 0.22, normal: t["bay-wood-normal.webp"], roughness: 0.7, dirt: 0.4 }),
+      stained(t["bay-wood.webp"], grime, {
+        bump: 0.22,
+        normal: t["bay-wood-normal.webp"],
+        roughness: 0.7,
+        dirt: 0.4,
+      }),
       1.4,
     ),
   };

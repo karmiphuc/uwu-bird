@@ -100,11 +100,7 @@ export class Builder<K extends string> {
   #vertex(b: Bucket, p: Vector3, n: Vector3, u: number, v: number): void {
     const [x, y, z] = this.world(p.x, p.y, p.z);
     b.position.push(x, y, z);
-    b.normal.push(
-      n.x * this.#cos + n.z * this.#sin,
-      n.y,
-      -n.x * this.#sin + n.z * this.#cos,
-    );
+    b.normal.push(n.x * this.#cos + n.z * this.#sin, n.y, -n.x * this.#sin + n.z * this.#cos);
     b.uv.push(u, v);
     b.color.push(tint.r, tint.g, tint.b);
   }
@@ -248,7 +244,11 @@ export class Builder<K extends string> {
       const repeat = Math.max(1, Math.round((widest * Math.PI * 2) / t));
       for (let s = 0; s <= segments; s += 1) {
         const a = (s / segments) * Math.PI * 2;
-        const n = V((Math.sin(a) * dy) / len, -dr / len, (Math.cos(a) * dy) / len / squash).normalize();
+        const n = V(
+          (Math.sin(a) * dy) / len,
+          -dr / len,
+          (Math.cos(a) * dy) / len / squash,
+        ).normalize();
         this.#vertex(
           b,
           V(x + Math.sin(a) * r, y, z + Math.cos(a) * r * squash),
@@ -276,10 +276,39 @@ export class Builder<K extends string> {
     color = 0xffffff,
     top = r,
   ): void {
-    this.lathe(key, x, z, [[r, y0], [top, y0 + h]], segments, color);
-    this.lathe(key, x, z, [[top, y0 + h], [0, y0 + h + 0.0001]], segments, color);
+    this.lathe(
+      key,
+      x,
+      z,
+      [
+        [r, y0],
+        [top, y0 + h],
+      ],
+      segments,
+      color,
+    );
+    this.lathe(
+      key,
+      x,
+      z,
+      [
+        [top, y0 + h],
+        [0, y0 + h + 0.0001],
+      ],
+      segments,
+      color,
+    );
   }
-  ball(key: K, x: number, y: number, z: number, r: number, color = 0xffffff, tall = 1, seg = 10): void {
+  ball(
+    key: K,
+    x: number,
+    y: number,
+    z: number,
+    r: number,
+    color = 0xffffff,
+    tall = 1,
+    seg = 10,
+  ): void {
     const rings = Math.max(4, Math.round(seg / 2));
     this.lathe(
       key,
@@ -360,7 +389,11 @@ export class Builder<K extends string> {
           b.position[from + 2] as number,
         );
         const base = c * 3;
-        b.normal.push(b.normal[base] as number, b.normal[base + 1] as number, b.normal[base + 2] as number);
+        b.normal.push(
+          b.normal[base] as number,
+          b.normal[base + 1] as number,
+          b.normal[base + 2] as number,
+        );
         b.uv.push(0.5 + Math.cos(s) * 0.1, 0.5 + Math.sin(s) * 0.1);
         b.color.push(tint.r, tint.g, tint.b);
       }
@@ -457,7 +490,11 @@ export class Builder<K extends string> {
       const pos = b.position;
       for (let t = 0; t < b.index.length; t += 3) {
         const v = [0, 1, 2].map((k) => (b.index[t + k] as number) * 3);
-        const [ax, ay, az, bx, by, bz, cx, cy, cz] = v.flatMap((k) => [pos[k], pos[k + 1], pos[k + 2]]) as [number, number, number, number, number, number, number, number, number];
+        const [ax, ay, az, bx, by, bz, cx, cy, cz] = v.flatMap((k) => [
+          pos[k],
+          pos[k + 1],
+          pos[k + 2],
+        ]) as [number, number, number, number, number, number, number, number, number];
         const [x0, x1] = [Math.min(ax, bx, cx), Math.max(ax, bx, cx)];
         const [z0, z1] = [Math.min(az, bz, cz), Math.max(az, bz, cz)];
         const top = Math.max(ay, by, cy);
@@ -466,20 +503,42 @@ export class Builder<K extends string> {
         const wide = x1 - x0 > 4 || z1 - z0 > 4;
         const found = new Set<number>();
         if (wide) this.perches.forEach((_, i) => found.add(i));
-        else for (const kx of new Set([Math.floor(x0 / 4), Math.floor(x1 / 4)])) for (const kz of new Set([Math.floor(z0 / 4), Math.floor(z1 / 4)])) for (const i of cells.get(`${kx}:${kz}`) ?? []) found.add(i);
+        else
+          for (const kx of new Set([Math.floor(x0 / 4), Math.floor(x1 / 4)]))
+            for (const kz of new Set([Math.floor(z0 / 4), Math.floor(z1 / 4)]))
+              for (const i of cells.get(`${kx}:${kz}`) ?? []) found.add(i);
         for (const i of found) {
           const p = this.perches[i] as IPerch;
-          if (p.x + 0.3 < x0 || p.x - 0.3 > x1 || p.z + 0.3 < z0 || p.z - 0.3 > z1 || top < p.y - 0.7 || low > p.y + 0.35) continue;
+          if (
+            p.x + 0.3 < x0 ||
+            p.x - 0.3 > x1 ||
+            p.z + 0.3 < z0 ||
+            p.z - 0.3 > z1 ||
+            top < p.y - 0.7 ||
+            low > p.y + 0.35
+          )
+            continue;
           near[i]?.push([ax, ay, az, bx, by, bz, cx, cy, cz]);
         }
       }
     }
     const steps: [number, number][] = [[0, 0]];
-    for (const r of [0.06, 0.13, 0.22]) for (let k = 0; k < 8; k += 1) steps.push([Math.sin(k * 0.785) * r, Math.cos(k * 0.785) * r]);
+    for (const r of [0.06, 0.13, 0.22])
+      for (let k = 0; k < 8; k += 1) steps.push([Math.sin(k * 0.785) * r, Math.cos(k * 0.785) * r]);
     this.perches.forEach((p, i) => {
       for (const [dx, dz] of steps) {
         let best = Number.NEGATIVE_INFINITY;
-        for (const [ax, ay, az, bx, by, bz, cx, cy, cz] of near[i] as [number, number, number, number, number, number, number, number, number][]) {
+        for (const [ax, ay, az, bx, by, bz, cx, cy, cz] of near[i] as [
+          number,
+          number,
+          number,
+          number,
+          number,
+          number,
+          number,
+          number,
+          number,
+        ][]) {
           const [x, z] = [p.x + dx, p.z + dz];
           const d = (bz - cz) * (ax - cx) + (cx - bx) * (az - cz);
           if (Math.abs(d) < 1e-9) continue;

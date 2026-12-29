@@ -26,10 +26,11 @@ The map is `src/world/layout.ts`, the promise to the game is `ICity` in `src/wor
     cd ~/Projs/uwu-bird/.wt/city
     . ~/Projs/uwu-bird/.tools/env.sh            # project-local pnpm, telemetry off
     pnpm exec tsc --noEmit
-    pnpm exec vite --host 127.0.0.1 --port 5202 --strictPort   # runs in tmux `uwu-city`; first start cooks textures, ~30 s
+    pnpm exec vite --host 127.0.0.1 --port 5202 --strictPort   # not running now; first start cooks textures, ~30 s
     U=http://127.0.0.1:5202/src/stage/city.html
     node tools/play.mjs --out look  --url "$U" --script tools/textures/look.mjs --views green,street   # pictures in shots/
     node tools/play.mjs --out check --url "$U" --script tools/textures/check.mjs      # perches, solids, seats against the drawing
+    node tools/play.mjs --out lamps --url "$U" --script tools/textures/lamps.mjs      # bedroom lamps on and off while running
     node tools/play.mjs --out cost  --url "$U" --script tools/textures/measure.mjs --views street,bench   # the first view carries start-up work: ignore it
     grep -c TN_ENGINE_FALLBACK shots/look.log   # must be 0, otherwise Three.js drew it and not the C++ engine
 All view names are in `VIEWS` in `tools/textures/look.mjs`. Stage flags: `at=x,y,z`, `to=x,y,z`, `perches=1` (red balls),
@@ -45,28 +46,33 @@ All view names are in `VIEWS` in `tools/textures/look.mjs`. Stage flags: `at=x,y
 4. **Sun:** set `SUN_DIRECTION` from `SUN` in `layout.ts` before `setupSky` and before `createCity`.
 
 ## Measured (1600x900, this M4, GPU shared with the other builders' work)
-Main pass 1.3 to 4.9 ms per view, 85 to 185 draws, shadows 0 when nothing moves, 60 fps. City builds in 0.6 s; stage ready in 3.1 s.
-Post processing is counted apart ("other"), is much dearer than the city, and is not part of this branch.
+Main pass 1.2 to 4.3 ms in most views; the green (`bench`, `greenlow`) read 3.8 to 4.9 ms in one run and 6.9 to 7.1 ms in the
+last, so it sits at the 7 ms limit. 41 to 188 draws, shadows 0 when nothing moves, 60 fps. City builds in 0.55 s; stage ready
+in 3.1 s. Post processing is counted apart ("other", 13 to 28 ms, with higher spikes) and is not part of this branch.
+Last code: tsc, eslint and biome format clean, `check` PASS (727 boxes, 137 pillars, 178 perches, 25 named), 0 engine fallbacks.
 
 ## Known weak points
-- Undersides of rain-tree crowns look grey-white instead of green.
-- Hawker centre a little bare; far towers flat close up; cars are simple shapes, fine from a few metres.
+- Leaves right in front of the camera look painted; from a few metres they are convincing.
+- Far towers are flat close up; the lion's face is a little toy-like; cars are simple shapes, fine from a few metres.
+- Solids of the lotus petals and the hawker roof are stepped blocks, up to about a metre off the drawn surface.
 - `public/city/` and `public/basis/` are build outputs that `.gitignore` misses. Do not commit them.
 
 ## Not checked
-- The city inside the real game scene: only the stage has been run.
-- Lamps switched off and on through `setLamp` while running; `solids=1` against the picture; the bay from its far side.
-- biome and eslint. The cost of the water mirror alone. Any browser or machine other than this Mac's.
+- The city inside the real game scene: only the stage has been run. This is the big one.
+- The cost of the water mirror alone, and shadow cost while the bird and people move.
+- Any browser or machine other than this Mac's.
 
 ## Next
-1. The weak points above, then the unchecked list. 2. Look again at every view and keep fixing what looks unreal.
+1. Merge into the game scene with the four points above; measure there, trim the grass (`index.ts`, `GrassField3D`) if it is over.
+2. The weak points.
 
 ## Decisions a newcomer could not guess
 - Floors people stand on have their top at y = 0; the lawn lies at y = -0.04 so that nothing flickers.
 - Two colliders of a block leave the sleeper rooms open: the bird can fly in through those windows. No laundry pole or street
   tree stands in front of a sleeper's window.
-- Sleeper lamps: a glowing shade per room plus two shared point lights, because six lights cost every pixel.
+- Sleeper lamps: a glowing shade per room plus two shared point lights, because six lights cost every pixel. So only the two rooms lit last throw light; other shades just glow.
 - Grass was 6 of the green's 8 ms. It now draws to 17 m; the painted lawn takes over beyond.
+- Leaves have roughness 1: anything smoother mirrors the sky and turns crowns grey from below.
 - Leaf `subsurfaceColor` is multiplied by 0.085 because the engine adds that light without dividing by pi.
 - `sharp` comes from `node_modules/.pnpm`, where the asset compiler put it. No packages added, nothing downloaded. Shop names invented.
 - Engine traps: no `CanvasTexture` (black), no transmissive glass, cut-outs by `alphaTest`, some tsl helpers are refused
