@@ -1,0 +1,109 @@
+// The bay. Two octaves of ripples bend the light; the far shore, the palms and the statue stand
+// mirrored in it (their own layer, so the mirror never redraws the whole city); the sky's
+// reflection comes from the same mirror. The fountain's jet lives here too.
+import { WaterSurface3D } from "@threenative/core";
+import {
+  Color,
+  DoubleSide,
+  Mesh,
+  type Object3D,
+  PlaneGeometry,
+  type Texture,
+  TubeGeometry,
+  QuadraticBezierCurve3,
+  Vector3,
+} from "three";
+import {
+  cameraPosition,
+  dot,
+  float,
+  max,
+  mix,
+  normalize,
+  positionWorld,
+  pow,
+  saturate,
+  smoothstep,
+  texture,
+  time,
+  transformNormalToView,
+  uv,
+  vec2,
+  vec3,
+} from "three/tsl";
+import { MeshStandardNodeMaterial } from "three/webgpu";
+import { FAR_SHORE_Z, WATER } from "../../world/layout.js";
+import { JET } from "./bay.js";
+
+const MIRROR_LAYER = 3;
+export function mirrored(object: Object3D): void {
+  object.traverse((part) => part.layers.enable(MIRROR_LAYER));
+}
+
+export function createWater(ripples: Texture, grime: Texture): { objects: Object3D[]; dispose(): void } {
+  const mirror = new WaterSurface3D({
+    level: WATER.level,
+    maxThickness: 20,
+    reflection: { layers: 1 << MIRROR_LAYER, resolutionScale: 0.5 },
+  });
+  const p = vec2(positionWorld.x, positionWorld.z);
+  const turned = vec2(p.x.mul(0.8).sub(p.y.mul(0.6)), p.x.mul(0.6).add(p.y.mul(0.8)));
+  const slope = (at: typeof p, size: number, vx: number, vz: number) =>
+    texture(ripples, at.div(size).add(time.mul(vec2(vx, vz)))).xy.sub(0.5);
+  const eye = cameraPosition.sub(positionWorld);
+  const away = eye.length();
+  // Ripples too small for a far pixel turn into roughness instead of glitter noise.
+  const near = float(1).sub(smoothstep(30, 260, away));
+  const tilt = slope(p, 19, 0.011, 0.006)
+    .mul(0.34)
+    .add(slope(turned, 6.3, -0.021, 0.017).mul(near.mul(0.3).add(0.06)))
+    .add(slope(p, 1.9, 0.05, 0.036).mul(near.mul(0.26)));
+  const normal = normalize(vec3(tilt.x, 1, tilt.y));
+  const material = new MeshStandardNodeMaterial({ metalness: 0, roughness: 0.12 });
+  material.name = "Bay";
+  material.transparent = true;
+  material.envMapIntensity = 0;
+  material.normalNode = transformNormalToView(normal);
+  material.roughnessNode = mix(float(0.3), float(0.13), near);
+  const drift = texture(grime, p.div(61).add(time.mul(0.002))).r;
+  material.colorNode = mix(vec3(0.012, 0.05, 0.05), vec3(0.03, 0.085, 0.072), drift);
+  const facing = saturate(dot(normal, eye.div(away)));
+  const fresnel = pow(float(1).sub(facing), 5).mul(0.98).add(0.02);
+  material.emissiveNode = mirror.reflectionAt(tilt.mul(0.1)).mul(fresnel);
+  const surface = new Mesh(new PlaneGeometry(1200, FAR_SHORE_Z - WATER.edgeZ), material);
+  surface.geometry.rotateX(-Math.PI / 2);
+  surface.position.set(0, WATER.level, (FAR_SHORE_Z + WATER.edgeZ) / 2);
+  surface.receiveShadow = true;
+  surface.name = "bay-water";
+
+  // The jet: one thick rope and a looser sheath, both torn by scrolling noise.
+  const objects: Object3D[] = [surface];
+  if (mirror.target !== undefined) objects.push(mirror.target);
+  const end = new Vector3(JET.from.x, WATER.level, JET.landZ);
+  const bend = new Vector3(JET.from.x, JET.from.y + 0.9, JET.from.z + 6.2);
+  const curve = new QuadraticBezierCurve3(JET.from, bend, end);
+  for (const [radius, density, speed] of [[0.13, 0.95, 1.5], [0.3, 0.4, 1.15]] as const) {
+    const jet = new MeshStandardNodeMaterial({ color: new Color(0xf4fbff), roughness: 0.25, side: DoubleSide });
+    jet.transparent = true;
+    jet.depthWrite = false;
+    const at = uv();
+    const torn = texture(grime, vec2(at.x.mul(1.7).sub(time.mul(speed * 0.33)), at.y.mul(1.3))).r;
+    jet.opacityNode = saturate(torn.sub(at.x.mul(0.3)).mul(2.6).sub(0.35)).mul(density);
+    const rope = new Mesh(new TubeGeometry(curve, 28, radius, 9), jet);
+    rope.name = "fountain-jet";
+    objects.push(rope);
+  }
+  const foam = new MeshStandardNodeMaterial({ color: 0xffffff, roughness: 0.6 });
+  foam.transparent = true;
+  foam.depthWrite = false;
+  const from = uv().sub(0.5).mul(2);
+  const ring = from.length();
+  const fizz = texture(grime, from.mul(0.35).sub(from.mul(time.mul(0.12)))).r;
+  foam.opacityNode = saturate(fizz.mul(1.5).sub(max(ring, 0.12)).mul(1.5));
+  const splash = new Mesh(new PlaneGeometry(5, 5), foam);
+  splash.rotation.x = -Math.PI / 2;
+  splash.position.set(end.x, WATER.level + 0.03, end.z);
+  splash.name = "fountain-splash";
+  objects.push(splash);
+  return { dispose: () => mirror.dispose(), objects };
+}

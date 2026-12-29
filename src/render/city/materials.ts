@@ -59,6 +59,7 @@ const LINEAR = [
   "bay-plaster-normal.webp",
   "bay-wood-normal.webp",
   "grime.webp",
+  "ripples.png",
   "tex-bark-normal.webp",
   "tex-planks-normal.webp",
   "tex-roof-tiles-normal.webp",

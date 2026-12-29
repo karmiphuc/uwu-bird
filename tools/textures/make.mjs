@@ -357,6 +357,20 @@ const jobs = {
     await saveRaw(data, n, "grime");
   },
 
+  /** The bay's ripples: slope in red and green, height in blue; tiles. */
+  async ripples() {
+    const n = 512;
+    const h = noiseTile(n, [[8, 0.55], [17, 0.3], [37, 0.14], [71, 0.06]], 13);
+    const data = new Uint8Array(n * n * 3);
+    const at = (x, y) => h[((y + n) % n) * n + ((x + n) % n)];
+    for (let y = 0; y < n; y += 1)
+      for (let x = 0; x < n; x += 1) {
+        const c = (v) => Math.max(0, Math.min(255, 127.5 + v * 2600));
+        data.set([c(at(x + 1, y) - at(x - 1, y)), c(at(x, y - 1) - at(x, y + 1)), at(x, y) * 255], (y * n + x) * 3);
+      }
+    await sharp(Buffer.from(data), { raw: { width: n, height: n, channels: 3 } }).png().toFile(`${OUT}/ripples.png`);
+  },
+
   /** Far buildings: 2 x 2 facades (glass tower, stone-fin tower, flats, hotel). */
   async facades() {
     reseed(101);
