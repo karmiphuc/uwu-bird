@@ -2,6 +2,12 @@
 // node tools/play.mjs --out tour --script tools/textures/look.mjs \
 //   --url http://127.0.0.1:5202/src/stage/city.html --views green,street   (no --views = all)
 export const VIEWS = {
+  carpark: [99, 2.6, -66, 90, 0.8, -78],
+  carclose: [88.5, 1.6, -76, 84, 0.7, -80],
+  busstop: [14, 2.2, -62, 23, 1.6, -57],
+  roost: [-13, 7.9, 6.8, -15.2, 7.3, 4.6],
+  kopi: [82.6, 1.7, 24.5, 78, 1.1, 21],
+  walk: [3, 1.8, 6, -3, 1.2, -14],
   green: [-6, 5, 41, 0, 5, 0],
   greenlow: [3, 0.9, 14, -14, 2.4, 4],
   bench: [-13.2, 1.5, 6.2, -14.2, 0.9, 9.2],

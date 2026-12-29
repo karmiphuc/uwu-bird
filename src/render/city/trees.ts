@@ -167,7 +167,7 @@ function broadTree(b: City, leaves: Leaves, t: ITree, look: ICrown, seed: number
     limb(b, V(fork.x, fork.y - 0.1, fork.z), V(ROOST.x - ux * 0.75, y - 0.03, ROOST.z - uz * 0.75), V(-ux * 0.5, 0.95, -uz * 0.5), girth * 0.42, 0.085, 10, "bark", 0xd3c6b2);
     b.tube("bark", [V(ROOST.x - ux * 0.75, y - 0.03, ROOST.z - uz * 0.75), under, V(ROOST.x + ux * 0.8, y + 0.02, ROOST.z + uz * 0.8), V(ROOST.x + ux * 1.7, y + 0.3, ROOST.z + uz * 1.7), V(ROOST.x + ux * 2.9, y + 1.1, ROOST.z + uz * 2.9)], (n) => 0.085 - 0.055 * n, 10, 0xd3c6b2);
     for (let k = 0; k < 5; k += 1) {
-      const s = 1.3 + k * 0.42;
+      const s = 1.9 + k * 0.3;
       const from = V(ROOST.x + ux * s, y + 0.05 + (s - 0.8) * 0.4, ROOST.z + uz * s);
       const w = Math.atan2(ux, uz) + (k % 2 ? 1 : -1) * (0.7 + r(k, 70) * 0.5);
       const end = V(from.x + Math.sin(w) * 1.2, from.y + 0.5, from.z + Math.cos(w) * 1.2);
@@ -320,6 +320,25 @@ export function buildTrees(b: City, t: CityTextures): Mesh[] {
     }
     if (tree.kind === "palm") b.pillar(tree.x, 0, tree.z, 0.24, tree.height);
   });
+  // Fallen leaves in the grass and on the walks, thickest under the big crowns.
+  b.district = "shrubs";
+  for (const [i, tree] of TREES.entries()) {
+    if (tree.kind === "palm" || tree.kind === "frangipani") continue;
+    for (let k = 0; k < 90; k += 1) {
+      const a = rand(i, k, 71) * TAU;
+      const out = tree.crown * (0.15 + 1.05 * rand(i, k, 72));
+      const [x, z] = [tree.x + Math.sin(a) * out, tree.z + Math.cos(a) * out];
+      if (z > 60 || Math.abs(z + 62) < 6) continue;
+      const s = 0.1 + rand(i, k, 73) * 0.1;
+      const y = isLawn(x, z, 0) ? -0.015 : 0.012;
+      const turn = rand(i, k, 74) * TAU;
+      const [u, w] = [V(Math.cos(turn) * s, 0.01, -Math.sin(turn) * s), V(Math.sin(turn) * s, 0.012, Math.cos(turn) * s)];
+      const o = V(x, y, z);
+      const hue = [0x9a6a2c, 0xb98a35, 0x7d4a22, 0xa89a44][k % 4] as number;
+      // A folded lozenge: cheaper than a cut-out and just as leaf-like at this size.
+      b.quad("plain", [o, o.clone().add(u).addScaledVector(w, 0.35), o.clone().addScaledVector(u, 0.1).add(w), o.clone().addScaledVector(u, -0.55).addScaledVector(w, 0.5)], [[0, 0], [1, 0], [1, 1], [0, 1]], hue, Array(4).fill(V(0, 1, 0)));
+    }
+  }
   b.perch("roost", ROOST.x, ROOST.y, ROOST.z, ROOST.yaw, "The old roost");
 
   b.district = "fartrees";
@@ -346,7 +365,7 @@ export function buildTrees(b: City, t: CityTextures): Mesh[] {
   }
   for (let i = 0; i < 90; i += 1) {
     const [x, z] = [-320 + rand(i, 41) * 640, -118 - rand(i, 42) * 230];
-    put(x, z, 9 + rand(i, 43) * 7, far, 34);
+    if (isLawn(x, z, 3)) put(x, z, 9 + rand(i, 43) * 7, far, 34);
   }
   for (let i = 0; i < 80; i += 1) {
     const x = -330 + i * 8.3;

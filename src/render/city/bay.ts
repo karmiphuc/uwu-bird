@@ -112,13 +112,20 @@ function statue(b: City): void {
         b.ball("concrete", s * 0.72, 1.22, -0.75, 0.27, white, 1.2, 12);
       }
     });
-    for (let ring = 0; ring < 4; ring += 1)
-      for (let k = 0; k < 19; k += 1) {
-        const a = ((k + ring * 0.5) / 19) * TAU;
-        const r = 0.95 + ring * 0.05;
-        const back = 0.72 - ring * 0.38;
-        const p = (d: number, zz: number, drop: number): Vector3 => V(Math.sin(a) * (r + d), 6.95 + Math.cos(a) * (r + d) - drop, zz);
-        b.tube("concrete", [p(-0.1, back + 0.2, 0), p(0.24, back, 0), p(0.36, back - 0.35, 0.18), p(0.22, back - 0.6, 0.46), p(0.32, back - 0.62, 0.62)], (t) => 0.17 * (1 - t * 0.72), 7, k % 3 ? white : 0xe5e1d6, true);
+    // The mane: rings of tapering locks that curl back over one another.
+    for (let ring = 0; ring < 6; ring += 1)
+      for (let k = 0; k < 24; k += 1) {
+        const a = ((k + ring * 0.5) / 24) * TAU + (rand(k, ring, 8) - 0.5) * 0.08;
+        const r = 0.93 + ring * 0.035;
+        const back = 0.72 - ring * 0.27;
+        const long = 0.85 + rand(k, ring, 9) * 0.45;
+        const lock = Array.from({ length: 8 }, (_, n) => {
+          const t = n / 7;
+          const out = 0.3 * Math.sin(t * 2.2) * long - 0.08;
+          const swirl = 0.16 * t * t * (k % 2 ? 1 : -1);
+          return V(Math.sin(a + swirl) * (r + out), 6.95 + Math.cos(a + swirl) * (r + out) - 0.42 * t * t * long, back + 0.2 - 0.85 * t * long + 0.22 * t ** 3);
+        });
+        b.tube("concrete", lock, (t) => 0.135 * Math.sin(Math.PI * (0.22 + 0.76 * t)) + 0.012, 8, k % 3 ? white : 0xe5e1d6, true);
       }
     b.pillar(0, 0.76, 0, 1.35, 5);
     b.solid(0, 5.7, 0.3, 2.3, 2.5, 2.4);

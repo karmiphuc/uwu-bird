@@ -4,6 +4,7 @@ import { CatmullRomCurve3, Vector3 } from "three";
 import { BLOCKS, HAWKER, PLAYGROUND } from "../../world/layout.js";
 import type { City } from "./furniture.js";
 import type { SurfaceKey } from "./materials.js";
+import { CARPARK } from "./roadside.js";
 
 const V = (x: number, y: number, z: number): Vector3 => new Vector3(x, y, z);
 export const LAWN_Y = -0.04;
@@ -25,6 +26,7 @@ const PAVED: readonly IArea[] = [
 ];
 /** Where nothing green grows, besides the paths. */
 const BARE: readonly IArea[] = [
+  area(CARPARK.minX - 0.2, CARPARK.maxX + 0.2, CARPARK.minZ - 0.2, -67.7),
   ...ROADS,
   ...PAVED,
   area(HAWKER.minX - 0.4, HAWKER.maxX + 0.4, HAWKER.minZ - 0.4, HAWKER.maxZ + 0.6),

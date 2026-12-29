@@ -107,17 +107,21 @@ export function table(b: City, x: number, z: number, look: "stone" | "marble" | 
   }
 }
 
-function bed(b: City): void {
+function bed(b: City, id: string): void {
+  const linen = { "sleep-1": 0x9fb8c9, "sleep-2": 0xd9b7a6, "sleep-3": 0xaac0a0, "sleep-4": 0xc9b6d3, "sleep-5": 0xd8c58f, "sleep-6": 0x93b3ad }[id] ?? 0xc9d2da;
   // Origin: the floor under the middle, head toward -Z.
   b.box("wood", 0, 0.08, 0, 1.24, 0.2, 2.04, { color: 0xb98d62 });
   for (const x of [-0.56, 0.56]) for (const z of [-0.95, 0.95]) b.box("wood", x, 0, z, 0.07, 0.1, 0.07, { color: 0x8a6443 });
   b.box("wood", 0, 0.1, -1.04, 1.28, 0.95, 0.06, { color: 0xb98d62 });
-  b.box("plain", 0, 0.28, 0, 1.18, 0.27, 1.98, { color: 0xe9ecf0 });
+  b.box("plain", 0, 0.28, 0, 1.18, 0.27, 1.98, { color: linen });
+  // Woven stripes along the sheet, and a folded blanket at the foot.
+  for (let i = 0; i < 7; i += 1) b.box("plain", -0.51 + i * 0.17, 0.5495, 0.02, 0.028, 0.002, 1.92, { color: 0xf0ebdf, skip: "y" });
+  b.box("plain", 0.1, 0.26, 1, 1.1, 0.26, 0.03, { color: 0xf0ebdf });
   // Pillow: a soft cushion, not a box.
   for (const [w, h, y] of [[0.62, 0.06, 0.55], [0.56, 0.1, 0.548]] as const)
-    b.box("plain", 0, y, -0.72, w, h, w * 0.62, { color: 0xfbfaf5 });
+    b.box("plain", 0, y, -0.72, w, h, w * 0.62, { color: 0xd9d6cc });
   // Bolster at the wall side.
-  b.at(0.48, 0.63, 0.1, 0, () => b.tube("plain", [V(0, 0, -0.5), V(0, 0, 0.5)], 0.085, 12, 0xcfdcea, true));
+  b.at(0.48, 0.63, 0.1, 0, () => b.tube("plain", [V(0, 0, -0.5), V(0, 0, 0.5)], 0.085, 14, 0x7f9db3, true));
 }
 
 function mat(b: City, id: string): void {
@@ -149,7 +153,7 @@ export function furnish(b: City, district: (a: IAnchor) => string): void {
     b.district = district(a);
     b.at(a.x, a.y, a.z, a.yaw, () => {
       if (a.kind === "bench") bench(b, a.id);
-      if (a.kind === "bed") bed(b);
+      if (a.kind === "bed") bed(b, a.id);
       if (a.kind === "mat") mat(b, a.id);
       if (a.kind === "stool") {
         const stone = !a.id.startsWith("hawker");

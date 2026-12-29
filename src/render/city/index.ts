@@ -13,6 +13,7 @@ import { buildHawker } from "./hawker.js";
 import { buildHdb } from "./hdb.js";
 import { type ITextureSource, type SurfaceKey, createSurfaces, loadTextures } from "./materials.js";
 import { buildGardens, buildGreen } from "./park.js";
+import { buildRoadside } from "./roadside.js";
 import { buildStreet } from "./street.js";
 import { buildTrees } from "./trees.js";
 import { createWater, mirrored } from "./water.js";
@@ -73,6 +74,7 @@ export async function createCity(ctx: ICityContext, options: { mirror?: boolean 
   buildHdb(b);
   buildStreet(b);
   buildHawker(b);
+  buildRoadside(b);
   buildGreen(b);
   buildGardens(b);
   buildBay(b);
