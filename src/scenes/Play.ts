@@ -14,7 +14,7 @@ import { Tasks } from "../sim/tasks.js";
 import { type GameState, type IBubble, type INews, INITIAL_STATE } from "../state.js";
 import type { ICity, IPeople } from "../world/contracts.js";
 import { ROOST } from "../world/layout.js";
-import { createStandin } from "../world/standin.js";
+import { createCity } from "../render/city/index.js";
 import { type GameCtx, type IStage, createStage, loadStage } from "./stage.js";
 
 const LOOK_SPEED = 0.0023;
@@ -30,19 +30,22 @@ export class Play extends Scene<GameState, IPhysicsContext> {
   static override readonly initialState: GameState = INITIAL_STATE;
   #sample: Awaited<ReturnType<typeof loadStage>> | undefined;
   #stage: IStage | undefined;
+  #city: ICity | undefined;
   #people: IPeople | undefined;
   #sounds: Map<SoundName, AudioBuffer> | undefined;
   #stopFrame: (() => void) | undefined;
 
   override async load(ctx: GameCtx): Promise<void> {
-    [this.#sample, this.#people, this.#sounds] = await Promise.all([loadStage(ctx), loadPeople(ctx), loadSounds(ctx)]);
+    // The sky first: the city reads the sun it sets.
+    this.#sample = await loadStage(ctx);
+    [this.#city, this.#people, this.#sounds] = await Promise.all([createCity(ctx), loadPeople(ctx), loadSounds(ctx)]);
   }
 
   override enter(ctx: GameCtx): SceneFrame<GameState, IPhysicsContext> {
-    if (this.#people === undefined || this.#sounds === undefined) throw new Error("Play did not finish loading.");
+    const city = this.#city;
+    if (city === undefined || this.#people === undefined || this.#sounds === undefined) throw new Error("Play did not finish loading.");
     const stage = createStage(ctx, this.#sample);
     this.#stage = stage;
-    const city: ICity = createStandin();
     ctx.add(city.root);
     const flight = new Flight(city);
     const koel = new Koel();
@@ -61,7 +64,7 @@ export class Play extends Scene<GameState, IPhysicsContext> {
     const tasks = new Tasks();
     const camera = ctx.camera as PerspectiveCamera;
     camera.near = 0.05;
-    camera.far = 1200;
+    camera.far = 4000;
     ctx.add(camera);
     let yaw = 0;
     let pitch = 0;

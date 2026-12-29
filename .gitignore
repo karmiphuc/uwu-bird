@@ -25,3 +25,7 @@ public/.bake.pending-receipt.json
 # dev server copies of assets/people
 public/people/
 public/shared/
+
+# dev server copies of assets/city
+public/city/
+public/basis/
