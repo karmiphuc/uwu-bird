@@ -5,6 +5,7 @@ import { rapier } from "@threenative/physics";
 import config from "../threenative.config.js";
 import { observeQualityWindow } from "./render/postprocessing.js";
 import { Play } from "./scenes/Play.js";
+import { PeopleStage } from "./stage/people.js";
 import type { GameState } from "./state.js";
 
 // game.state is the single store: the fixed-step loop writes it, and React/playtests read it.
@@ -31,9 +32,12 @@ const game = defineGame<GameState, IPhysicsContext>({
   plugins: [rapier(), replay(), playtest()],
   display: config.display,
   renderer: config.renderer,
-  scenes: { play: Play },
+  scenes: { people: PeopleStage, play: Play },
   seed: 90210,
-  start: "play",
+  start:
+    new URLSearchParams(globalThis.location?.search ?? "").get("scene") === "people"
+      ? "people"
+      : "play",
 });
 
 export default game;

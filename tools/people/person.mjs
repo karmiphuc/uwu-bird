@@ -114,6 +114,11 @@ async function skinPicture(k, body, bodyFaces, weights) {
     for (const [l, a] of layers) x += l.data[i] * a;
     out[i] = clamp(x * k.gain[i % 3], 0, 255);
   }
+  // The source skins are rosier than people look in daylight.
+  for (let i = 0; i < out.length; i += 3) {
+    const l = 0.3 * out[i] + 0.59 * out[i + 1] + 0.11 * out[i + 2];
+    for (let c = 0; c < 3; c++) out[i + c] = clamp(l + (out[i + c] - l) * 0.84, 0, 255);
+  }
   const pic = { data: out, w: S, h: S, c: 3 };
   await paintBrows(k, pic, body, bodyFaces, weights);
   return pic;
@@ -320,6 +325,37 @@ const regionOf = (list) => {
   return best[0];
 };
 
+/** Pores and wrinkles: the fine brightness changes of the skin picture read as height. */
+async function skinRelief(pic, strength) {
+  const { w, h } = pic;
+  const grey = Buffer.alloc(w * h);
+  for (let i = 0; i < grey.length; i++) grey[i] = 0.35 * pic.data[i * 3] + 0.55 * pic.data[i * 3 + 1] + 0.1 * pic.data[i * 3 + 2];
+  const broad = await sharp(grey, { raw: { width: w, height: h, channels: 1 } }).blur(7).toColourspace("b-w").raw().toBuffer();
+  const at = (x, y) => { const i = clamp(y, 0, h - 1) * w + clamp(x, 0, w - 1); return clamp(grey[i] - broad[i], -22, 22); };
+  const out = Buffer.alloc(w * h * 3);
+  for (let y = 0; y < h; y++)
+    for (let x = 0; x < w; x++) {
+      const dx = (at(x + 1, y) - at(x - 1, y)) * strength, dy = (at(x, y + 1) - at(x, y - 1)) * strength;
+      const l = Math.hypot(dx, dy, 1), o = (y * w + x) * 3;
+      out[o] = 127.5 - (dx / l) * 127.5;
+      out[o + 1] = 127.5 + (dy / l) * 127.5;
+      out[o + 2] = 127.5 + 127.5 / l;
+    }
+  return { data: out, w, h, c: 3 };
+}
+/** Dark brown irises unless the kind says otherwise; the source brown is close to red. */
+function eyePicture(pic, k) {
+  const data = Buffer.from(pic.data), to = k.iris ?? [0.62, 0.42, 0.3];
+  for (let i = 0; i < data.length; i += 3) {
+    const hi = Math.max(data[i], data[i + 1], data[i + 2]), lo = Math.min(data[i], data[i + 1], data[i + 2]);
+    const iris = smoothstep(0.35, 0.6, (hi - lo) / Math.max(1, hi));
+    const white = 1 - iris;
+    for (let c = 0; c < 3; c++) data[i + c] = clamp(data[i + c] * white * 0.93 + hi * to[c] * iris, 0, 255);
+  }
+  return { ...pic, data };
+}
+const smoothstep = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
+
 export async function buildPerson(kindName, k) {
   const base = loadBase();
   const body = shapeBody(k);
@@ -375,6 +411,7 @@ export async function buildPerson(kindName, k) {
 
   // -- pieces of the opaque mesh: { faces: [vi, ti], v, n, w, vt, item }
   const skin = await skinPicture(k, body, base.faces, weights);
+  const relief = await skinRelief(skin, 0.028 + 0.05 * k.age);
   const pieces = [];
   const items = [];
   const item = (o) => (items.push(o), o);
@@ -418,7 +455,7 @@ export async function buildPerson(kindName, k) {
     const p = fit(dir, body, weights);
     if (dir.startsWith("eyes")) p.weights = p.weights.map((_, i) => [[p.v[i * 3] > 0 ? "eye_l" : "eye_r", 1]]);
     const c = cropOf(p.vt, p.faces);
-    const it = item({ what: "inner", role: dir.split("/")[0], pic: await raw(join(ASSETS, png), 512), crop: c, want: [px * Math.sqrt(c[2] / c[3]), px * Math.sqrt(c[3] / c[2])] });
+    const it = item({ what: "inner", role: dir.split("/")[0], pic: dir.startsWith("eyes") ? eyePicture(await raw(join(ASSETS, png), 512), k) : await raw(join(ASSETS, png), 512), crop: c, want: [px * Math.sqrt(c[2] / c[3]), px * Math.sqrt(c[3] / c[2])] });
     pieces.push({ name: dir, faces: p.faces.map((f) => [f[1], f[2], it]), v: p.v, n: normals(p.v, p.faces), w: p.weights, vt: p.vt, budget });
   }
   for (const p of parts) {
@@ -436,7 +473,7 @@ export async function buildPerson(kindName, k) {
   const W = 2048, H = 1024;
   const { pad, factor } = pack(items, W, H);
   const colour = await draw(items, W, H, 3, (it) => (it.what === "skin" ? skin : it.what === "inner" ? it.pic : it.what === "gown" ? blank(4, 4, 3, [238, 236, 232]) : it.part.pics.colour), [110, 90, 80], pad);
-  const normal = await draw(items, W, H, 3, (it) => (it.what === "cloth" ? it.part.pics.normal : null), [128, 128, 255], pad);
+  const normal = await draw(items, W, H, 3, (it) => (it.what === "cloth" ? it.part.pics.normal : it.what === "skin" ? relief : null), [128, 128, 255], pad);
   const rough = { skin: 118, eyes: 26, teeth: 70, tongue: 70, cloth: 218, gown: 150, shoes: 130, hat: 215 };
   const orm = await draw(items, W, H, 3, (it) => {
     const r = rough[it.what === "skin" ? "skin" : it.role];

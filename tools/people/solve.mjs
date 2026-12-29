@@ -206,27 +206,42 @@ export class Body {
       const d = V(v).normalize();
       return space === "world" ? d : d.applyQuaternion(q.get(BONE[space] ?? space));
     };
-    const hand = between(palm.point, palm.n, dirIn(A.point, A.dirs ?? A.space), dirIn(A.palm, A.dirs ?? A.space));
+    let hand = between(palm.point, palm.n, dirIn(A.point, A.dirs ?? A.space), dirIn(A.palm, A.dirs ?? A.space));
     const at = A.space === "world" ? V(A.at) : V(A.at).sub(R(bone)).applyQuaternion(q.get(bone)).add(pos.get(bone));
-    const wrist = at.sub(palm.at.clone().sub(R(`hand_${s}`)).applyQuaternion(hand));
     const pole = dirIn(A.elbow, A.elbowIn ?? "chest");
     const reach = (collar) => {
+      const wrist = at.clone().sub(palm.at.clone().sub(R(`hand_${s}`)).applyQuaternion(hand));
       set(`clavicle_${s}`, collar);
       const joints = [R(`upperarm_${s}`), R(`lowerarm_${s}`), R(`hand_${s}`)];
-      return this.limb(place(`upperarm_${s}`), wrist.clone(), joints, pole, Z, clip, `hand_${s}`);
+      return this.limb(place(`upperarm_${s}`), wrist, joints, pole, Z, clip, `hand_${s}`);
+    };
+    /** How far the hand is turned against the forearm, split into bending and wringing. */
+    const wring = (k) => {
+      const fore = k.end.clone().sub(k.mid).normalize();
+      const rel = hand.clone().multiply(k.lower.clone().invert());
+      let twist = 2 * Math.atan2(new Vector3(rel.x, rel.y, rel.z).dot(fore), rel.w);
+      if (twist > Math.PI) twist -= 2 * Math.PI;
+      if (twist < -Math.PI) twist += 2 * Math.PI;
+      const swing = new Quaternion().setFromAxisAngle(fore, twist).invert().multiply(rel);
+      if (swing.w < 0) swing.set(-swing.x, -swing.y, -swing.z, -swing.w);
+      return { fore, twist, swing, bend: (2 * Math.acos(Math.min(1, swing.w))) / D };
     };
     // A raised arm lifts its shoulder too.
     let k = reach(chest.clone());
+    // A wrist that would bend or wring too far gives way: the palm stays where it is, the hand turns.
+    for (let n = 0; n < 8; n++) {
+      const g = wring(k);
+      const over = Math.abs(g.twist) - 95 * D;
+      if (g.bend <= 58 && over <= 0) break;
+      const eased = g.bend > 58 ? new Quaternion().slerp(g.swing, 56 / g.bend) : g.swing;
+      const twist = over > 0 ? Math.sign(g.twist) * 93 * D : g.twist;
+      hand = new Quaternion().setFromAxisAngle(g.fore, twist).multiply(eased).multiply(k.lower);
+      k = reach(chest.clone());
+    }
     const dir = k.mid.clone().sub(pos.get(`upperarm_${s}`)).normalize().applyQuaternion(chest.clone().invert());
     k = reach(chest.clone().multiply(euler([0, -m * Math.max(0, dir.z) * 10, m * (Math.max(0, dir.y + 0.15) * 26 + A.shrug)])));
     // Share the turn of the hand between forearm and hand so the wrist never wrings.
-    const fore = k.end.clone().sub(k.mid).normalize();
-    const rel = hand.clone().multiply(k.lower.clone().invert());
-    let twist = 2 * Math.atan2(new Vector3(rel.x, rel.y, rel.z).dot(fore), rel.w);
-    if (twist > Math.PI) twist -= 2 * Math.PI;
-    if (twist < -Math.PI) twist += 2 * Math.PI;
-    const swing = new Quaternion().setFromAxisAngle(fore, twist).invert().multiply(rel);
-    const bend = (2 * Math.acos(Math.min(1, Math.abs(swing.w)))) / D;
+    const { fore, twist, bend } = wring(k);
     const turned = Math.abs(twist) / D;
     if (turned > 110) this.note(clip, `wrist ${s} twist (deg)`, Math.round(turned));
     if (bend > 75) this.note(clip, `wrist ${s} bend (deg)`, Math.round(bend));

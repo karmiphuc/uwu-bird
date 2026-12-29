@@ -13,7 +13,7 @@ export const KINDS = {
   // Chinese uncle, white singlet-shirt sort of man
   uncle: { gender: "male", age: 0.42, race: { asian: 1 }, muscle: 0.42, weight: 0.68, height: 1.69,
     skin: [[MAM, 1]], gain: [0.93, 0.87, 0.8], outfit: "clothes/male_casualsuit04", shoes: "clothes/shoes01",
-    legs: { rgb: [0.3, 0.27, 0.22] }, hair: "hair/short04", hairRgb: [0.11, 0.105, 0.1], brow: "eyebrow008",
+    legs: { rgb: [0.3, 0.27, 0.22] }, hair: "hair/short04", hairRgb: [0.07, 0.067, 0.064], brow: "eyebrow008",
     tints: [0xf3efe6, 0x9fb8c9, 0xcdb88a, 0x8fa98e, 0xb56b5a] },
   // Malay auntie
   auntie: { gender: "female", age: 0.42, race: { asian: 0.85, caucasian: 0.15 }, muscle: 0.4, weight: 0.7, height: 1.57,
@@ -67,7 +67,7 @@ export const KINDS = {
   tourist: { gender: "male", age: 0.3, race: { caucasian: 1 }, muscle: 0.45, weight: 0.68, height: 1.8,
     skin: [[YCM, 1]], gain: [1.03, 0.9, 0.86], outfit: "clothes/male_casualsuit04", shoes: "clothes/shoes06",
     legs: { rgb: [0.55, 0.48, 0.36] }, hair: "hair/short02", hairRgb: [0.36, 0.24, 0.14], brow: "eyebrow012", browRgb: [0.3, 0.2, 0.12],
-    hat: "clothes/fedora01", hatRgb: [0.75, 0.66, 0.5], tints: [0xd9483b, 0x2f8fae, 0xe8b23a, 0x5aa36b] },
+    hat: "clothes/fedora01", iris: [0.42, 0.55, 0.62], hatRgb: [0.75, 0.66, 0.5], tints: [0xd9483b, 0x2f8fae, 0xe8b23a, 0x5aa36b] },
   sporty: { gender: "female", age: 0.08, race: { asian: 0.75, caucasian: 0.25 }, muscle: 0.62, weight: 0.4, height: 1.66,
     skin: [[YAF, 0.8], [YBF, 0.2]], gain: [1, 0.95, 0.9], outfit: "clothes/female_sportsuit01", shoes: "clothes/shoes06",
     legs: { rgb: [0.06, 0.065, 0.08] }, hair: "hair/ponytail01", hairRgb: INK, brow: "eyebrow001",

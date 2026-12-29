@@ -19,7 +19,7 @@ export function clipsFor(B) {
   const { sh } = B;
 
   // ---- building blocks
-  const hang = (side, m, sway = 0) => ({ space: "hips", dirs: "world", at: [m * (B.hipX + 0.055), R("pelvis").y - 0.06 * s, 0.05 + sway], point: [m * 0.05, -1, 0.18], palm: [-m, -0.05, -0.1], elbow: [m * 0.35, 0, -1], curl: 0.32, thumb: 0.3 });
+  const hang = (side, m, sway = 0) => ({ space: "hips", dirs: "world", at: [m * (B.hipX + 0.06), R("pelvis").y - 0.135 * s, 0.045 + sway], point: [m * 0.04, -1, 0.12], palm: [-m, 0, -0.28], elbow: [m * 0.25, 0, -1], curl: 0.3, thumb: 0.25 });
   const onLap = (side, m, f = 0.62) => ({ space: `thigh_${side}`, at: B.lap(side, f), point: [-m * 0.22, -1, 0], palm: [0, 0, -1], elbow: [m * 0.7, -0.3, -0.6], curl: 0.16, thumb: 0.2 });
   const fist = { curl: [0.95, 0.95, 0.97, 1], thumb: 0.95 };
   const stand = { hips: [0, standY, 0], hipsRot: [0, 0, 0], spine: [2, 0, 0], head: [2, 0, 0], ...feet((q, m) => ({ at: [m * 0.115, 0], yaw: 9 })), ...sides(hang) };
@@ -84,7 +84,7 @@ export function clipsFor(B) {
       spine: [near.pitch + x[0], -m * near.spine, m * x[1]], head: [x[2], -m * near.head, 14], face: { smile: 0.3, lid: 0.96, brow: 0.15 }, ...near.hands,
     });
     return {
-      dur: 1, loop: false, settle,
+      dur: 1, loop: false, settle, base: apart,
       make: (shift) => {
         const lift = (o) => ({ ...o, hips: [o.hips[0], o.hips[1] + shift, o.hips[2]] });
         const x = meet(B, (p) => lift(towards(p)), free, [-m * (APART - 0.004), height, near.z]);
