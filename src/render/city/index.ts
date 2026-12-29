@@ -64,7 +64,7 @@ function createLamps(b: Builder<SurfaceKey>, root: Group): Map<string, ILamp> {
   return lamps;
 }
 
-export async function createCity(ctx: ICityContext): Promise<ICity> {
+export async function createCity(ctx: ICityContext, options: { mirror?: boolean } = {}): Promise<ICity> {
   const textures = await loadTextures(ctx.assets);
   const b = new Builder<SurfaceKey>(createSurfaces(textures));
   const root = new Group();
@@ -90,7 +90,7 @@ export async function createCity(ctx: ICityContext): Promise<ICity> {
   for (const mesh of leaves) root.add(mesh);
   markStatic(fixed);
 
-  const water = createWater(textures["ripples.png"], textures["grime.webp"]);
+  const water = createWater(textures["ripples.png"], textures["grime.webp"], options.mirror);
   for (const object of water.objects) root.add(object);
 
   const grass = new GrassField3D({

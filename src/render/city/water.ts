@@ -40,12 +40,14 @@ export function mirrored(object: Object3D): void {
   object.traverse((part) => part.layers.enable(MIRROR_LAYER));
 }
 
-export function createWater(ripples: Texture, grime: Texture): { objects: Object3D[]; dispose(): void } {
-  const mirror = new WaterSurface3D({
-    level: WATER.level,
-    maxThickness: 20,
-    reflection: { layers: 1 << MIRROR_LAYER, resolutionScale: 0.5 },
-  });
+export function createWater(ripples: Texture, grime: Texture, mirrorOn = true): { objects: Object3D[]; dispose(): void } {
+  const mirror = mirrorOn
+    ? new WaterSurface3D({
+        level: WATER.level,
+        maxThickness: 20,
+        reflection: { layers: 1 << MIRROR_LAYER, resolutionScale: 0.5 },
+      })
+    : undefined;
   const p = vec2(positionWorld.x, positionWorld.z);
   const turned = vec2(p.x.mul(0.8).sub(p.y.mul(0.6)), p.x.mul(0.6).add(p.y.mul(0.8)));
   const slope = (at: typeof p, size: number, vx: number, vz: number) =>
@@ -62,14 +64,14 @@ export function createWater(ripples: Texture, grime: Texture): { objects: Object
   const material = new MeshStandardNodeMaterial({ metalness: 0, roughness: 0.12 });
   material.name = "Bay";
   material.transparent = true;
-  material.envMapIntensity = 0;
+  material.envMapIntensity = mirror === undefined ? 1 : 0;
   material.normalNode = transformNormalToView(normal);
   material.roughnessNode = mix(float(0.3), float(0.13), near);
   const drift = texture(grime, p.div(61).add(time.mul(0.002))).r;
   material.colorNode = mix(vec3(0.012, 0.05, 0.05), vec3(0.03, 0.085, 0.072), drift);
   const facing = saturate(dot(normal, eye.div(away)));
   const fresnel = pow(float(1).sub(facing), 5).mul(0.98).add(0.02);
-  material.emissiveNode = mirror.reflectionAt(tilt.mul(0.1)).mul(fresnel);
+  if (mirror !== undefined) material.emissiveNode = mirror.reflectionAt(tilt.mul(0.1)).mul(fresnel);
   const surface = new Mesh(new PlaneGeometry(1200, FAR_SHORE_Z - WATER.edgeZ), material);
   surface.geometry.rotateX(-Math.PI / 2);
   surface.position.set(0, WATER.level, (FAR_SHORE_Z + WATER.edgeZ) / 2);
@@ -78,7 +80,7 @@ export function createWater(ripples: Texture, grime: Texture): { objects: Object
 
   // The jet: one thick rope and a looser sheath, both torn by scrolling noise.
   const objects: Object3D[] = [surface];
-  if (mirror.target !== undefined) objects.push(mirror.target);
+  if (mirror?.target !== undefined) objects.push(mirror.target);
   const end = new Vector3(JET.from.x, WATER.level, JET.landZ);
   const bend = new Vector3(JET.from.x, JET.from.y + 0.9, JET.from.z + 6.2);
   const curve = new QuadraticBezierCurve3(JET.from, bend, end);
@@ -105,5 +107,5 @@ export function createWater(ripples: Texture, grime: Texture): { objects: Object
   splash.position.set(end.x, WATER.level + 0.03, end.z);
   splash.name = "fountain-splash";
   objects.push(splash);
-  return { dispose: () => mirror.dispose(), objects };
+  return { dispose: () => mirror?.dispose(), objects };
 }

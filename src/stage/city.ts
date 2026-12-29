@@ -1,7 +1,7 @@
 // The city alone, for looking at it. Open /src/stage/city.html on the dev server.
 //   ?at=x,y,z&to=x,y,z   where the camera stands and looks (default: over the green)
 //   &perches=1           a red ball on every perch    &solids=1   colliders drawn as wire boxes
-//   &lamps=1             all bedroom lamps on
+//   &lamps=1             all bedroom lamps on     &mirror=0   the bay without its mirror pass
 // In the page, `cityStage.view(x, y, z, tx, ty, tz)` moves the camera and `cityStage.ready` tells
 // when the first picture is up; tools/textures/look.mjs drives it.
 import {
@@ -82,8 +82,27 @@ class CityStage extends Scene<StageState> {
     const e = (SUN.elevation * Math.PI) / 180;
     const a = (SUN.azimuth * Math.PI) / 180;
     SUN_DIRECTION.set(Math.sin(a) * Math.cos(e), Math.sin(e), -Math.cos(a) * Math.cos(e)).normalize();
-    [this.#city] = await Promise.all([createCity(ctx), prepareSky(ctx.assets.memo)]);
+    [this.#city] = await Promise.all([createCity(ctx, { mirror: query.get("mirror") !== "0" }), prepareSky(ctx.assets.memo)]);
+    // The grade table arrives after the first post chain is built and rebuilds it. Under a scene this
+    // heavy that rebuild lands in the middle of the first frame and the engine is lost
+    // (TN_WASM_RENDERER_LOST, "Destroyed texture"). So the table is fetched here, before any frame.
+    const early = this.#post(ctx);
+    const before = JSON.stringify(early.debug().dropped);
+    for (let i = 0; i < 100 && JSON.stringify(early.debug().dropped) === before; i += 1)
+      await new Promise((done) => setTimeout(done, 20));
+    early.dispose();
     stage.loadMs = Math.round(performance.now() - start);
+  }
+
+  #post(ctx: StageCtx): ReturnType<typeof setupPost> {
+    return setupPost(ctx.renderer, ctx.scene, ctx.camera, {
+      gpuClass: ctx.renderer.gpuClass?.class,
+      mobile: isMobile(),
+      ready: () => ctx.startup.phase === "ready",
+      sceneResources: ctx.sceneResources,
+      software: ctx.renderer.softwareAdapter !== undefined,
+      targetFps: resolveTargetFps(config, getPlatform()).targetFps,
+    });
   }
 
   override enter(ctx: StageCtx): SceneFrame<StageState> {
@@ -99,15 +118,12 @@ class CityStage extends Scene<StageState> {
       VirtualShadowNode,
       { sceneResources: ctx.sceneResources },
     );
-    setupPost(ctx.renderer, ctx.scene, ctx.camera, {
-      gpuClass: ctx.renderer.gpuClass?.class,
-      mobile: isMobile(),
-      ready: () => ctx.startup.phase === "ready",
-      sceneResources: ctx.sceneResources,
-      software,
-      targetFps: resolveTargetFps(config, getPlatform()).targetFps,
-    });
+    this.#post(ctx);
     ctx.add(key.target);
+    // &only=ground,leaves  keeps just the meshes whose name contains one of these (fault finding).
+    const only = query.get("only")?.split(",");
+    for (const mesh of only === undefined ? [] : [...city.root.children, ...(city.root.getObjectByName("city-fixed")?.children ?? [])])
+      if (mesh.name !== "city-fixed" && !only?.some((word) => mesh.name.includes(word))) mesh.removeFromParent();
     ctx.add(city.root);
     drawAids(ctx, city);
     shadeLikeSubstrate(ctx.scene);

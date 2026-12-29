@@ -41,7 +41,7 @@ export default async ({ page, shot, log, args }) => {
   const at = args.indexOf("--views");
   const names = at < 0 ? Object.keys(VIEWS) : args[at + 1].split(",");
   const began = Date.now();
-  await page.waitForFunction(() => globalThis.cityStage?.ready === true, null, { timeout: 90000 }).catch(() => log.push("[look] never ready"));
+  await page.waitForFunction(() => globalThis.cityStage?.ready === true, null, { timeout: 45000 }).catch(() => log.push("[look] never ready"));
   log.push(`[look] ready after ${Date.now() - began} ms, city load ${await page.evaluate(() => globalThis.cityStage?.loadMs)} ms`);
   await page.waitForTimeout(1500);
   for (const name of names) {
