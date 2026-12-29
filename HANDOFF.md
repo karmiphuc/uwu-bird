@@ -43,18 +43,16 @@ own pictures, then merge both into `bird`, then `bird` into `main`.
   aviary shows anything. The starter's own versions are in git: `git show main:src/scenes/Play.ts`.
 - The starter's playtests in `playtests/` test the starter's level. They must be replaced; not run since, expected to fail.
 - `pnpm test`, lint, format check and the web build have not been run since the changes.
-- Bird faults seen in the last pictures: folded wings bulge off the back like small shields (views `head`, `back`,
-  `pigeon`); chest feathers show triangular gaps on the koel (view `head`); black plumage still looks too pale in full
-  sun; eyes glow a bit too red; tail feathers of the crow shine white.
+- Small bird faults left: a pale sheen on the crow's tail and the koel's nape against the sun; wing edges stand a
+  little proud seen from straight ahead (view `pigeon`).
 - Shadow edges showed steps in the aviary (view `back`, `crow`). Cause not looked into.
 
 ## Next, in this order
-1. Fix the bird faults above. Look at them with the aviary commands below.
-2. `src/scenes/Play.ts`: bird + flight + chase camera (1.9 m behind when flying, 1.2 m perched), boxes from
+1. `src/scenes/Play.ts`: bird + flight + chase camera (1.9 m behind when flying, 1.2 m perched), boxes from
    `layout.ts` as stand-ins until the city is merged.
-3. Rules, sound, HUD (design below).
-4. Merge people and city. Tune look and speed together: whole frame under 16.6 ms at 1600x900.
-5. New playtests, `CREDITS.md`, a long play, the real window opened once.
+2. Rules, sound, HUD (design below).
+3. Merge people and city. Tune look and speed together: whole frame under 16.6 ms at 1600x900.
+4. New playtests, `CREDITS.md`, a long play, the real window opened once.
 
 ## The design that was settled
 **Controls.** Mouse steers. W flap and speed, Shift tuck and dive, S brake and hover, Space flap up, A/D bank,

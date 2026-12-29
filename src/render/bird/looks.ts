@@ -35,10 +35,10 @@ export const KOEL: IBirdLook = {
   tail: 1,
   wing: 1,
   bill: { length: 1, depth: 1, hook: 1, colour: [0.42, 0.5, 0.36] },
-  eye: [0.62, 0.012, 0.018],
+  eye: [0.3, 0.006, 0.01],
   leg: [0.13, 0.145, 0.15],
   legLength: 1,
-  roughness: 0.4,
+  roughness: 0.5,
   paint(part, _z, side, t, _u, seed) {
     const deep: Rgb = [0.0075, 0.0105, 0.021];
     const gloss: Rgb = part === "contour" ? [0.017, 0.034, 0.064] : [0.012, 0.028, 0.052];
@@ -49,7 +49,7 @@ export const KOEL: IBirdLook = {
 export const KOEL_HEN: IBirdLook = {
   ...KOEL,
   roughness: 0.62,
-  eye: [0.5, 0.02, 0.02],
+  eye: [0.26, 0.01, 0.01],
   paint(part, _z, side, t, u, seed) {
     const brown = scale([0.075, 0.05, 0.03], 0.8 + seed * 0.45);
     const buff: Rgb = [0.48, 0.4, 0.28];

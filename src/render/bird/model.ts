@@ -11,6 +11,7 @@ import {
   LinearFilter,
   LinearMipmapLinearFilter,
   Matrix4,
+  MeshPhysicalMaterial,
   MeshStandardMaterial,
   Quaternion,
   RepeatWrapping,
@@ -245,7 +246,7 @@ function plumage(look: IBirdLook, fine: boolean): Builder {
   loft(
     out,
     zs.map((z) => ({
-      p: new Vector3(0, shape.cy(z), z), right: X, up: Y, rx: shape.rx(z) * 0.985, ry: shape.ry(z) * 0.985,
+      p: new Vector3(0, shape.cy(z), z), right: X, up: Y, rx: shape.rx(z) * 0.94, ry: shape.ry(z) * 0.94,
       bones: trunk(z), c: look.paint("contour", z, 0.2, 0.3, 0, 0.5),
     })),
     fine ? 20 : 12,
@@ -480,7 +481,8 @@ function barbTexture(): DataTexture {
   return barbs;
 }
 export function birdMaterials(look: IBirdLook): { feathers: MeshStandardMaterial; hard: MeshStandardMaterial; eye: MeshStandardMaterial } {
-  const feathers = new MeshStandardMaterial({ vertexColors: true, roughness: look.roughness, metalness: 0, side: 2, normalMap: barbTexture(), normalScale: new Vector2(0.55, 0.55) });
+  // Plumage is mostly air: it throws back far less of the low sun than a solid of the same gloss.
+  const feathers = new MeshPhysicalMaterial({ vertexColors: true, roughness: look.roughness, metalness: 0, specularIntensity: 0.3, side: 2, normalMap: barbTexture(), normalScale: new Vector2(0.55, 0.55) });
   feathers.name = "feathers";
   const hard = new MeshStandardMaterial({ vertexColors: true, roughness: 0.42, side: 2 });
   hard.name = "bill-and-legs";
@@ -575,9 +577,9 @@ export class BirdRig {
     const bend = [flap, flap + p.bend * 0.55 * (1 - f), flap + p.bend * (1 - f)];
     const x0 = 0.024 * look.plump + f * 0.0085;
     const at = new Vector3(x0, lerp(0.017, 0.014, f), lerp(0.048, 0.034, f));
-    const quat = (angle: number, k: number, twist: number, out: Quaternion): Quaternion => {
+    const quat = (angle: number, k: number, twist: number, out: Quaternion, lean = roll): Quaternion => {
       // Local +X runs along the feather: turn it back in the plane, twist it, then flap the plane.
-      out.setFromAxisAngle(Z, (bend[k] ?? 0) + roll);
+      out.setFromAxisAngle(Z, (bend[k] ?? 0) + lean);
       out.multiply(this.#q2.setFromAxisAngle(Y, angle * RAD));
       return out.multiply(this.#q2.setFromAxisAngle(X, twist));
     };
@@ -586,7 +588,7 @@ export class BirdRig {
     // Folded, everything lies on the flank: this is how far out the flank is.
     const flank = (z: number, y: number): number => {
       const zz = clamp(z, -0.1, 0.13);
-      const h = clamp((y - this.#shape.cy(zz)) / this.#shape.ry(zz), -0.85, 0.85);
+      const h = clamp((y - this.#shape.cy(zz)) / this.#shape.ry(zz), -0.92, 0.92);
       return Math.max(0.0045, this.#shape.rx(zz) * Math.sqrt(1 - h * h));
     };
     const hug = (pos: Vector3, out: number): Vector3 => {
@@ -603,7 +605,8 @@ export class BirdRig {
     for (let k = 0; k < 3; k += 1) {
       quat(arm[k] ?? 0, k, 0, q);
       const from = joints[k] as Vector3;
-      place(k, hug(from.clone(), 0.0012));
+      // Folded, the bare arm sinks into the flank feathers.
+      place(k, hug(from.clone(), -0.005));
       direction.set(1, 0, 0).applyQuaternion(q);
       joints.push(from.clone().addScaledVector(direction, long[k] ?? 0));
     }
@@ -633,8 +636,15 @@ export class BirdRig {
         k = 0;
         layer = 0.0078 + t * 0.0025;
       }
+      // Folded, primaries lie low on the flank, secondaries over them, tertials roof the back, and
+      // each lies flat on the body where it happens to be.
+      const fy = i < PRIMARIES ? 0.004 : i < PRIMARIES + SECONDARIES ? lerp(0.007, 0.02, (i - PRIMARIES) / 8) : lerp(0.0235, 0.03, (i - PRIMARIES - SECONDARIES) / 3);
+      pos.y = lerp(pos.y, fy * look.plump, f * f);
+      const zz = clamp(pos.z - 0.02, -0.1, 0.13);
+      const h = clamp((pos.y - this.#shape.cy(zz)) / this.#shape.ry(zz), -0.92, 0.92);
+      const lean = -Math.atan2(Math.sqrt(1 - h * h) / this.#shape.rx(zz), h / this.#shape.ry(zz));
       // Tucked quills draw in toward the tail; spread ones carry the twist to the tip.
-      quat(angle, k, p.twist * (k === 2 ? 1.2 : 0.5) * (1 - f), q);
+      quat(angle, k, p.twist * (k === 2 ? 1.2 : 0.5) * (1 - f), q, lerp(0, lean, smooth(0, 1, f)));
       if (f > 0) {
         hug(pos, 0.0015);
         const reach = quillLength(i) * w * 0.8;
@@ -642,7 +652,7 @@ export class BirdRig {
         q.premultiply(this.#q2.setFromAxisAngle(Y, clamp(inward, 0, 0.35) * f));
       }
       normal.set(0, 1, 0).applyQuaternion(q);
-      pos.addScaledVector(normal, layer * (0.35 + f * 0.5));
+      pos.addScaledVector(normal, layer * (0.35 - f * 0.1));
       place(3 + i, pos);
     }
   }
