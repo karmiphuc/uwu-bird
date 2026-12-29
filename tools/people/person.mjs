@@ -175,6 +175,26 @@ function rasterise(t, W, H, put, grow = 0) {
     }
 }
 
+/** Mean brightness round each texel of one part, counting only that part. */
+function blurred(mask, id, lum, S, r) {
+  let v = new Float32Array(S * S), n = new Float32Array(S * S);
+  for (let i = 0; i < v.length; i++) if (mask[i] === id) (v[i] = lum(i)), (n[i] = 1);
+  const pass = (a, step, line) => {
+    const o = new Float32Array(a.length);
+    for (let l = 0; l < S; l++) {
+      let sum = 0;
+      for (let k = -r; k < S; k++) {
+        if (k + r < S) sum += a[l * line + (k + r) * step];
+        if (k - r - 1 >= 0) sum -= a[l * line + (k - r - 1) * step];
+        if (k >= 0) o[l * line + k * step] = sum;
+      }
+    }
+    return o;
+  };
+  for (const [step, line] of [[1, S], [S, 1]]) (v = pass(v, step, line)), (n = pass(n, step, line));
+  return v.map((x, i) => Math.max(1, x / Math.max(1, n[i])));
+}
+
 /** Outfit pictures: colour, normal, and a mask of the texels the shirt tint may change. */
 async function clothPicture(k, part, kindOfFace) {
   const S = 1024;
@@ -204,6 +224,8 @@ async function clothPicture(k, part, kindOfFace) {
   for (let i = 0; i < mask.length; i++) (mean[mask[i]] += lum(i)), n[mask[i]]++;
   const out = Buffer.from(col.data), tint = Buffer.alloc(S * S);
   const LEGS = 2, TOP = 1;
+  // Plain trousers keep the seams and folds of the jeans picture, not its broad faded patches.
+  const broad = part.legs ? blurred(mask, LEGS, lum, S, 28) : null;
   for (let i = 0; i < mask.length; i++) {
     const shade = ao ? 0.35 + 0.65 * (ao.data[i * 3] / 255) : 1;
     if (mask[i] === TOP && part.recolour !== "none") {
@@ -211,7 +233,7 @@ async function clothPicture(k, part, kindOfFace) {
       const weave = 0.97 + 0.03 * Math.sin(i * 1.7) * Math.sin(Math.floor(i / S) * 1.9);
       for (let c = 0; c < 3; c++) out[i * 3 + c] = 236 * shade ** 0.75 * weave;
     } else if (mask[i] === LEGS && part.legs) {
-      const d = clamp(lum(i) / (mean[LEGS] / n[LEGS]), 0.4, 1.6) ** 0.45;
+      const d = clamp(lum(i) / broad[i], 0.4, 1.6) ** 0.6;
       for (let c = 0; c < 3; c++) out[i * 3 + c] = clamp(toSrgb(part.legs[c]) * 255 * d * shade ** 0.7, 0, 255);
     } else if (part.recolour === "all") {
       const d = clamp(lum(i) / 90, 0.25, 1.5) ** 0.6;
@@ -375,12 +397,14 @@ export async function buildPerson(kindName, k) {
       if (!groups.has(key)) groups.set(key, { r, faces: [] });
       groups.get(key).faces.push(f);
     }
-    const scale = { head: 1, hand: 0.62, arm: 0.42, leg: 0.42, torso: 0.4 };
+    const scale = { head: 1, hand: 0.62, arm: 0.6, leg: 0.6, torso: 0.55 };
     const budget = { head: 5200, hand: 1300, arm: 500, leg: 900, torso: 500 };
     const perRegion = new Map();
     for (const g of groups.values()) {
       const c = cropOf(base.vt, g.faces);
-      const s = scale[g.r.split("_")[0]] * 2048;
+      // The red inside of the mouth is hardly ever seen.
+      const red = g.r === "head" && c[2] * c[3] < 0.05 ? 0.3 : 1;
+      const s = scale[g.r.split("_")[0]] * 2048 * red;
       const it = item({ what: "skin", crop: c, want: [c[2] * s, c[3] * s] });
       if (!perRegion.has(g.r)) perRegion.set(g.r, []);
       perRegion.get(g.r).push(...g.faces.map((f) => [f[1], f[2], it]));
@@ -403,7 +427,7 @@ export async function buildPerson(kindName, k) {
     else {
       p.pics = await clothPicture(k, p, kinds.get(p));
       const c = cropOf(p.vt, p.faces);
-      const s = { cloth: 900, shoes: 300, hat: 230 }[p.role];
+      const s = { cloth: 1500, shoes: 480, hat: 380 }[p.role];
       it = item({ what: "cloth", role: p.role, part: p, crop: c, want: [c[2] * s, c[3] * s] });
     }
     pieces.push({ name: p.name, faces: p.faces.map((f) => [f[1], f[2], it]), v: p.v, n: normals(p.v, p.faces), w: p.weights, vt: p.vt, budget: p.budget, twoSided: true });
