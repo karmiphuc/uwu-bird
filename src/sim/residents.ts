@@ -110,6 +110,9 @@ export function createTargets(): ITarget[] {
     target("students", "quiet", "Students cramming", [seat("study-a", "studentgirl", "sit_study"), seat("study-b", "student", "sit_study")], 1, true),
     target("reader", "quiet", "Man with the newspaper", [seat("reader", "grandpa", "sit_read")], 1.1, true),
     target("chess", "quiet", "Chess uncles", [seat("chess-a", "uncle", "sit_chess"), seat("chess-b", "grandpa", "sit_chess")], 1.3, true),
+    target("hawker-1", "quiet", "Breakfast uncles", [seat("hawker-00a", "uncle", "sit_eat"), seat("hawker-00b", "grandpa", "sit_eat")], 1.2, true),
+    target("hawker-2", "quiet", "Kopi before work", [seat("hawker-11a", "officelady", "sit_eat"), seat("hawker-11b", "officeman", "sit_eat")], 1, true),
+    target("hawker-3", "quiet", "Aunties at breakfast", [seat("hawker-20a", "auntie", "sit_eat"), seat("hawker-20b", "grandma", "sit_eat")], 1.2, true),
     target("phone-man", "quiet", "Very important call", [stand("phone-man", "officeman", "stand_phone")], 0.9, true),
   ];
 }

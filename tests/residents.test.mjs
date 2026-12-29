@@ -98,7 +98,7 @@ test("tasks count each sleeper once and finish", () => {
   t.add("sleepers", "a");
   t.add("sleepers", "a");
   assert.equal(t.list.find((x) => x.id === "sleepers").have, 1);
-  for (const task of t.list) for (let i = 0; i < 6; i += 1) t.add(task.id, `k${i}`);
+  for (const task of t.list) for (let i = 0; i < task.need; i += 1) t.add(task.id, `k${i}`);
   assert.ok(t.finished);
   assert.equal(t.share, 1);
 });

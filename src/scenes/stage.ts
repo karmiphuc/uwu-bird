@@ -2,7 +2,7 @@
 import { type ICtx, VirtualShadowNode, getPlatform, isMobile, resolveTargetFps } from "@threenative/core";
 import { type IEnvironmentSample, sampleEnvironment } from "@threenative/core/render/environment";
 import type { IPhysicsContext } from "@threenative/physics";
-import type { DirectionalLight, PerspectiveCamera, Vector3 } from "three";
+import type { DirectionalLight, Object3D, PerspectiveCamera, Vector3 } from "three";
 import config from "../../threenative.config.js";
 import { tropicalHaze } from "../render/city/haze.js";
 import { setupLighting, shadeLikeSubstrate } from "../render/lighting.js";
@@ -21,6 +21,8 @@ export interface IStage {
   focus(point: Vector3): void;
   /** Call when every material of the scene exists. */
   finish(): void;
+  /** Adds scenery after `finish`, without the rim light: on thin leaves against the sun it burned them white. */
+  addScenery(root: Object3D): void;
   dispose(): void;
 }
 
@@ -96,6 +98,10 @@ export function createStage(ctx: GameCtx, sample: IEnvironmentSample | undefined
         createMaterialLighting(ctx.scene, ctx.camera as PerspectiveCamera, key, { ...where, enabled: materialLightingEnabled(post.tier, where) }),
       );
       if (sample !== undefined) materials.setEnvironmentMeasurement(sample.measurement, sample.source, sample.intensity, sample);
+    },
+    addScenery: (root) => {
+      ctx.add(root);
+      shadeLikeSubstrate(root);
     },
     dispose: () => {
       materials?.dispose();

@@ -3,7 +3,8 @@
 export default async ({ page, shot, log, args }) => {
   const i = args.indexOf("--ids");
   await page.waitForFunction(() => globalThis.uwu !== undefined, null, { timeout: 60000 });
-  await page.waitForTimeout(2500);
+  await page.getByRole("button", { name: "Wake them up" }).click({ timeout: 60000 });
+  await page.waitForTimeout(1500);
   const ids = i < 0 ? await page.evaluate(() => globalThis.uwu.residents.targets.map((t) => t.id)) : args[i + 1].split(",");
   const frames = () => page.evaluate(() => new Promise((done) => {
     const gaps = [];

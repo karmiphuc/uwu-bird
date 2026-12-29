@@ -51,6 +51,8 @@ export type GameState = {
   carrying: string;
   place: string;
   lookouts: number;
+  /** Minutes flown since the start. */
+  minutes: number;
   mode: "fly" | "perch" | "walk" | "tumble";
   speed: number;
   height: number;
@@ -88,6 +90,7 @@ export const INITIAL_STATE: GameState = {
   carrying: "",
   place: "",
   lookouts: 0,
+  minutes: 0,
   mode: "perch",
   speed: 0,
   height: 0,

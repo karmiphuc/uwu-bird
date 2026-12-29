@@ -10,7 +10,7 @@ import { Song } from "../sim/call.js";
 import { Flight, type IControls, angleTo } from "../sim/flight.js";
 import { FOOD_NAME, Pigeons } from "../sim/pigeons.js";
 import { type IBirdPoint, type ITarget, Residents } from "../sim/residents.js";
-import { Tasks } from "../sim/tasks.js";
+import { type TaskId, Tasks } from "../sim/tasks.js";
 import { type GameState, type IBubble, type INews, INITIAL_STATE } from "../state.js";
 import type { ICity, IPeople } from "../world/contracts.js";
 import { ROOST } from "../world/layout.js";
@@ -46,7 +46,6 @@ export class Play extends Scene<GameState, IPhysicsContext> {
     if (city === undefined || this.#people === undefined || this.#sounds === undefined) throw new Error("Play did not finish loading.");
     const stage = createStage(ctx, this.#sample);
     this.#stage = stage;
-    ctx.add(city.root);
     const flight = new Flight(city);
     const koel = new Koel();
     ctx.add(koel.root);
@@ -75,6 +74,7 @@ export class Play extends Scene<GameState, IPhysicsContext> {
     };
     home();
     stage.finish();
+    stage.addScenery(city.root);
 
     // The rules run in fixed steps; the picture is drawn between the last two of them.
     const from = new Vector3(flight.x, flight.y, flight.z);
@@ -125,6 +125,19 @@ export class Play extends Scene<GameState, IPhysicsContext> {
       flocks.update(camera.position);
     });
 
+    // Where each open job is; the arrow points to the nearest place.
+    const places: Partial<Record<TaskId, () => readonly { x: number; z: number; name: string }[]>> = {
+      sleepers: () => residents.targets.filter((t) => t.id.startsWith("sleep-") && t.id < "sleep-5" && t.times === 0),
+      kiss: () => residents.targets.filter((t) => t.kind === "lovers"),
+      zen: () => residents.targets.filter((t) => t.id === "zen"),
+      wedding: () => residents.targets.filter((t) => t.id === "wedding"),
+      exam: () => residents.targets.filter((t) => t.id === "students"),
+      phone: () => residents.targets.filter((t) => t.id === "phone-man"),
+      food: () => pigeons.foods.filter((f) => f.gone === 0).map((f) => ({ x: f.x, z: f.z, name: "Pigeons with breakfast" })),
+    };
+    const seen = new Set<string>();
+    let minutes = 0;
+    let ended = false;
     let score = 0;
     let feathers = 5;
     let healing = 0;
@@ -205,7 +218,7 @@ export class Play extends Scene<GameState, IPhysicsContext> {
     if (debugValue("test") !== undefined)
       Object.assign(globalThis, {
         uwu: {
-          flight, residents, tasks, pigeons, view: { set: (y: number, p: number): void => void ([yaw, pitch] = [y, p]) },
+          flight, residents, tasks, pigeons, city, view: { set: (y: number, p: number): void => void ([yaw, pitch] = [y, p]) },
           visit: (id: string): void => {
             const t = residents.targets.find((other) => other.id === id);
             const m = t?.members[0];
@@ -219,6 +232,21 @@ export class Play extends Scene<GameState, IPhysicsContext> {
     const controls: IControls = { yaw, pitch, thrust: 0, bank: 0, dive: false, flap: false };
     return (frame, dt) => {
       const { input } = frame;
+      const { phase } = frame.state.getState();
+      if (phase !== "play") {
+        // Title and ending: the morning goes on by itself while the camera circles the tree.
+        stepped = performance.now();
+        length = dt;
+        from.copy(to);
+        yaw += dt * 0.07;
+        pitch = -0.12;
+        residents.update(dt, me);
+        residents.events.length = 0;
+        pigeons.update(dt, me);
+        frame.state.set({ loaded: true });
+        return;
+      }
+      minutes += dt / 60;
       const look = input.vector("look");
       yaw -= look.x * LOOK_SPEED;
       pitch = clamp(pitch - look.y * LOOK_SPEED, -1.25, 1.1);
@@ -236,7 +264,14 @@ export class Play extends Scene<GameState, IPhysicsContext> {
         }
       } else if (near !== undefined && flight.speed < 14) {
         prompt = "E  perch";
-        if (input.justPressed("perch")) flight.place(near.x, near.y, near.z, near.yaw, "perch");
+        if (input.justPressed("perch")) {
+          flight.place(near.x, near.y, near.z, near.yaw, "perch");
+          if (near.name !== undefined && !seen.has(near.name)) {
+            seen.add(near.name);
+            say(`Lookout: ${near.name}`, 60, "good");
+            finish(tasks.add("lookouts", near.name));
+          }
+        }
       }
       song.update(dt);
       let mark = frame.state.getState().songMark;
@@ -327,9 +362,20 @@ export class Play extends Scene<GameState, IPhysicsContext> {
         if (head.z < 1 && Math.abs(head.x) < 1.1 && Math.abs(head.y) < 1.1 && d < 60)
           shown.push({ id: b.target.id, text: b.text, x: (head.x + 1) / 2, y: (1 - head.y) / 2, size: clamp(9 / d, 0.75, 1.5), angry: true });
       }
+      let guide: { name: string; d: number; angle: number } | undefined;
+      for (const task of tasks.list) {
+        if (task.done) continue;
+        for (const p of places[task.id as TaskId]?.() ?? []) {
+          const d = Math.hypot(p.x - me.x, p.z - me.z);
+          if (guide === undefined || d < guide.d) guide = { name: p.name, d, angle: -angleTo(yaw, Math.atan2(p.x - me.x, p.z - me.z)) };
+        }
+      }
+      const over = tasks.finished && !ended;
+      if (over) ended = true;
       const focus = residents.nearest(me.x, me.y, me.z, yaw);
       frame.state.set({
-        loaded: true, phase: "play", mode: flight.mode, speed: flight.speed, height: flight.y, x: flight.x, y: flight.y, z: flight.z,
+        loaded: true, phase: over ? "ending" : "play", minutes, lookouts: seen.size,
+        guideName: guide?.name ?? "", guideDistance: guide?.d ?? -1, guideAngle: guide?.angle ?? 0, mode: flight.mode, speed: flight.speed, height: flight.y, x: flight.x, y: flight.y, z: flight.z,
         distance: flight.distance, prompt, songStep: song.step, songPhase: song.phase, songMark: mark,
         carrying: pigeons.carrying ?? "", score, feathers, awake: Math.round(tasks.share * 100), tasks: tasks.list.map((t) => ({ ...t })), news: news.map(({ left: _, ...n }) => n), bubbles: shown,
         meterName: focus?.name ?? "", meter: focus?.meter ?? -1, meterHot: focus?.kind === "lovers",

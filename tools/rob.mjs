@@ -2,7 +2,8 @@
 // Robs a flock with the real F key, flies off, eats; then laughs at an angry man with the real Q key.
 export default async ({ page, shot, log }) => {
   await page.waitForFunction(() => globalThis.uwu !== undefined, null, { timeout: 60000 });
-  await page.waitForTimeout(2500);
+  await page.getByRole("button", { name: "Wake them up" }).click({ timeout: 60000 });
+  await page.waitForTimeout(1500);
   const ev = (f, a) => page.evaluate(f, a);
   const news = async (what) => console.log(what, await ev(() => JSON.stringify({ carrying: uwu.pigeons.carrying, chase: uwu.pigeons.birds.filter((b) => b.mode === "chase").length, tasks: uwu.tasks.list.filter((t) => t.have > 0).map((t) => `${t.id} ${t.have}/${t.need}`) })));
   await ev(() => { const f = uwu.pigeons.foods[3]; uwu.flight.place(f.x + 2.4, 0.9, f.z + 2.4, Math.PI * 1.25, "perch"); uwu.view.set(Math.PI * 1.25, -0.25); });

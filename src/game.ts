@@ -53,6 +53,7 @@ game.ui.onIntent((intent) => {
   if (intent === "restart") void game.goto("play");
   if (intent === "pause") game.pause();
   if (intent === "resume") game.resume();
+  if (intent === "start") game.state.set({ phase: "play" });
   game.state.set({
     // `game.ui.connected` is true only once the UI announced itself, which is what tells an
     // overlay that never came up apart from a game whose HUD is simply empty.
