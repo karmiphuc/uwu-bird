@@ -35,12 +35,18 @@ own pictures, then merge both into `bird`, then `bird` into `main`.
 - "C++ postprocessing": the default engine is C++ compiled to WebAssembly. Tone mapping, bloom and ambient occlusion
   were found in its symbols. So never switch to `engine: "threejs"`.
 
-## Written, but never run
-- `src/sim/flight.ts` (flying, walking, collision) and `src/sim/call.ts` (the rhythm call). They only typecheck.
+- First flight (`src/scenes/Play.ts`, `src/entities/Koel.ts`), by real keys in Chrome: sit, call twice on the beat, take
+  off, cruise at 40 km/h, dive at 73, brake to 10. No errors, 55 fps at 1600x900, but only plain blocks stand in for the
+  city (`src/world/standin.ts`).
+
+## Written, but not checked
+- Steering with the mouse, landing, walking, perching with E, bumping into walls, falling after a slipper, R for home.
+  `src/sim/flight.ts` and `src/sim/call.ts` have no tests yet.
 
 ## Broken or missing
-- **There is no game yet.** `src/scenes/Play.ts`, `src/ui/Hud.tsx` and `src/ui/Menu.tsx` are empty stubs. Only the
-  aviary shows anything. The starter's own versions are in git: `git show main:src/scenes/Play.ts`.
+- **You can fly and call, nothing more.** No people, pigeons, food, tasks, sound, title, pause or ending.
+  `src/ui/Menu.tsx` is an empty stub. The starter's own versions are in git: `git show main:src/scenes/Play.ts`.
+- When the bird dives it looks like a small ball from behind: give it a longer, clearer dive pose or move the camera.
 - The starter's playtests in `playtests/` test the starter's level. They must be replaced; not run since, expected to fail.
 - `pnpm test`, lint, format check and the web build have not been run since the changes.
 - Small bird faults left: a pale sheen on the crow's tail and the koel's nape against the sun; wing edges stand a
@@ -48,8 +54,7 @@ own pictures, then merge both into `bird`, then `bird` into `main`.
 - Shadow edges showed steps in the aviary (view `back`, `crow`). Cause not looked into.
 
 ## Next, in this order
-1. `src/scenes/Play.ts`: bird + flight + chase camera (1.9 m behind when flying, 1.2 m perched), boxes from
-   `layout.ts` as stand-ins until the city is merged.
+1. Check and fix the unchecked flying above, and write tests for it.
 2. Rules, sound, HUD (design below).
 3. Merge people and city. Tune look and speed together: whole frame under 16.6 ms at 1600x900.
 4. New playtests, `CREDITS.md`, a long play, the real window opened once.
@@ -86,6 +91,7 @@ house crows' nests; Singapore's NParks got about 640 koel noise complaints a yea
 pnpm dev --port 5199            # already running in tmux session "uwu"
 pnpm exec tsc --noEmit -p tsconfig.json
 node tools/play.mjs --out name  # hidden Chrome, writes shots/name-0.png and shots/name.log
+node tools/play.mjs --url http://127.0.0.1:5199/main.html --script tools/fly.mjs --out fly   # a short flight
 node tools/play.mjs --url "http://127.0.0.1:5199/main.html?scene=aviary" --script tools/aviary.mjs --out av --views head,back
 ```
 `pnpm test` first runs `playwright install chromium`, which downloads a browser outside this folder. That is not

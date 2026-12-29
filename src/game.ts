@@ -20,14 +20,12 @@ const game = defineGame<GameState, IPhysicsContext>({
       right: ["ArrowRight", "KeyD"],
       up: ["ArrowUp", "KeyW"],
     },
-    // Pad buttons use the W3C standard numbers: 0 is ✕ on a DualShock, 7 is R2, 9 is OPTIONS.
-    run: { buttons: [7], keys: ["ShiftLeft", "ShiftRight"] },
-    jump: { buttons: [0], keys: ["Space"] },
-    flagGust: { keys: ["KeyG"] },
-    restart: { buttons: [9], keys: ["KeyR"] },
-    // Wheel, pinch and the right stick share one portable camera intent. Negative DOM deltaY
-    // (toward-user) is positive scroll intent on browser and native; the scene owns the framing.
-    zoom: { gamepadAxes: [3], pinch: true, scroll: true },
+    look: { pointerRelative: true },
+    flap: { buttons: [0], keys: ["Space"] },
+    dive: { buttons: [7], keys: ["ShiftLeft", "ShiftRight"] },
+    perch: { buttons: [2], keys: ["KeyE"] },
+    call: { buttons: [1], keys: ["KeyC"], mouseButtons: [0] },
+    home: { buttons: [8], keys: ["KeyR"] },
   },
   plugins: [rapier(), replay(), playtest()],
   display: config.display,
