@@ -176,7 +176,7 @@ export class Flight {
       ? 0
       : Math.max(slow ? 1 : 0, c.thrust > 0.1 ? 0.55 : 0, climbing, this.lift > 1.2 ? 1 : 0);
     this.effort += (work - this.effort) * Math.min(1, 9 * dt);
-    this.tuck += ((c.dive ? 0.8 : 0) - this.tuck) * Math.min(1, 7 * dt);
+    this.tuck += ((c.dive ? 0.5 : 0) - this.tuck) * Math.min(1, 7 * dt);
   }
 
   #walk(dt: number, c: IControls): void {

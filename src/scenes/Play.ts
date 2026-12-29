@@ -119,7 +119,8 @@ export class Play extends Scene<GameState, IPhysicsContext> {
       koel.root.position.copy(at);
       koel.update(flight, dt);
       const flying = flight.mode === "fly" || flight.mode === "tumble";
-      const wish = flying ? 1.75 + flight.speed * 0.022 : 1.2;
+      // In a dive the lens goes in close: the lens angle opens with the speed and would shrink the bird to a dot.
+      const wish = flying ? 1.75 + flight.speed * 0.022 - flight.tuck * 2.4 : 1.2;
       distance = MathUtils.damp(distance, wish, 4, dt);
       back.set(
         -Math.sin(yaw) * Math.cos(pitch),
@@ -163,22 +164,32 @@ export class Play extends Scene<GameState, IPhysicsContext> {
     });
 
     // Where each open job is; the arrow points to the nearest place.
-    const places: Partial<Record<TaskId, () => readonly { x: number; z: number; name: string }[]>> =
-      {
-        sleepers: () =>
-          residents.targets.filter(
-            (t) => t.id.startsWith("sleep-") && t.id < "sleep-5" && t.times === 0,
-          ),
-        kiss: () => residents.targets.filter((t) => t.kind === "lovers"),
-        zen: () => residents.targets.filter((t) => t.id === "zen"),
-        wedding: () => residents.targets.filter((t) => t.id === "wedding"),
-        exam: () => residents.targets.filter((t) => t.id === "students"),
-        phone: () => residents.targets.filter((t) => t.id === "phone-man"),
-        food: () =>
-          pigeons.foods
-            .filter((f) => f.gone === 0)
-            .map((f) => ({ x: f.x, z: f.z, name: "Pigeons with breakfast" })),
-      };
+    const places: Partial<
+      Record<TaskId, () => readonly { x: number; y: number; z: number; name: string }[]>
+    > = {
+      sleepers: () =>
+        residents.targets.filter(
+          (t) => t.id.startsWith("sleep-") && t.id < "sleep-5" && t.times === 0,
+        ),
+      kiss: () => residents.targets.filter((t) => t.kind === "lovers"),
+      zen: () => residents.targets.filter((t) => t.id === "zen"),
+      wedding: () => residents.targets.filter((t) => t.id === "wedding"),
+      exam: () => residents.targets.filter((t) => t.id === "students"),
+      phone: () => residents.targets.filter((t) => t.id === "phone-man"),
+      food: () =>
+        pigeons.foods
+          .filter((f) => f.gone === 0)
+          .map((f) => ({ x: f.x, y: 0, z: f.z, name: "Pigeons with breakfast" })),
+      // Lookouts are everywhere, so they only lead the way once nobody is left to annoy.
+      lookouts: () =>
+        tasks.list.some((t) => !t.done && t.id !== "lookouts" && t.id in places)
+          ? []
+          : city.perches.flatMap((p) =>
+              p.name === undefined || seen.has(p.name)
+                ? []
+                : [{ x: p.x, y: p.y, z: p.z, name: p.name }],
+            ),
+    };
     const seen = new Set<string>();
     let minutes = 0;
     let ended = false;
@@ -467,13 +478,21 @@ export class Play extends Scene<GameState, IPhysicsContext> {
             angry: true,
           });
       }
-      let guide: { name: string; d: number; angle: number } | undefined;
+      let guide:
+        | { name: string; d: number; angle: number; side: "" | "above" | "below" }
+        | undefined;
       for (const task of tasks.list) {
         if (task.done) continue;
         for (const p of places[task.id as TaskId]?.() ?? []) {
-          const d = Math.hypot(p.x - me.x, p.z - me.z);
+          const flat = Math.hypot(p.x - me.x, p.z - me.z);
+          const d = Math.hypot(flat, p.y - me.y);
           if (guide === undefined || d < guide.d)
-            guide = { name: p.name, d, angle: -angleTo(yaw, Math.atan2(p.x - me.x, p.z - me.z)) };
+            guide = {
+              name: p.name,
+              d,
+              side: flat > Math.abs(p.y - me.y) ? "" : p.y < me.y ? "below" : "above",
+              angle: -angleTo(yaw, Math.atan2(p.x - me.x, p.z - me.z)),
+            };
         }
       }
       const over = tasks.finished && !ended;
@@ -487,6 +506,7 @@ export class Play extends Scene<GameState, IPhysicsContext> {
         guideName: guide?.name ?? "",
         guideDistance: guide?.d ?? -1,
         guideAngle: guide?.angle ?? 0,
+        guideSide: guide?.side ?? "",
         mode: flight.mode,
         speed: flight.speed,
         height: flight.y,

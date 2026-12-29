@@ -123,6 +123,13 @@ export function buildHawker(b: City): void {
     const across = V(x1 - x0, y1 - y0, 0);
     b.face("roof", V(x0, y0 + 0.12, maxZ + 1), across, V(0, 0, -(d + 2)), 0xe2b49c, true);
     b.face("wood", V(x0, y0, minZ - 1), across, V(0, 0, d + 2), 0xd9b98e, true);
+    // Narrow steps along the slope, so that neither the bird nor the lens gets into the tiles.
+    const steps = Math.ceil((x1 - x0) / 0.8);
+    const wide = (x1 - x0) / steps;
+    for (let i = 0; i < steps; i += 1) {
+      const t = (i + 0.5) / steps;
+      b.solid(x0 + (x1 - x0) * t, y0 + (y1 - y0) * t - 0.12, cz, wide, 0.3, d + 2);
+    }
   };
   plane(minX - 1.6, cx - 4, roof, roof + 2.1);
   plane(cx + 4, maxX + 1.6, roof + 2.1, roof);
@@ -133,12 +140,8 @@ export function buildHawker(b: City): void {
     b.box("wood", cx + s * 19.6, roof - 0.12, cz, 0.08, 0.3, d + 2, { color: MAROON });
     for (let i = 0; i < 5; i += 1)
       b.box("metal", cx + s * 4.4, roof - 0.2, rowZ(i), 0.14, 3.4, 0.14, { color: MAROON });
-    // Two steps per slope, near enough to stand on.
-    b.solid(cx + s * 15.7, roof, cz, 7.8, 0.6, d + 2);
-    b.solid(cx + s * 7.9, roof + 1.0, cz, 7.8, 0.9, d + 2);
   }
-  b.solid(cx, roof + 2.9, cz, 10.4, 0.7, d + 2);
-  b.solid(cx, roof + 3.6, cz, 4, 0.72, d + 2);
+  b.solid(cx, roof + 4.0, cz, 0.3, 0.37, d + 2);
 
   for (const x of [68, 79, 88.5])
     for (const z of [-33, -24.5, -16]) {

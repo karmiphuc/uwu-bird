@@ -63,6 +63,8 @@ export type GameState = {
   /** Where the next open task is: signed angle from the view, metres. */
   guideAngle: number;
   guideDistance: number;
+  /** Set when the way there is mostly up or down. */
+  guideSide: "" | "above" | "below";
   guideName: string;
   captured: boolean;
   clock: string;
@@ -100,6 +102,7 @@ export const INITIAL_STATE: GameState = {
   distance: 0,
   guideAngle: 0,
   guideDistance: -1,
+  guideSide: "",
   guideName: "",
   captured: false,
   clock: "5:58",

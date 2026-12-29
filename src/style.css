@@ -32,6 +32,11 @@
   --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
+/* Words grow with the screen: 16 px up to 840 lines, 20 px at full HD. */
+html {
+  font-size: max(16px, 1.9vh);
+}
+
 html,
 body,
 #root {

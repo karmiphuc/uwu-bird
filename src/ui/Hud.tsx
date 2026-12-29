@@ -46,6 +46,7 @@ export function Hud() {
             <path d="M10 2 L16 17 L10 13.5 L4 17 Z" fill="currentColor" />
           </svg>
           {s.guideName}, {Math.round(s.guideDistance)} m
+          {s.guideSide === "" ? "" : ` ${s.guideSide}`}
         </div>
       )}
       <div className={`absolute right-5 top-5 w-64 text-right ${pill}`}>
