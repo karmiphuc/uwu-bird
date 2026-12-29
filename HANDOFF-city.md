@@ -1,56 +1,74 @@
 # City: where things stand
 
-Branch `city`, worktree `~/Projs/uwu-bird/.wt/city`. Local only: no remote, nothing pushed.
-Everything written so far is on this Mac; nothing lives only on another machine.
+Branch `city`, worktree `~/Projs/uwu-bird/.wt/city`. Local only: no remote, nothing pushed, not merged.
+Everything is on this Mac; nothing needed lives on another machine.
 The map is `src/world/layout.ts`, the promise to the game is `ICity` in `src/world/contracts.ts`
 (both shared: do not change them here). Who owns which file is in `PLAN.md`.
 
-## State: work in progress, nothing has been drawn on screen yet
+## State: complete and drawn on the C++ engine; now being polished
+`createCity(ctx, { mirror? })` in `src/render/city/index.ts` builds every district of `layout.ts`:
+| File in `src/render/city/` | What it makes |
+|---|---|
+| `builder.ts` | One mesh per district and material; boxes, pillars, perches. `#settle()` moves each perch onto the triangle drawn under it |
+| `materials.ts`, `atlas.ts` | Textures, stain map, leaves, glass; where each picture sits in the painted atlases |
+| `furniture.ts` | Benches, stools, tables, beds, mats, food: all `ANCHORS` |
+| `hdb.ts` | Three blocks, sleeper rooms, void decks, roofs, laundry |
+| `street.ts`, `hawker.ts` | Shophouses and five-foot way; hawker centre |
+| `roadside.ts` | Car park with cars, bus stop, bicycles (extra, not in `layout.ts`) |
+| `ground.ts`, `park.ts` | Lawn, paths, road; playground, pavilion, supertrees, glass dome |
+| `bay.ts`, `water.ts` | Promenade, lion-fish, sky deck, lotus, theatre, skyline; mirror water, fountain jet |
+| `trees.ts`, `grass.ts` | Trees, hedges, fallen leaves, roost bough; blades near the camera |
+| `haze.ts` | `tropicalHaze(scene, sun, thickness)`: pale haze and a closed horizon. For the game scene to call |
 
-Written:
-- `tools/textures/make.mjs`: paints the city's textures into `assets/city/` and copies the bundled photo textures with
-  their provenance files. Runs in about 1 s. The pictures were looked at on a contact sheet, except
-  `signs.png` and `laundry.png` after their last small fix (shorter sign text, shorter cloth folds).
-- `src/render/city/builder.ts`: collects geometry into one mesh per district and material; also collects boxes, pillars, perches.
-- `src/render/city/materials.ts`: loads the textures, makes the materials (stain map, sun through leaves).
-- `src/render/city/atlas.ts`: where each picture sits in the painted atlases.
-- `src/render/city/furniture.ts`: benches, stools, tables, beds, mats, food, for every entry in `ANCHORS`.
-- `src/render/city/hdb.ts`: the three blocks, sleeper rooms, void decks, roofs, their colliders and perches.
+`tools/textures/make.mjs [name ...]` paints `assets/city/` (about 1 s). Provenance files sit beside the pictures.
 
-Not written yet:
-- `street.ts` (shophouses, hawker centre), the green with paths, playground and pavilion, gardens (supertrees, dome),
-  promenade, statue, bay water, far shore, trees, grass.
-- `index.ts` with `createCity(ctx)`, so there is no `setLamp` and no `update` yet.
-- `src/stage/city.ts`, so there is no way to look at the city yet.
-
-## Not checked
-- Only `tsc --noEmit` has passed. No picture, no draw count, no GPU time, no load time.
-- Whether the engine accepts every shader node in `materials.ts` (an unknown one fails as `TN_NATIVE_UNCATALOGUED_*`).
-- Whether colliders and perches match what is drawn. No lint or format run.
-
-## Commands
+## Look at it
     cd ~/Projs/uwu-bird/.wt/city
     . ~/Projs/uwu-bird/.tools/env.sh            # project-local pnpm, telemetry off
     pnpm exec tsc --noEmit
-    node tools/textures/make.mjs [name ...]     # repaint textures
-    pnpm exec vite --host 127.0.0.1 --port 5202 --strictPort   # this branch's port, tmux session `uwu-city`
-    node tools/play.mjs --url http://127.0.0.1:5202/ --out name --script file.mjs   # pictures in shots/
+    pnpm exec vite --host 127.0.0.1 --port 5202 --strictPort   # runs in tmux `uwu-city`; first start cooks textures, ~30 s
+    U=http://127.0.0.1:5202/src/stage/city.html
+    node tools/play.mjs --out look  --url "$U" --script tools/textures/look.mjs --views green,street   # pictures in shots/
+    node tools/play.mjs --out check --url "$U" --script tools/textures/check.mjs      # perches, solids, seats against the drawing
+    node tools/play.mjs --out cost  --url "$U" --script tools/textures/measure.mjs --views street,bench   # the first view carries start-up work: ignore it
+    grep -c TN_ENGINE_FALLBACK shots/look.log   # must be 0, otherwise Three.js drew it and not the C++ engine
+All view names are in `VIEWS` in `tools/textures/look.mjs`. Stage flags: `at=x,y,z`, `to=x,y,z`, `perches=1` (red balls),
+`solids=1` (wire boxes), `lamps=1`, `mirror=0`, `haze=N`, `only=name,..`, `without=word,..`.
 
-The dev server for this branch is not running. Until the stage exists, that page shows the untouched starter game.
+## Needed in the game scene (the lead's files, so not done here)
+1. **Post chain crash.** `setupPost` loads its grade table late and rebuilds the chain. Under this heavy scene that hits the first
+   frame and the C++ engine is lost (`TN_WASM_RENDERER_LOST ... Destroyed texture`), silently falling back to Three.js.
+   `src/stage/city.ts` shows the cure: build post once in `load()`, wait until `debug().dropped` changes, dispose, build again in `enter()`.
+2. **Shadows** need `VirtualShadowNode` (see `setupLighting` in the stage). Moving leaves do not cast; still twins named `leafshade:*`
+   on the virtual shadow caster layers do. Without that node trees have no shadow. With casting leaves the green cost 31 ms.
+3. **Haze:** call `tropicalHaze` after `setupSky`; the camera's far plane must pass 3400 m (the stage uses 4000).
+4. **Sun:** set `SUN_DIRECTION` from `SUN` in `layout.ts` before `setupSky` and before `createCity`.
+
+## Measured (1600x900, this M4, GPU shared with the other builders' work)
+Main pass 1.3 to 4.9 ms per view, 85 to 185 draws, shadows 0 when nothing moves, 60 fps. City builds in 0.6 s; stage ready in 3.1 s.
+Post processing is counted apart ("other"), is much dearer than the city, and is not part of this branch.
+
+## Known weak points
+- Undersides of rain-tree crowns look grey-white instead of green.
+- Hawker centre a little bare; far towers flat close up; cars are simple shapes, fine from a few metres.
+- `public/city/` and `public/basis/` are build outputs that `.gitignore` misses. Do not commit them.
+
+## Not checked
+- The city inside the real game scene: only the stage has been run.
+- Lamps switched off and on through `setLamp` while running; `solids=1` against the picture; the bay from its far side.
+- biome and eslint. The cost of the water mirror alone. Any browser or machine other than this Mac's.
 
 ## Next
-1. `street.ts`, then the park, gardens, bay and trees; `index.ts`; the stage with a URL flag.
-2. First pictures; fix what is wrong; commit.
-3. Look at every district from bird height, close and far, and improve. Goals: under 250 draws, under 7 ms GPU at
-   1600x900, at least 60 perches with about 15 named.
+1. The weak points above, then the unchecked list. 2. Look again at every view and keep fixing what looks unreal.
 
 ## Decisions a newcomer could not guess
-- Floors people stand on have their top at y = 0; the lawn is meant to lie at y = -0.04 so that nothing flickers.
-- Two colliders of a block leave the sleeper rooms open: the bird can fly in through those windows.
-- Laundry poles are never put in front of a sleeper's window.
-- Sleeper lamps: planned as a glowing shade per room plus two shared point lights, because six lights cost every pixel.
-- Leaves use the engine's `twoSidedFoliage` + `subsurfaceColor` for sunlight through them.
-- `sharp` is imported from `node_modules/.pnpm`, where the asset compiler already put it. No packages are added and nothing
-  is downloaded. Shop names are invented.
-- Engine traps met in the docs: no `CanvasTexture`, no transmissive glass, cut-outs by `alphaTest` rather than blending.
-- `SUN` in `layout.ts` is the sun to use; set `SUN_DIRECTION` in the stage before `setupSky`, do not edit `sky.ts`.
+- Floors people stand on have their top at y = 0; the lawn lies at y = -0.04 so that nothing flickers.
+- Two colliders of a block leave the sleeper rooms open: the bird can fly in through those windows. No laundry pole or street
+  tree stands in front of a sleeper's window.
+- Sleeper lamps: a glowing shade per room plus two shared point lights, because six lights cost every pixel.
+- Grass was 6 of the green's 8 ms. It now draws to 17 m; the painted lawn takes over beyond.
+- Leaf `subsurfaceColor` is multiplied by 0.085 because the engine adds that light without dividing by pi.
+- `sharp` comes from `node_modules/.pnpm`, where the asset compiler put it. No packages added, nothing downloaded. Shop names invented.
+- Engine traps: no `CanvasTexture` (black), no transmissive glass, cut-outs by `alphaTest`, some tsl helpers are refused
+  (`TN_NATIVE_UNCATALOGUED_*`), do not set `frustumCulled = false` on batches.
+- `city.html` has `<base href="/">` because assets resolve against the page address.

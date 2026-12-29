@@ -128,7 +128,7 @@ function statue(b: City): void {
         b.tube("concrete", lock, (t) => 0.135 * Math.sin(Math.PI * (0.22 + 0.76 * t)) + 0.012, 8, k % 3 ? white : 0xe5e1d6, true);
       }
     b.pillar(0, 0.76, 0, 1.35, 5);
-    b.solid(0, 5.7, 0.3, 2.3, 2.5, 2.4);
+    b.solid(0, 5.7, 0.3, 2.3, 2.15, 2.4);
     b.perch("lion-head", 0, 8.36, 0.3, 0, "Head of the lion-fish");
     b.perch("lion-tail", 1.0, 3.86, -1.6, Math.PI);
   });
