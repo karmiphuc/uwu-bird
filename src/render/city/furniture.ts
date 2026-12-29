@@ -28,7 +28,7 @@ export function bench(b: City, id: string): void {
   }
   b.solid(0, 0, 0, 1.7, 0.45, 0.5);
   b.solid(0, 0.45, -0.31, 1.7, 0.47, 0.1);
-  b.perch(`bench:${id}`, 0.55, 0.93, -0.35, 0);
+  b.perch(`bench:${id}`, 0.55, 0.92, -0.33, 0);
 }
 
 export function stool(b: City, x: number, z: number, color: number): void {

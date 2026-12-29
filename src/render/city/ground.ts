@@ -52,6 +52,8 @@ const curves = PATHS.map((p) => {
 /** True where grass and shrubs may grow. */
 export function isLawn(x: number, z: number, margin = 0): boolean {
   if (z > 60 || Math.hypot(x - PLAYGROUND.x, z - PLAYGROUND.z) < PLAYGROUND.radius + margin) return false;
+  // The pavilion's floor.
+  if (Math.hypot(x + 12, z - 24) < 4.6 + margin) return false;
   for (const a of BARE)
     if (x > a.minX - margin && x < a.maxX + margin && z > a.minZ - margin && z < a.maxZ + margin) return false;
   for (const c of curves) {

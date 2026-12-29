@@ -97,17 +97,18 @@ export async function createCity(ctx: ICityContext, options: { mirror?: boolean 
     blade: grassBlade(),
     bounds: { maxX: 60, maxZ: 60, minX: -165, minZ: -120 },
     buildBudgetMs: 2,
-    chunkSize: 8,
-    density: 170,
-    drawDistance: 26,
-    farDensity: 0.22,
+    chunkSize: 5,
+    density: 190,
+    drawDistance: 17,
+    farDensity: 0.16,
     getDensity: (x: number, z: number) => (isLawn(x, z, 0.03) ? 1 : 0),
     getHeight: () => LAWN_Y,
-    lodDistances: [5, 12],
+    lodDistances: [1.8, 5],
     material: grassMaterial,
-    thinEnd: 22,
-    thinStart: 6,
+    thinEnd: 14,
+    thinStart: 3,
   });
+  grass.name = "grass";
   root.add(grass);
 
   // Two real lights serve all six rooms: more would cost every pixel of the city.

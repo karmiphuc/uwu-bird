@@ -438,8 +438,67 @@ export class Builder<K extends string> {
     this.perches.push(name === undefined ? at : { ...at, name });
   }
 
+  /**
+   * Puts every perch on the triangle really drawn under it: within 0.7 m below or 0.35 m above, at
+   * the spot itself or a hand's breadth beside it. So a perch can never hover or sink.
+   */
+  #settle(): void {
+    const near: number[][][] = this.perches.map(() => []);
+    const cells = new Map<string, number[]>();
+    this.perches.forEach((p, i) => {
+      for (let cx = Math.floor((p.x - 0.4) / 4); cx <= Math.floor((p.x + 0.4) / 4); cx += 1)
+        for (let cz = Math.floor((p.z - 0.4) / 4); cz <= Math.floor((p.z + 0.4) / 4); cz += 1) {
+          const key = `${cx}:${cz}`;
+          cells.set(key, [...(cells.get(key) ?? []), i]);
+        }
+    });
+    for (const [id, b] of this.#buckets) {
+      if (id.endsWith("|broadLeaf") || id.endsWith("|cloth")) continue;
+      const pos = b.position;
+      for (let t = 0; t < b.index.length; t += 3) {
+        const v = [0, 1, 2].map((k) => (b.index[t + k] as number) * 3);
+        const [ax, ay, az, bx, by, bz, cx, cy, cz] = v.flatMap((k) => [pos[k], pos[k + 1], pos[k + 2]]) as [number, number, number, number, number, number, number, number, number];
+        const [x0, x1] = [Math.min(ax, bx, cx), Math.max(ax, bx, cx)];
+        const [z0, z1] = [Math.min(az, bz, cz), Math.max(az, bz, cz)];
+        const top = Math.max(ay, by, cy);
+        const low = Math.min(ay, by, cy);
+        // Ground-sized triangles are tested against all perches, small ones against their cell's.
+        const wide = x1 - x0 > 4 || z1 - z0 > 4;
+        const found = new Set<number>();
+        if (wide) this.perches.forEach((_, i) => found.add(i));
+        else for (const kx of new Set([Math.floor(x0 / 4), Math.floor(x1 / 4)])) for (const kz of new Set([Math.floor(z0 / 4), Math.floor(z1 / 4)])) for (const i of cells.get(`${kx}:${kz}`) ?? []) found.add(i);
+        for (const i of found) {
+          const p = this.perches[i] as IPerch;
+          if (p.x + 0.3 < x0 || p.x - 0.3 > x1 || p.z + 0.3 < z0 || p.z - 0.3 > z1 || top < p.y - 0.7 || low > p.y + 0.35) continue;
+          near[i]?.push([ax, ay, az, bx, by, bz, cx, cy, cz]);
+        }
+      }
+    }
+    const steps: [number, number][] = [[0, 0]];
+    for (const r of [0.06, 0.13, 0.22]) for (let k = 0; k < 8; k += 1) steps.push([Math.sin(k * 0.785) * r, Math.cos(k * 0.785) * r]);
+    this.perches.forEach((p, i) => {
+      for (const [dx, dz] of steps) {
+        let best = Number.NEGATIVE_INFINITY;
+        for (const [ax, ay, az, bx, by, bz, cx, cy, cz] of near[i] as [number, number, number, number, number, number, number, number, number][]) {
+          const [x, z] = [p.x + dx, p.z + dz];
+          const d = (bz - cz) * (ax - cx) + (cx - bx) * (az - cz);
+          if (Math.abs(d) < 1e-9) continue;
+          const u = ((bz - cz) * (x - cx) + (cx - bx) * (z - cz)) / d;
+          const w = ((cz - az) * (x - cx) + (ax - cx) * (z - cz)) / d;
+          if (u < 0 || w < 0 || u + w > 1) continue;
+          const y = u * ay + w * by + (1 - u - w) * cy;
+          if (y <= p.y + 0.35 && y >= p.y - 0.7) best = Math.max(best, y);
+        }
+        if (best === Number.NEGATIVE_INFINITY) continue;
+        this.perches[i] = { ...p, x: p.x + dx, y: best + 0.005, z: p.z + dz };
+        return;
+      }
+    });
+  }
+
   /** One mesh per district and material. */
   build(): Group {
+    this.#settle();
     const root = new Group();
     root.name = "city-fixed";
     for (const [id, b] of this.#buckets) {

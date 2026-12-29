@@ -203,9 +203,13 @@ function supertree(b: City, t: { x: number; z: number; height: number }, i: numb
         const rr = Math.hypot(p.x, p.z);
         return V(Math.sin(a) * rr, p.y, Math.cos(a) * rr);
       }), 0.06, 5, steel);
-    b.solid(0, h * 0.93, 0, crown * 1.3, h * 0.05, crown * 1.3);
-    b.perch(`supertree:${i}`, 0, h * 0.98, 0, 0, i === 0 ? "Crown of the tallest supertree" : undefined);
-    b.perch(`supertree-rim:${i}`, 0, h + 0.05, crown, 0);
+    // A round deck hangs in the funnel, planted at its rim.
+    const deck = crown * 0.42;
+    b.lathe("metal", 0, 0, [[0, h * 0.925], [deck * 0.8, h * 0.93], [deck, h * 0.95], [deck, h * 0.965], [0, h * 0.966]], 28, 0xd8d2c6);
+    for (let k = 0; k < 14; k += 1) b.panel("broadLeaf", Math.sin(k * 0.449) * deck * 0.86, h * 0.966 + 0.4, Math.cos(k * 0.449) * deck * 0.86, 1.1, 1, LEAF, { yaw: k * 0.449 });
+    b.solid(0, h * 0.925, 0, deck * 1.6, h * 0.041, deck * 1.6);
+    b.perch(`supertree:${i}`, 0, h * 0.97, 0, 0, i === 0 ? "Crown of the tallest supertree" : undefined);
+    b.perch(`supertree-rim:${i}`, 0, h + 0.06, crown * 0.998, 0);
   });
 }
 
@@ -243,7 +247,8 @@ function dome(b: City): void {
       b.solid(x + cx, y0, z, half * 2, height / 6, deep * 2);
     }
   }
-  b.perch("dome-top", x, height * 1.012 + 0.13, z, 0, "Top of the glass dome");
+  b.lathe("metal", x, z, [[1.3, height * 1.012 - 0.1], [0.9, height * 1.012 + 0.14], [0, height * 1.012 + 0.2]], 20, 0xe6e6e0);
+  b.perch("dome-top", x, height * 1.012 + 0.2, z, 0, "Top of the glass dome");
 }
 
 export function buildGardens(b: City): void {

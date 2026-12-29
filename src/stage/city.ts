@@ -35,6 +35,7 @@ import { observeQualityWindow, setupPost } from "../render/postprocessing.js";
 import { SUN_DIRECTION, prepareSky, setupSky } from "../render/sky.js";
 import type { ICity } from "../world/contracts.js";
 import { SLEEPER_WINDOWS, SUN } from "../world/layout.js";
+import { checkCity } from "./check.js";
 
 const query = new URLSearchParams(location.search);
 const triple = (key: string, fallback: readonly number[]): Vector3 => {
@@ -44,6 +45,8 @@ const triple = (key: string, fallback: readonly number[]): Vector3 => {
 const eye = triple("at", [-6, 5, 40]);
 const aim = triple("to", [0, 4, 0]);
 const stage = {
+  check: (): string[] => (stage.city === undefined ? ["not ready"] : checkCity(stage.city)),
+  lamp: (id: string, on: boolean): void => stage.city?.setLamp(id, on),
   city: undefined as ICity | undefined,
   loadMs: 0,
   ready: false,
@@ -84,7 +87,9 @@ class CityStage extends Scene<StageState> {
     const e = (SUN.elevation * Math.PI) / 180;
     const a = (SUN.azimuth * Math.PI) / 180;
     SUN_DIRECTION.set(Math.sin(a) * Math.cos(e), Math.sin(e), -Math.cos(a) * Math.cos(e)).normalize();
-    [this.#city] = await Promise.all([createCity(ctx, { mirror: query.get("mirror") !== "0" }), prepareSky(ctx.assets.memo)]);
+    this.#city = await createCity(ctx, { mirror: query.get("mirror") !== "0" });
+    console.info(`CITY built in ${Math.round(performance.now() - start)} ms`);
+    await prepareSky(ctx.assets.memo);
     // The grade table arrives after the first post chain is built and rebuilds it. Under a scene this
     // heavy that rebuild lands in the middle of the first frame and the engine is lost
     // (TN_WASM_RENDERER_LOST, "Destroyed texture"). So the table is fetched here, before any frame.
@@ -132,6 +137,9 @@ class CityStage extends Scene<StageState> {
     this.#post(ctx);
     ctx.add(key.target);
     // &only=ground,leaves  keeps just the meshes whose name contains one of these (fault finding).
+    for (const word of query.get("without")?.split(",") ?? [])
+      for (const mesh of [...city.root.children, ...(city.root.getObjectByName("city-fixed")?.children ?? [])])
+        if (mesh.name.includes(word) || mesh.constructor.name.includes(word)) mesh.visible = false;
     const only = query.get("only")?.split(",");
     for (const mesh of only === undefined ? [] : [...city.root.children, ...(city.root.getObjectByName("city-fixed")?.children ?? [])])
       if (mesh.name !== "city-fixed" && !only?.some((word) => mesh.name.includes(word))) mesh.removeFromParent();

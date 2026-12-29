@@ -26,6 +26,9 @@ class Leaves {
   /** `o` is the stalk end; `up` runs along the picture, `side` across it. */
   card(o: Vector3, side: Vector3, up: Vector3, normals: readonly [Vector3, Vector3], color: number, shade: number, stiff: number, along = false): void {
     paint.set(color).multiplyScalar(shade);
+    // Shade under a crown is green light, not grey.
+    paint.r *= 0.72 + 0.28 * shade;
+    paint.b *= 0.6 + 0.4 * shade;
     const phase = rand(o.x, o.y, o.z);
     const corners = [[-0.5, 0], [0.5, 0], [0.5, 1], [-0.5, 1]] as const;
     for (const [s, u] of corners) {
@@ -274,9 +277,11 @@ function frangipani(b: City, leaves: Leaves, t: ITree, seed: number): void {
       grow(to, dir.clone().add(V(Math.sin(a) * 0.85, 0.12, Math.cos(a) * 0.85)).normalize(), length * 0.78, radius * 0.68, depth - 1, id * 3 + k + 1);
     }
   };
-  grow(V(t.x, -0.2, t.z), V((rand(seed, 1) - 0.5) * 0.25, 1, (rand(seed, 2) - 0.5) * 0.25).normalize(), t.height * 0.36, 0.17, 4, 1);
+  const up = V((rand(seed, 1) - 0.5) * 0.25, 1, (rand(seed, 2) - 0.5) * 0.25).normalize();
+  grow(V(t.x, -0.2, t.z), up, t.height * 0.36, 0.17, 4, 1);
+  const crotch = V(t.x, -0.2, t.z).addScaledVector(up, t.height * 0.36);
   b.pillar(t.x, 0, t.z, 0.2, t.height * 0.35);
-  b.perch(`frangipani:${seed}`, t.x, t.height * 0.36, t.z, seed);
+  b.perch(`frangipani:${seed}`, crotch.x, crotch.y + 0.1, crotch.z, seed);
 }
 
 /** Distant trees: a short trunk and a heap of large sprays. */

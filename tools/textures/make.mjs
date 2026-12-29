@@ -370,8 +370,8 @@ const jobs = {
         const scar = Math.exp(-(((ring - 0.1) / 0.07) ** 2));
         const lip = Math.exp(-(((ring - 0.24) / 0.09) ** 2));
         const crack = Math.max(0, c[((y >> 3) % n) * n + x] - 0.6) * 1.6;
-        const v = 0.62 + (a[i] - 0.5) * 0.34 - scar * 0.27 + lip * 0.13 - crack * 0.45;
-        data.set([v * 214, v * 199, v * 176].map((k) => Math.max(0, Math.min(255, k))), i * 3);
+        const v = 0.62 + (a[i] - 0.5) * 0.34 - scar * 0.13 + lip * 0.06 - crack * 0.4;
+        data.set([v * 212, v * 203, v * 188].map((k) => Math.max(0, Math.min(255, k))), i * 3);
       }
     await saveRaw(data, n, "palm-bark");
   },

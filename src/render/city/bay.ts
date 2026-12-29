@@ -174,6 +174,10 @@ function skyDeck(b: City): void {
       const rim = [V(p.x, top - 1.5, z + s * p.hw), V(q.x, top - 1.5, z + s * q.hw), V(q.x, top + 1, z + s * q.hw), V(p.x, top + 1, z + s * p.hw)] as const;
       const hull = [V(p.x, p.low, z + s * p.hw * 0.4), V(q.x, q.low, z + s * q.hw * 0.4), rim[1].clone(), rim[0].clone()] as const;
       for (const f of [rim, hull]) b.quad("metal", s > 0 ? f : [f[1], f[0], f[3], f[2]], uv, 0xf0eee8);
+      // Coping along the rim, wide enough for a bird.
+      const inside = (v: Vector3, hw: number): Vector3 => V(v.x, v.y, z + s * Math.max(0, hw - 0.3));
+      const cap = [rim[3].clone(), rim[2].clone(), inside(rim[2], q.hw), inside(rim[3], p.hw)] as const;
+      b.quad("metal", s > 0 ? cap : [cap[1], cap[0], cap[3], cap[2]], uv, 0xf0eee8);
       const inner = [rim[1].clone(), rim[0].clone(), rim[3].clone(), rim[2].clone()] as const;
       b.quad("metal", s > 0 ? inner : [inner[1], inner[0], inner[3], inner[2]], uv, 0xd8d5cc);
     }
@@ -188,8 +192,8 @@ function skyDeck(b: City): void {
   }
   tower(b, x + 22, z, 14, 6, 3.6, 0, 0xffffff, 0, top);
   b.box("metal", x + 22, top + 3.6, z, 16, 0.25, 8, { color: 0xf0eee8 });
-  b.perch("sky-deck-bow", x + 6 + half - 4, top + 1, z - 4.4, Math.PI, "Bow of the sky deck");
-  b.perch("sky-deck", x - 20, top + 1, z - deckWidth / 2, Math.PI, "The infinity pool's edge");
+  b.perch("sky-deck-bow", x + 6 + half - 4, top + 1, z - (deckWidth / 2) * 0.525 + 0.15, Math.PI, "Bow of the sky deck");
+  b.perch("sky-deck", x - 20, top + 1, z - (deckWidth / 2) * 0.995 + 0.15, Math.PI, "The infinity pool's edge");
 }
 
 function lotus(b: City): void {
@@ -214,12 +218,18 @@ function lotus(b: City): void {
         for (let j = 0; j < cols; j += 1)
           for (const inside of [false, true]) {
             const q = [at(i, j, inside), at(i, j + 1, inside), at(i + 1, j + 1, inside), at(i + 1, j, inside)] as const;
-            b.quad("plaster", inside ? [q[1], q[0], q[3], q[2]] : q, [[j / 6, i / 4], [(j + 1) / 6, i / 4], [(j + 1) / 6, (i + 1) / 4], [j / 6, (i + 1) / 4]], 0xf7f5ef);
+            b.quad("plain", inside ? [q[1], q[0], q[3], q[2]] : q, [[j / 6, i / 4], [(j + 1) / 6, i / 4], [(j + 1) / 6, (i + 1) / 4], [j / 6, (i + 1) / 4]], 0xf2efe7);
           }
+      // The skylight that closes the petal's tip.
+      for (let j = 0; j < cols; j += 1)
+        b.quad("plain", [at(rows, j, false), at(rows, j + 1, false), at(rows, j + 1, true), at(rows, j, true)], [[0, 0], [1, 0], [1, 1], [0, 1]], 0x9fb4b8, Array(4).fill(V(0, 1, 0)));
+      if (k === 5) {
+        const tip = at(rows, 3, false).lerp(at(rows, 3, true), 0.5);
+        b.perch("lotus", tip.x, tip.y + 0.05, tip.z, 0, "A petal of the lotus museum");
+      }
     });
   }
   b.solid(x, 0, z, radius * 1.3, height * 0.75, radius * 1.3);
-  b.perch("lotus", x, height * 0.62 + 2.2, z - radius * 1.02, Math.PI, "A petal of the lotus museum");
 }
 
 function theatre(b: City): void {
@@ -246,7 +256,8 @@ function theatre(b: City): void {
       }
     b.solid(cx, 0, cz, rx * 1.5, h * 0.62, rz * 1.5);
     b.solid(cx, h * 0.62, cz, rx * 0.8, h * 0.4, rz * 0.8);
-    b.perch(`theatre:${k}`, cx, h * 1.02, cz, Math.PI, k ? "The spiky theatre dome" : undefined);
+    b.lathe("metal", cx, cz, [[rx * 0.09, h * 0.985], [rx * 0.05, h * 1.02], [0, h * 1.03]], 20, 0xd8c9a4);
+    b.perch(`theatre:${k}`, cx, h * 1.03, cz, Math.PI, k ? "The spiky theatre dome" : undefined);
   }
   b.box("concrete", THEATRE.x, -0.3, THEATRE.z - 6, THEATRE.radius * 4.4, 1, THEATRE.radius * 2.2, { color: 0xcfc8ba });
 }
