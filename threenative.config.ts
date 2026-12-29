@@ -27,6 +27,8 @@ const config: IThreeNativeConfig = {
   bootSplash: {
     backgroundColor: "#0d1b2a",
   },
+  // Dev runs would otherwise send error codes and this game's name to ThreeNative.
+  telemetry: { crashReports: false },
   nativeEntry: "src/game.ts",
   renderer: {
     preferWebGPU: true, // Use WebGPU when the host exposes it.
