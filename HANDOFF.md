@@ -45,11 +45,11 @@ C++ post-processing, bootstrapped with ThreeNative.
 - Single frames of 60 to 75 ms still happen while flying into a new district.
 - Bird: a pale sheen on the nape against the sun; wing edges stand a little proud from straight ahead.
 - People: smooth skin close up. The kiss misses by a few centimetres for the older couples.
-- `playtests/` and `native-playtests/` still test the starter's level and will fail. `pnpm test` runs them and first downloads a browser.
+- The starter's `playtests/` and `native-playtests/` are gone; `AGENTS.md` still mentions them. `pnpm test:native` is the starter's and has never been run here.
 
 ## Next, in this order
 1. Let a person play it and listen. Tune the beat, the mouse and the slippers by what they say.
-2. Replace the starter's playtests: make `pnpm test` run the type check, lint, the 22 tests, the build and `tools/real.mjs` on it.
+2. Done: `pnpm test` runs the type check, lint, format, the 22 tests, the build and `tools/real.mjs` on it, and fails if one fails.
 3. The skyline and the bay: windows, depth, less milk.
 4. The last single slow frames.
 5. Ideas not asked for by the user, so only on their yes: the crow's nest and the egg.
@@ -57,6 +57,7 @@ C++ post-processing, bootstrapped with ThreeNative.
 ## Commands
 ```
 pnpm dev --port 5199
+pnpm test                               # everything below plus the build, played in the Mac's Chrome (about a minute)
 pnpm check                              # types, lint, format
 node --test tests/*.test.mjs
 U="http://127.0.0.1:5199/main.html?test=1"

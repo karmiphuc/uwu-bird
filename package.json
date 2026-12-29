@@ -12,12 +12,12 @@
     "build:android": "threenative build --target android",
     "build:ios": "threenative build --target ios",
     "test:native": "pnpm build:desktop && node node_modules/@threenative/runtime-native/scripts/verify-starter-desktop.mjs && node node_modules/@threenative/runtime-native/scripts/verify-starter-desktop.mjs --consumer --target desktop --project .",
-    "pretest": "playwright install chromium",
-    "test": "pnpm check && pnpm build:web && threenative-playtest --scenario \"playtests/*.playtest.json\" --browser-recipe webgpu --headed --server-command \"pnpm exec vite preview --host 127.0.0.1 --port $PORT --strictPort\"",
+    "test": "pnpm check && node --test tests/*.test.mjs && pnpm build:web && pnpm test:real",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "check": "pnpm typecheck && pnpm lint && pnpm format:check",
     "lint": "eslint src",
-    "format:check": "biome format src"
+    "format:check": "biome format src",
+    "test:real": "vite preview --host 127.0.0.1 --port 5210 --strictPort & P=$!; for i in $(seq 60); do curl -s -o /dev/null http://127.0.0.1:5210/ && break; sleep 1; done; node tools/play.mjs --size 1920x1080 --url http://127.0.0.1:5210/ --script tools/real.mjs --out real; R=$?; kill $P; exit $R"
   },
   "dependencies": {
     "@threenative/core": ">=0.3.44",
