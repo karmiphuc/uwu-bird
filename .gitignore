@@ -18,3 +18,7 @@ public/bake.receipt.json
 shots/
 dist/
 .wt/
+
+# Copies the dev server makes from assets/
+public/audio/
+public/.bake.pending-receipt.json
