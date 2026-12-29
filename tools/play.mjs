@@ -1,5 +1,5 @@
 // Drive the game in the Mac's own Chrome (hidden) and save pictures, console and frame numbers.
-// node tools/play.mjs --out name [--size 1600x900] [--url http://127.0.0.1:5199/] [--script file.mjs] [--headed]
+// node tools/play.mjs --out name [--size 1600x900] [--url http://127.0.0.1:5199/] [--script file.mjs] [--headed] [--uncapped]
 import { mkdirSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -16,7 +16,7 @@ mkdirSync("shots", { recursive: true });
 const browser = await chromium.launch({
   executablePath: "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
   headless: !args.includes("--headed"),
-  args: ["--enable-unsafe-webgpu", "--use-angle=metal", "--enable-features=WebGPUDeveloperFeatures", "--autoplay-policy=no-user-gesture-required", "--mute-audio"],
+  args: ["--enable-unsafe-webgpu", "--use-angle=metal", "--enable-features=WebGPUDeveloperFeatures", "--autoplay-policy=no-user-gesture-required", "--mute-audio", ...(args.includes("--uncapped") ? ["--disable-gpu-vsync", "--disable-frame-rate-limit"] : [])],
 });
 const log = [];
 let code = 0;

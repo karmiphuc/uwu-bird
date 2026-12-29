@@ -30,6 +30,7 @@ import { LAND, STREET_TREES, isGrass, isWater } from "../../world/land.js";
 import { rand } from "./builder.js";
 import type { City } from "./furniture.js";
 import { type CityTextures, leafMaterial } from "./materials.js";
+import { tileOf } from "./towers.js";
 
 const V = (x: number, y: number, z: number): Vector3 => new Vector3(x, y, z);
 const TAU = Math.PI * 2;
@@ -747,7 +748,6 @@ function smallPalm(to: Leaves, step: number): void {
 }
 
 export function buildTrees(b: City, t: CityTextures): ITrees {
-  b.district = "trees";
   const rain = windy(leafMaterial(t["leaf-rain.png"], 0x9bb52e, 0.35));
   const broad = windy(leafMaterial(t["leaf-broad.png"], 0x86a52a, 0.35));
   const frondLook = windy(leafMaterial(t["leaf-palm.png"], 0x8fa43a, 0.3));
@@ -756,6 +756,8 @@ export function buildTrees(b: City, t: CityTextures): ITrees {
   const fronds = new Leaves();
   const rosettes = new Leaves();
   TREES.forEach((tree, i) => {
+    // By area: one mesh over all the parks was drawn into every window of the shadow map.
+    b.district = tileOf("trees", tree.x, tree.z, 128);
     if (tree.kind === "palm") palm(b, fronds, tree.x, tree.z, tree.height, i);
     else if (tree.kind === "frangipani") frangipani(b, rosettes, tree, i);
     else {
@@ -766,9 +768,9 @@ export function buildTrees(b: City, t: CityTextures): ITrees {
     if (tree.kind === "palm") b.pillar(tree.x, 0, tree.z, 0.24, tree.height);
   });
   // Fallen leaves in the grass and on the walks, thickest under the big crowns.
-  b.district = "shrubs";
   for (const [i, tree] of TREES.entries()) {
     if (tree.kind === "palm" || tree.kind === "frangipani") continue;
+    b.district = tileOf("shrubs", tree.x, tree.z);
     for (let k = 0; k < 90; k += 1) {
       const a = rand(i, k, 71) * TAU;
       const out = tree.crown * (0.15 + 1.05 * rand(i, k, 72));

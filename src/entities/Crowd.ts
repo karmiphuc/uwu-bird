@@ -38,6 +38,9 @@ function slipperMesh(color: number): Group {
   return g;
 }
 
+/** Metres from the lens. */
+const OUT_OF_SIGHT = 300;
+
 export class Crowd {
   readonly root = new Group();
   readonly #actors: IActor[] = [];
@@ -74,12 +77,14 @@ export class Crowd {
   }
   head(target: ITarget, out: Vector3): Vector3 {
     const actor = this.#actors.find((a) => a.target === target);
-    return actor === undefined ? out.set(target.x, target.y, target.z) : actor.person.headTop(out);
+    return actor?.person.root.visible
+      ? actor.person.headTop(out)
+      : out.set(target.x, target.y, target.z);
   }
   /** Whose head is within `reach` of a point. */
   under(x: number, y: number, z: number, reach: number): ITarget | undefined {
     return this.#actors.find(
-      (a) => a.person.headTop(this.#point).distanceTo(new Vector3(x, y, z)) < reach,
+      (a) => a.person.root.visible && a.person.headTop(this.#point).distanceTo(new Vector3(x, y, z)) < reach,
     )?.target;
   }
 
@@ -102,6 +107,9 @@ export class Crowd {
       const m = target.members[a.member];
       if (m === undefined) continue;
       const distance = Math.hypot(camera.x - m.x, camera.y - m.y - 1, camera.z - m.z);
+      // Five pixels tall there. Sixty joints each are not worth moving for that.
+      person.root.visible = distance < OUT_OF_SIGHT;
+      if (!person.root.visible) continue;
       if (target.mood !== a.mood) {
         a.mood = target.mood;
         const calm = target.mood === "calm" || target.mood === "kissing";

@@ -231,7 +231,7 @@ export function buildMarket(b: City): void {
       });
     const wide = row.span * 4;
     b.box("plaster", 0, 0, 0, wide, 3.6, 8.2, { color: 0xeae5d9 });
-    b.box("metal", 0, 3.6, 0, wide + 0.3, 0.1, 16.4, { color: 0xd9d6cc });
+    b.box("concrete", 0, 3.6, 0, wide + 0.3, 0.1, 16.4, { color: 0x8c877b });
     for (const s of [-1, 1]) b.box("plaster", s * (wide / 2 + 0.06), 0, 0, 0.14, 3.6, 15.8, { color: 0xeae5d9 });
     b.solid(0, 0, 0, wide + 0.2, 3.7, 15.8);
 

@@ -185,14 +185,14 @@ function planting(b: City): void {
       const d = Math.sqrt(rand(i, seed, 2)) * r;
       const [x, z] = [cx + Math.sin(a) * d, cz + Math.cos(a) * d];
       if (!isGrass(x, z, 0.5) || !free(x, z, 3) || !open(x, z)) continue;
-      b.district = "shrubs";
+      b.district = tileOf("shrubs", x, z);
       const color = [0xffffff, 0xd9ecb4, 0xf0b0a0, 0xe9d27a, 0xc8dca0][Math.floor(rand(i, seed, 3) * 5)] as number;
       shrub(b, x, 0, z, 0.7 + rand(i, seed, 4) * 0.7, color, i);
     }
 }
 
 function crowNest(b: City): void {
-  b.district = "trees";
+  b.district = tileOf("trees", CROW_NEST.x, CROW_NEST.z, 128);
   const { x, y, z } = CROW_NEST;
   for (let i = 0; i < 70; i += 1) {
     const a = rand(i, 7) * TAU;

@@ -11,6 +11,9 @@ import { type GameState, INITIAL_STATE } from "./state.js";
 
 // game.state is the single store: the fixed-step loop writes it, and React/playtests read it.
 const game = defineGame<GameState, IPhysicsContext>({
+  // The city comes merged by area already. The engine's own merging found nothing to add, but kept every
+  // mesh on a list that is checked again in every pass: 2 to 3 ms of each picture.
+  autoBatch: false,
   frameBudget: { onWindow: (window) => observeQualityWindow(window) },
   input: {
     // The four directions of `input.vector("move")`. Declared rather than inherited from the

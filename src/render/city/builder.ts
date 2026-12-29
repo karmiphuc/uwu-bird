@@ -171,6 +171,7 @@ export class Builder<K extends string> {
       (_, i) => corners.get(id(at.getX(i), at.getY(i))) ?? V(at.getX(i), outline[0]?.y, at.getY(i)),
     );
     const order = Array.from(cut.index?.array ?? []);
+    cut.dispose();
     const faces = Array.from({ length: order.length / 3 }, (_, i) => order.slice(i * 3, i * 3 + 3));
     const t = this.surfaces[key].tile;
     const b = this.#bucket(key);
