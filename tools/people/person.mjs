@@ -618,7 +618,7 @@ export async function buildPerson(kindName, k) {
 
   const soles = Math.min(...parts.filter((p) => p.role === "shoes").flatMap((p) => { let m = 9; for (let i = 1; i < p.v.length; i += 3) m = Math.min(m, p.v[i]); return m; }));
   const bare = { pos: Float32Array.from(body.subarray(0, 13380 * 3)), wei: weights.slice(0, 13380) };
-  return { kind: kindName, bare, joints: list, face, opaque, hair, pics: { colour, normal, orm, hair: hairPic }, soles, factor, outfitPieces: outfit?.pieces };
+  return { kind: kindName, gender: k.gender, bare, joints: list, face, opaque, hair, pics: { colour, normal, orm, hair: hairPic }, soles, factor, outfitPieces: outfit?.pieces };
 }
 
 /** Joins pieces into one indexed mesh, each reduced to its own triangle budget. */

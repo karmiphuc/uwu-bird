@@ -25,7 +25,7 @@ export function clipsFor(B) {
   const stand = { hips: [0, standY, 0], hipsRot: [0, 0, 0], spine: [2, 0, 0], head: [2, 0, 0], ...feet((q, m) => ({ at: [m * 0.115, 0], yaw: 9 })), ...sides(hang) };
   const sit = { hips: [0, 0.55, -0.07], hipsRot: [-10, 0, 0], spine: [14, 0, 0], head: [2, 0, 0], ...feet((q, m) => ({ at: [m * 0.14, 0.36], yaw: 10 })), ...sides(onLap) };
   const atTable = { ...sit, hips: [0, 0.55, -0.03], hipsRot: [4, 0, 0], spine: [16, 0, 0], ...feet((q, m) => ({ at: [m * 0.15, 0.24], yaw: 10 })) };
-  const mat = { hips: [0, 0.1, -0.1], hipsRot: [-6, 0, 0], spine: [16, 0, 0], head: [2, 0, 0], ...feet((q, m) => ({ at: [m * 0.13, 0.36], yaw: 8 })), ...sides((q, m) => onLap(q, m, 0.85)) };
+  const mat = { hips: [0, 0.1, -0.1], hipsRot: [-6, 0, 0], spine: [16, 0, 0], head: [2, 0, 0], ...feet((q, m) => (B.p.gender === "female" ? { at: [m * 0.07, 0.47 * s], yaw: 3, knee: [m * 0.06, 0.5, 1] } : { at: [m * 0.13, 0.44 * s], yaw: 8 })), ...sides((q, m) => onLap(q, m, 0.85)) };
   const crossed = {
     foot_l: { ankle: [-0.1, 0.085, 0.28], toe: [-0.62, -0.12, 0.78], sole: [-0.78, -0.1, -0.62], knee: [1, 0.28, 0.55] },
     foot_r: { ankle: [0.08, 0.075, 0.17], toe: [0.62, -0.12, 0.78], sole: [0.78, -0.1, -0.62], knee: [-1, 0.28, 0.55] },
@@ -88,8 +88,14 @@ export function clipsFor(B) {
       make: (shift) => {
         const lift = (o) => ({ ...o, hips: [o.hips[0], o.hips[1] + shift, o.hips[2]] });
         const x = meet(B, (p) => lift(towards(p)), free, [-m * (APART - 0.004), height, near.z]);
-        const end = lift(towards(x)), start = lift(apart);
-        return (t) => { const o = mix(start, end, smooth(t)); return { ...o, face: { ...o.face, lid: mix(0.12, 0.96, smooth((t - 0.55) / 0.35)) } }; };
+        // Hands are given in different frames at the two ends: compare them where they really are.
+        const end = B.handsInWorld(lift(towards(x))), start = B.handsInWorld(lift(apart));
+        const round = near.round ?? 0.13;
+        return (t) => {
+          const o = mix(start, end, smooth(t)), out = round * Math.sin(Math.PI * smooth(t));
+          for (const h of ["hand_l", "hand_r"]) o[h] = { ...o[h], at: [o[h].at[0], o[h].at[1], o[h].at[2] + out] };
+          return { ...o, face: { ...o.face, lid: mix(0.12, 0.96, smooth((t - 0.55) / 0.35)) } };
+        };
       },
     };
   };
@@ -99,6 +105,12 @@ export function clipsFor(B) {
   const hold = (m, inner, outer, y, z) => ({
     [`hand_${inner}`]: { at: [-m * 0.36, y - 0.36 * s, z + 0.1], point: [-m * 0.75, 0.15, 0.55], palm: [-m * 0.3, -0.9, 0.1], elbow: [m * 0.2, -1, -0.3], curl: 0.3 },
     [`hand_${outer}`]: { at: [-m * 0.37, y - 0.17 * s, z + 0.12], point: [-m * 0.8, 0.45, -0.3], palm: [-m * 0.45, -0.2, -0.85], elbow: [m * 0.3, -0.8, 0.7], curl: 0.22 },
+  });
+
+  // On the mat: one hand on the ground behind, the other arm draped over the knee.
+  const onMat = (m, inner, outer) => ({
+    [`hand_${inner}`]: { at: [-m * 0.13, 0.026, -0.4], bend: 86, point: [-m * 0.35, 0.03, -1], palm: [0, -1, 0], elbow: [-m * 0.3, 0.1, -1], elbowIn: "world", curl: 0.08 },
+    [`hand_${outer}`]: { space: `calf_${outer}`, dirs: "world", at: [R(`calf_${outer}`).x, R(`calf_${outer}`).y + 0.07, R(`calf_${outer}`).z + 0.12], point: [-m * 0.15, -0.6, 0.78], palm: [0, -0.78, -0.62], elbow: [m, 0.02, -0.35], elbowIn: "world", curl: 0.3 },
   });
 
   const spoon = (t) => {
@@ -169,7 +181,7 @@ export function clipsFor(B) {
       return mix(a, b, up);
     } },
     ...bothWays("lean_bench", (m, i, o) => lean(m, sit, 1.08, { y: SEAT, maxZ: 0.2 }, free(false), { hips: 12, spine: 34, head: 34, pitch: 14, z: 0.06, hands: hold(m, i, o, 1.0, 0.06) })),
-    ...bothWays("lean_mat", (m, i, o) => lean(m, mat, 0.63, { y: 0 }, free(false), { hips: 10, spine: 34, head: 36, pitch: 14, z: 0.06, hands: hold(m, i, o, 0.6, 0.06) })),
+    ...bothWays("lean_mat", (m, i, o) => lean(m, { ...mat, ...onMat(m, i, o) }, 0.63, { y: 0 }, free(false), { hips: 10, spine: 34, head: 36, pitch: 14, z: 0.06, round: 0, hands: onMat(m, i, o) })),
     ...bothWays("lean_stand", (m, i, o) => lean(m, { ...stand, ...feet((q, n) => ({ at: [n * 0.1, n * m * 0.05], yaw: 8 - n * m * 24 })) }, 1.475, undefined, free(true), { hips: 34, spine: 24, head: 24, pitch: 4, z: 0.05, hands: hold(m, i, o, 1.42, 0.05) })),
   };
 }

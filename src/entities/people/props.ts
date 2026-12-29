@@ -31,7 +31,7 @@ const black = new MeshStandardMaterial({ color: 0x111214, metalness: 0.2, roughn
 const screen = new MeshStandardMaterial({ color: 0x0b1420, emissive: 0x7fa8d8, emissiveIntensity: 0.55, roughness: 0.15 });
 const steel = new MeshStandardMaterial({ color: 0xc8ccd0, metalness: 1, roughness: 0.25 });
 const paper = new MeshStandardMaterial({ color: 0xd9d4c7, roughness: 0.95, side: 2 });
-const ink = new MeshStandardMaterial({ color: 0x3a3937, roughness: 0.95, side: 2 });
+const ink = new MeshStandardMaterial({ color: 0x8d8a83, roughness: 0.95, side: 2 });
 
 function part(geometry: Mesh["geometry"], material: MeshStandardMaterial, x = 0, y = 0, z = 0): Mesh {
   const mesh = new Mesh(geometry, material);
@@ -51,9 +51,13 @@ function newspaper(): Group {
     }
     sheet.computeVertexNormals();
     g.add(part(sheet, paper));
-    for (let row = 0; row < 5; row += 1)
-      for (let col = 0; col < 2; col += 1) {
-        const print = part(new PlaneGeometry(0.105, 0.05), ink, side * (0.085 + col * 0.12), 0.155 - row * 0.075, 0);
+    // A headline bar and lines of print in three columns.
+    for (let row = 0; row < 16; row += 1)
+      for (let col = 0; col < 3; col += 1) {
+        const wide = row === 0;
+        if (wide && col > 0) continue;
+        const x = wide ? 0.15 : 0.065 + col * 0.084;
+        const print = part(new PlaneGeometry(wide ? 0.23 : 0.072, wide ? 0.022 : 0.008), ink, side * x, 0.17 - row * 0.022, 0);
         print.position.z = -0.02 * Math.cos((Math.abs(print.position.x) / 0.29) * Math.PI) - 0.0025;
         print.castShadow = false;
         const again = print.clone();

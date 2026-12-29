@@ -198,6 +198,19 @@ export class Body {
     return { q, pos };
   }
 
+  /** The same pose with both hands written as world positions and directions. */
+  handsInWorld(spec) {
+    const { q, pos } = this.solve(spec, "");
+    const o = { ...spec };
+    for (const s of ["l", "r"]) {
+      const h = q.get(`hand_${s}`), p = this.palm[s], v = (x) => x.clone().applyQuaternion(h).toArray();
+      const { elbowIn, ...rest } = spec[`hand_${s}`];
+      const at = p.at.clone().sub(this.rest.get(`hand_${s}`)).applyQuaternion(h).add(pos.get(`hand_${s}`)).toArray();
+      o[`hand_${s}`] = { ...rest, ...(elbowIn ? { elbowIn } : {}), space: "world", dirs: "world", at, point: v(p.point), palm: v(p.n), elbow: rest.elbow, ...(elbowIn || !rest.space ? {} : { elbowIn: "chest" }) };
+    }
+    return o;
+  }
+
   /** hand: { at: palm middle, point: fingers, palm: way the palm faces, elbow, space, dirs, curl, thumb, spread, shrug } */
   arm(s, given, { q, pos, R, place, set }, clip) {
     const m = s === "l" ? 1 : -1;
@@ -232,11 +245,12 @@ export class Body {
     // A raised arm lifts its shoulder too.
     let k = reach(chest.clone());
     // A wrist that would bend or wring too far gives way: the palm stays where it is, the hand turns.
+    const limit = A.bend ?? 58;
     for (let n = 0; n < 8; n++) {
       const g = wring(k);
       const over = Math.abs(g.twist) - 95 * D;
-      if (g.bend <= 58 && over <= 0) break;
-      const eased = g.bend > 58 ? new Quaternion().slerp(g.swing, 56 / g.bend) : g.swing;
+      if (g.bend <= limit && over <= 0) break;
+      const eased = g.bend > limit ? new Quaternion().slerp(g.swing, (limit - 2) / g.bend) : g.swing;
       const twist = over > 0 ? Math.sign(g.twist) * 93 * D : g.twist;
       hand = new Quaternion().setFromAxisAngle(g.fore, twist).multiply(eased).multiply(k.lower);
       k = reach(chest.clone());
