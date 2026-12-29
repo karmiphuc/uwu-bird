@@ -60,7 +60,17 @@ export type ResidentEvent =
   | { type: "hit"; slipper: ISlipper }
   | { type: "dodge"; slipper: ISlipper };
 
-export const RULES = { romance: 26, startled: 1.1, angry: 13, kiss: 5, forget: 0.035, throwEvery: 2.6, throwRange: 24, hit: 0.34, dodge: 1.5 } as const;
+export const RULES = {
+  romance: 26,
+  startled: 1.1,
+  angry: 13,
+  kiss: 5,
+  forget: 0.035,
+  throwEvery: 2.6,
+  throwRange: 24,
+  hit: 0.34,
+  dodge: 1.5,
+} as const;
 export interface IBirdPoint {
   x: number;
   y: number;
@@ -73,21 +83,83 @@ export interface IBirdPoint {
 }
 
 const at = (a: IAnchor, side = 0): { x: number; y: number; z: number; yaw: number } => ({
-  x: a.x + Math.cos(a.yaw) * side, y: a.y, z: a.z - Math.sin(a.yaw) * side, yaw: a.yaw,
+  x: a.x + Math.cos(a.yaw) * side,
+  y: a.y,
+  z: a.z - Math.sin(a.yaw) * side,
+  yaw: a.yaw,
 });
-const target = (id: string, kind: TargetKind, name: string, members: IMember[], calmness: number, throws: boolean): ITarget => {
-  const mean = (k: "x" | "y" | "z"): number => members.reduce((s, m) => s + m[k], 0) / members.length;
-  return { id, kind, name, members, calmness, throws, x: mean("x"), y: mean("y") + 1, z: mean("z"), meter: 0, mood: "calm", left: 0, nextThrow: 0, mocked: false, times: 0 };
+const target = (
+  id: string,
+  kind: TargetKind,
+  name: string,
+  members: IMember[],
+  calmness: number,
+  throws: boolean,
+): ITarget => {
+  const mean = (k: "x" | "y" | "z"): number =>
+    members.reduce((s, m) => s + m[k], 0) / members.length;
+  return {
+    id,
+    kind,
+    name,
+    members,
+    calmness,
+    throws,
+    x: mean("x"),
+    y: mean("y") + 1,
+    z: mean("z"),
+    meter: 0,
+    mood: "calm",
+    left: 0,
+    nextThrow: 0,
+    mocked: false,
+    times: 0,
+  };
 };
 const bed = (id: string, name: string, kind: PersonKind, calmness: number): ITarget =>
-  target(id, "sleep", name, [{ ...at(anchor(id)), kind, calm: "sleep_bed", startle: "startle_bed", angry: "angry_bed" }], calmness, true);
-const seat = (id: string, kind: PersonKind, calm: PersonClip): IMember => ({ ...at(anchor(id)), kind, calm, startle: "startle_sit", angry: "angry_sit" });
-const mat = (id: string, kind: PersonKind): IMember => ({ ...at(anchor(id)), kind, calm: "zen", startle: "startle_mat", angry: "angry_mat" });
-const stand = (id: string, kind: PersonKind, calm: PersonClip, side = 0): IMember => ({ ...at(anchor(id), side), kind, calm, startle: "startle_stand", angry: "angry_stand" });
-const couple = (id: string, where: "bench" | "mat" | "stand", left: PersonKind, right: PersonKind): IMember[] => {
+  target(
+    id,
+    "sleep",
+    name,
+    [{ ...at(anchor(id)), kind, calm: "sleep_bed", startle: "startle_bed", angry: "angry_bed" }],
+    calmness,
+    true,
+  );
+const seat = (id: string, kind: PersonKind, calm: PersonClip): IMember => ({
+  ...at(anchor(id)),
+  kind,
+  calm,
+  startle: "startle_sit",
+  angry: "angry_sit",
+});
+const mat = (id: string, kind: PersonKind): IMember => ({
+  ...at(anchor(id)),
+  kind,
+  calm: "zen",
+  startle: "startle_mat",
+  angry: "angry_mat",
+});
+const stand = (id: string, kind: PersonKind, calm: PersonClip, side = 0): IMember => ({
+  ...at(anchor(id), side),
+  kind,
+  calm,
+  startle: "startle_stand",
+  angry: "angry_stand",
+});
+const couple = (
+  id: string,
+  where: "bench" | "mat" | "stand",
+  left: PersonKind,
+  right: PersonKind,
+): IMember[] => {
   const on = where === "bench" ? "sit" : where;
   const half = (side: 1 | -1, kind: PersonKind): IMember => ({
-    ...at(anchor(id), side * 0.26), kind, calm: `lean_${where}_${side === 1 ? "l" : "r"}`, lean: `lean_${where}_${side === 1 ? "l" : "r"}`, startle: `startle_${on}`, angry: `angry_${on}`,
+    ...at(anchor(id), side * 0.26),
+    kind,
+    calm: `lean_${where}_${side === 1 ? "l" : "r"}`,
+    lean: `lean_${where}_${side === 1 ? "l" : "r"}`,
+    startle: `startle_${on}`,
+    angry: `angry_${on}`,
   });
   return [half(1, left), half(-1, right)];
 };
@@ -100,20 +172,122 @@ export function createTargets(): ITarget[] {
     bed("sleep-4", "Grandpa on the ninth floor", "grandpa", 1.3),
     bed("sleep-5", "Office lady, day off", "officelady", 1),
     bed("sleep-6", "Hungover guy", "guy", 0.9),
-    target("nap-bench", "sleep", "Void deck napper", [seat("nap-bench", "grandpa", "sleep_bench")], 0.9, true),
-    target("lovers-1", "lovers", "Lovers under the rain tree", couple("lovers-1", "bench", "auntie", "uncle"), 1, true),
-    target("lovers-2", "lovers", "Sunrise lovers", couple("lovers-2", "bench", "officelady", "officeman"), 1, true),
-    target("lovers-3", "lovers", "Picnic for two", couple("lovers-3", "mat", "girl", "guy"), 1, false),
-    target("wedding", "lovers", "Wedding photo shoot", couple("wedding", "stand", "bride", "groom"), 1.2, false),
-    target("zen", "quiet", "Meditation circle", [mat("zen-1", "sporty"), mat("zen-2", "auntie"), mat("zen-3", "tourist")], 1.5, false),
-    target("taichi", "quiet", "Tai chi group", [stand("taichi-1", "grandpa", "taichi"), stand("taichi-2", "grandma", "taichi"), stand("taichi-3", "auntie", "taichi")], 1.6, true),
-    target("students", "quiet", "Students cramming", [seat("study-a", "studentgirl", "sit_study"), seat("study-b", "student", "sit_study")], 1, true),
-    target("reader", "quiet", "Man with the newspaper", [seat("reader", "grandpa", "sit_read")], 1.1, true),
-    target("chess", "quiet", "Chess uncles", [seat("chess-a", "uncle", "sit_chess"), seat("chess-b", "grandpa", "sit_chess")], 1.3, true),
-    target("hawker-1", "quiet", "Breakfast uncles", [seat("hawker-00a", "uncle", "sit_eat"), seat("hawker-00b", "grandpa", "sit_eat")], 1.2, true),
-    target("hawker-2", "quiet", "Kopi before work", [seat("hawker-11a", "officelady", "sit_eat"), seat("hawker-11b", "officeman", "sit_eat")], 1, true),
-    target("hawker-3", "quiet", "Aunties at breakfast", [seat("hawker-20a", "auntie", "sit_eat"), seat("hawker-20b", "grandma", "sit_eat")], 1.2, true),
-    target("phone-man", "quiet", "Very important call", [stand("phone-man", "officeman", "stand_phone")], 0.9, true),
+    target(
+      "nap-bench",
+      "sleep",
+      "Void deck napper",
+      [seat("nap-bench", "grandpa", "sleep_bench")],
+      0.9,
+      true,
+    ),
+    target(
+      "lovers-1",
+      "lovers",
+      "Lovers under the rain tree",
+      couple("lovers-1", "bench", "auntie", "uncle"),
+      1,
+      true,
+    ),
+    target(
+      "lovers-2",
+      "lovers",
+      "Sunrise lovers",
+      couple("lovers-2", "bench", "officelady", "officeman"),
+      1,
+      true,
+    ),
+    target(
+      "lovers-3",
+      "lovers",
+      "Picnic for two",
+      couple("lovers-3", "mat", "girl", "guy"),
+      1,
+      false,
+    ),
+    target(
+      "wedding",
+      "lovers",
+      "Wedding photo shoot",
+      couple("wedding", "stand", "bride", "groom"),
+      1.2,
+      false,
+    ),
+    target(
+      "zen",
+      "quiet",
+      "Meditation circle",
+      [mat("zen-1", "sporty"), mat("zen-2", "auntie"), mat("zen-3", "tourist")],
+      1.5,
+      false,
+    ),
+    target(
+      "taichi",
+      "quiet",
+      "Tai chi group",
+      [
+        stand("taichi-1", "grandpa", "taichi"),
+        stand("taichi-2", "grandma", "taichi"),
+        stand("taichi-3", "auntie", "taichi"),
+      ],
+      1.6,
+      true,
+    ),
+    target(
+      "students",
+      "quiet",
+      "Students cramming",
+      [seat("study-a", "studentgirl", "sit_study"), seat("study-b", "student", "sit_study")],
+      1,
+      true,
+    ),
+    target(
+      "reader",
+      "quiet",
+      "Man with the newspaper",
+      [seat("reader", "grandpa", "sit_read")],
+      1.1,
+      true,
+    ),
+    target(
+      "chess",
+      "quiet",
+      "Chess uncles",
+      [seat("chess-a", "uncle", "sit_chess"), seat("chess-b", "grandpa", "sit_chess")],
+      1.3,
+      true,
+    ),
+    target(
+      "hawker-1",
+      "quiet",
+      "Breakfast uncles",
+      [seat("hawker-00a", "uncle", "sit_eat"), seat("hawker-00b", "grandpa", "sit_eat")],
+      1.2,
+      true,
+    ),
+    target(
+      "hawker-2",
+      "quiet",
+      "Kopi before work",
+      [seat("hawker-11a", "officelady", "sit_eat"), seat("hawker-11b", "officeman", "sit_eat")],
+      1,
+      true,
+    ),
+    target(
+      "hawker-3",
+      "quiet",
+      "Aunties at breakfast",
+      [seat("hawker-20a", "auntie", "sit_eat"), seat("hawker-20b", "grandma", "sit_eat")],
+      1.2,
+      true,
+    ),
+    target(
+      "phone-man",
+      "quiet",
+      "Very important call",
+      [stand("phone-man", "officeman", "stand_phone")],
+      0.9,
+      true,
+    ),
   ];
 }
 
@@ -151,7 +325,16 @@ export class Residents {
 
   #snap(t: ITarget): void {
     const romance = t.kind === "lovers" ? (t.mood === "kissing" ? 1 : t.meter) : 0;
-    const base = t.kind === "lovers" ? (romance > 0.82 ? 500 : romance > 0.5 ? 200 : 60) : t.kind === "sleep" ? 250 : 180;
+    const base =
+      t.kind === "lovers"
+        ? romance > 0.82
+          ? 500
+          : romance > 0.5
+            ? 200
+            : 60
+        : t.kind === "sleep"
+          ? 250
+          : 180;
     t.times += 1;
     // The same joke twice is half as funny.
     const points = Math.round(base / Math.min(4, 2 ** (t.times - 1)) / 10) * 10;
@@ -205,11 +388,16 @@ export class Residents {
     const miss = bird.still ? 0.12 : 0.25 + d * 0.028;
     const off = (): number => (this.#random() + this.#random() - 1) * miss;
     const slipper: ISlipper = {
-      id: (this.#slipperId += 1), x, y, z,
+      id: (this.#slipperId += 1),
+      x,
+      y,
+      z,
       vx: (bird.x + bird.vx * time * 0.9 - x + off()) / time,
       vy: (bird.y + bird.vy * time * 0.9 - y + off()) / time + 4.9 * time,
       vz: (bird.z + bird.vz * time * 0.9 - z + off()) / time,
-      age: 0, closest: Number.POSITIVE_INFINITY, over: false,
+      age: 0,
+      closest: Number.POSITIVE_INFINITY,
+      over: false,
     };
     this.slippers.push(slipper);
     return slipper;
@@ -226,7 +414,10 @@ export class Residents {
       const wx = (s.vx - bird.vx) * dt;
       const wy = (s.vy - bird.vy) * dt;
       const wz = (s.vz - bird.vz) * dt;
-      const k = Math.max(0, Math.min(1, -(rx * wx + ry * wy + rz * wz) / Math.max(1e-9, wx * wx + wy * wy + wz * wz)));
+      const k = Math.max(
+        0,
+        Math.min(1, -(rx * wx + ry * wy + rz * wz) / Math.max(1e-9, wx * wx + wy * wy + wz * wz)),
+      );
       const d = Math.hypot(rx + wx * k, ry + wy * k, rz + wz * k);
       s.x += s.vx * dt;
       s.y += s.vy * dt;
@@ -251,7 +442,12 @@ export class Residents {
   }
 
   /** Laughs at whoever is angry nearby. The closer, the ruder; it also gets the next slipper thrown sooner. */
-  mock(x: number, y: number, z: number, reach = 12): { target: ITarget; points: number } | undefined {
+  mock(
+    x: number,
+    y: number,
+    z: number,
+    reach = 12,
+  ): { target: ITarget; points: number } | undefined {
     let best: ITarget | undefined;
     let near = reach;
     for (const t of this.targets) {

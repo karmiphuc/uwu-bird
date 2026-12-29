@@ -1,5 +1,13 @@
 // Puts the residents of `sim/residents.ts` on stage: bodies, moods, slippers in the air.
-import { CylinderGeometry, Group, Mesh, MeshStandardMaterial, SphereGeometry, TorusGeometry, Vector3 } from "three";
+import {
+  CylinderGeometry,
+  Group,
+  Mesh,
+  MeshStandardMaterial,
+  SphereGeometry,
+  TorusGeometry,
+  Vector3,
+} from "three";
 import type { IBirdPoint, ISlipper, ITarget, Mood, Residents } from "../sim/residents.js";
 import type { IPeople, IPerson, PersonClip } from "../world/contracts.js";
 
@@ -15,9 +23,15 @@ const HAND_LETS_GO = 0.45;
 
 function slipperMesh(color: number): Group {
   const g = new Group();
-  const sole = new Mesh(new CylinderGeometry(0.05, 0.05, 0.02, 18), new MeshStandardMaterial({ color, roughness: 0.8 }));
+  const sole = new Mesh(
+    new CylinderGeometry(0.05, 0.05, 0.02, 18),
+    new MeshStandardMaterial({ color, roughness: 0.8 }),
+  );
   sole.scale.set(1, 1, 2.6);
-  const strap = new Mesh(new TorusGeometry(0.042, 0.008, 8, 16, Math.PI), new MeshStandardMaterial({ color: 0xf2efe6, roughness: 0.6 }));
+  const strap = new Mesh(
+    new TorusGeometry(0.042, 0.008, 8, 16, Math.PI),
+    new MeshStandardMaterial({ color: 0xf2efe6, roughness: 0.6 }),
+  );
   strap.position.z = 0.04;
   g.add(sole, strap);
   g.traverse((o) => (o.castShadow = true));
@@ -55,7 +69,8 @@ export class Crowd {
     const actor = this.#actors.find((a) => a.target === target && a.member === member);
     if (actor === undefined) return;
     actor.throwing = HAND_LETS_GO;
-    if (target.members[member]?.angry === "angry_stand") actor.person.play("throw_stand", { fade: 0.12 });
+    if (target.members[member]?.angry === "angry_stand")
+      actor.person.play("throw_stand", { fade: 0.12 });
   }
   head(target: ITarget, out: Vector3): Vector3 {
     const actor = this.#actors.find((a) => a.target === target);
@@ -63,7 +78,9 @@ export class Crowd {
   }
   /** Whose head is within `reach` of a point. */
   under(x: number, y: number, z: number, reach: number): ITarget | undefined {
-    return this.#actors.find((a) => a.person.headTop(this.#point).distanceTo(new Vector3(x, y, z)) < reach)?.target;
+    return this.#actors.find(
+      (a) => a.person.headTop(this.#point).distanceTo(new Vector3(x, y, z)) < reach,
+    )?.target;
   }
 
   /** In the fixed step: releases slippers that are due. */
@@ -89,8 +106,19 @@ export class Crowd {
         a.mood = target.mood;
         const calm = target.mood === "calm" || target.mood === "kissing";
         const clip: PersonClip = calm ? m.calm : target.mood === "startled" ? m.startle : m.angry;
-        if (!(calm && m.lean !== undefined)) person.play(clip, { fade: target.mood === "startled" ? 0.08 : 0.35, phase: calm ? (a.member * 0.37) % 1 : 0 });
-      } else if (target.mood === "angry" && a.throwing < 0 && m.angry === "angry_stand" && target.nextThrow < 1.4 && target.nextThrow > 1.3) person.play(m.angry, { fade: 0.3 });
+        if (!(calm && m.lean !== undefined))
+          person.play(clip, {
+            fade: target.mood === "startled" ? 0.08 : 0.35,
+            phase: calm ? (a.member * 0.37) % 1 : 0,
+          });
+      } else if (
+        target.mood === "angry" &&
+        a.throwing < 0 &&
+        m.angry === "angry_stand" &&
+        target.nextThrow < 1.4 &&
+        target.nextThrow > 1.3
+      )
+        person.play(m.angry, { fade: 0.3 });
       if (m.lean !== undefined && (target.mood === "calm" || target.mood === "kissing")) {
         // Shy for a long while, then the last bit goes quickly.
         const t = target.mood === "kissing" ? 1 : target.meter;
@@ -149,7 +177,12 @@ export class Droppings {
     Object.assign(d, { vx, vy: vy - 0.5, vz, live: true });
   }
   /** `floor` gives the height under a point; `victim` says whether somebody's head was in the way. */
-  step(dt: number, floor: (x: number, y: number, z: number) => number, victim: (x: number, y: number, z: number) => boolean, splat: (at: Vector3) => void): void {
+  step(
+    dt: number,
+    floor: (x: number, y: number, z: number) => number,
+    victim: (x: number, y: number, z: number) => boolean,
+    splat: (at: Vector3) => void,
+  ): void {
     for (const d of this.#drops) {
       if (!d.live) continue;
       const p = d.mesh.position;

@@ -24,13 +24,25 @@ export function Hud() {
         {s.tasks.map((t) => (
           <div className={`flex gap-2 ${t.done ? "text-white/60 line-through" : ""}`} key={t.id}>
             <span className="grow">{t.text}</span>
-            {t.done || t.need === 1 ? null : <span className="tabular-nums">{t.have}/{t.need}</span>}
+            {t.done || t.need === 1 ? null : (
+              <span className="tabular-nums">
+                {t.have}/{t.need}
+              </span>
+            )}
           </div>
         ))}
       </div>
       {s.guideDistance < 0 ? null : (
-        <div className={`absolute left-1/2 top-5 flex -translate-x-1/2 items-center gap-2 text-sm ${pill}`}>
-          <svg aria-hidden="true" height="20" style={{ transform: `rotate(${s.guideAngle}rad)` }} viewBox="0 0 20 20" width="20">
+        <div
+          className={`absolute left-1/2 top-5 flex -translate-x-1/2 items-center gap-2 text-sm ${pill}`}
+        >
+          <svg
+            aria-hidden="true"
+            height="20"
+            style={{ transform: `rotate(${s.guideAngle}rad)` }}
+            viewBox="0 0 20 20"
+            width="20"
+          >
             <path d="M10 2 L16 17 L10 13.5 L4 17 Z" fill="currentColor" />
           </svg>
           {s.guideName}, {Math.round(s.guideDistance)} m
@@ -39,7 +51,8 @@ export function Hud() {
       <div className={`absolute right-5 top-5 w-64 text-right ${pill}`}>
         <div className="text-3xl font-bold tabular-nums">{s.score}</div>
         <div aria-label={`${s.feathers} of 5 feathers`} className="text-sm">
-          feathers {"●".repeat(s.feathers)}{"○".repeat(Math.max(0, 5 - s.feathers))}
+          feathers {"●".repeat(s.feathers)}
+          {"○".repeat(Math.max(0, 5 - s.feathers))}
         </div>
         {s.news.map((n) => (
           <div className={`mt-1 text-sm font-bold ${TONE[n.tone]}`} key={n.id}>
@@ -53,7 +66,10 @@ export function Hud() {
             <div className="text-2xl font-bold">{"UWU ".repeat(s.songStep)}</div>
             <div className="relative mx-auto mt-1 h-2 w-48 overflow-hidden rounded bg-black/45">
               <i className="absolute inset-y-0 left-[63%] w-[37%] bg-lume/60" />
-              <i className="absolute inset-y-0 left-0 bg-white" style={{ width: `${Math.min(1, s.songPhase / 1.3) * 100}%` }} />
+              <i
+                className="absolute inset-y-0 left-0 bg-white"
+                style={{ width: `${Math.min(1, s.songPhase / 1.3) * 100}%` }}
+              />
             </div>
           </div>
         )}
@@ -61,7 +77,10 @@ export function Hud() {
           <div className={`text-center text-sm ${pill}`}>
             {s.meterName}: {s.meterHot ? "romance" : "annoyed"}
             <div className="mx-auto mt-1 h-1.5 w-40 overflow-hidden rounded bg-white/25">
-              <i className={`block h-full ${s.meterHot ? "bg-[#ff8fa8]" : "bg-warn"}`} style={{ width: `${s.meter * 100}%` }} />
+              <i
+                className={`block h-full ${s.meterHot ? "bg-[#ff8fa8]" : "bg-warn"}`}
+                style={{ width: `${s.meter * 100}%` }}
+              />
             </div>
           </div>
         )}

@@ -76,12 +76,19 @@ export const PIGEON: IBirdLook = {
     const grey = scale([0.23, 0.26, 0.31], 0.85 + seed * 0.3);
     if (part === "contour") {
       if (z > 0.105) return scale([0.075, 0.09, 0.115], 0.9 + seed * 0.2);
-      if (z > 0.05) return scale(mix([0.024, 0.105, 0.07], [0.1, 0.04, 0.1], (0.075 - z) * 40 + (seed - 0.5) * 0.7), 0.8 + t * 0.4);
+      if (z > 0.05)
+        return scale(
+          mix([0.024, 0.105, 0.07], [0.1, 0.04, 0.1], (0.075 - z) * 40 + (seed - 0.5) * 0.7),
+          0.8 + t * 0.4,
+        );
       return side > 0 ? scale(grey, 1.15) : scale(grey, 0.85);
     }
-    if (part === "covert") return z > 0.3 && t > 0.55 && t < 0.95 ? [0.025, 0.027, 0.032] : scale(grey, 1.2);
+    if (part === "covert")
+      return z > 0.3 && t > 0.55 && t < 0.95 ? [0.025, 0.027, 0.032] : scale(grey, 1.2);
     if (part === "tail") return t > 0.8 && t < 0.95 ? [0.03, 0.032, 0.038] : scale(grey, 0.8);
-    return part === "secondary" && t > 0.5 && t < 0.8 ? [0.03, 0.032, 0.038] : scale(grey, part === "primary" ? 0.45 : 0.95);
+    return part === "secondary" && t > 0.5 && t < 0.8
+      ? [0.03, 0.032, 0.038]
+      : scale(grey, part === "primary" ? 0.45 : 0.95);
   },
 };
 /** House crow: black with a grey shawl. */
@@ -97,7 +104,8 @@ export const CROW: IBirdLook = {
   legLength: 1.35,
   roughness: 0.42,
   paint(part, z, _side, t, _u, seed) {
-    if (part === "contour" && z > 0.045 && z < 0.112) return scale([0.16, 0.145, 0.13], 0.85 + seed * 0.3);
+    if (part === "contour" && z > 0.045 && z < 0.112)
+      return scale([0.16, 0.145, 0.13], 0.85 + seed * 0.3);
     return scale([0.011, 0.012, 0.018], 0.8 + t * 0.5 + seed * 0.3);
   },
 };

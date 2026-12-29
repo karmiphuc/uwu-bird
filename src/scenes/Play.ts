@@ -1,6 +1,6 @@
 import { Scene, type SceneFrame, debugValue } from "@threenative/core";
 import type { IPhysicsContext } from "@threenative/physics";
-import { type PerspectiveCamera, Vector3 } from "three";
+import { MathUtils, type PerspectiveCamera, Vector3 } from "three";
 import { Crowd, Droppings } from "../entities/Crowd.js";
 import { Flocks, foodMesh } from "../entities/Flocks.js";
 import { Koel } from "../entities/Koel.js";
@@ -13,17 +13,35 @@ import { type IBirdPoint, type ITarget, Residents } from "../sim/residents.js";
 import { type TaskId, Tasks } from "../sim/tasks.js";
 import { type GameState, type IBubble, type INews, INITIAL_STATE } from "../state.js";
 import type { ICity, IPeople } from "../world/contracts.js";
-import { ROOST } from "../world/layout.js";
+import { ROOST, SLEEPER_WINDOWS } from "../world/layout.js";
 import { createCity } from "../render/city/index.js";
 import { type GameCtx, type IStage, createStage, loadStage } from "./stage.js";
 
 const LOOK_SPEED = 0.0023;
 const SNAP = 1.6;
 const SHOUTS: Record<ITarget["kind"], readonly string[]> = {
-  sleep: ["Wah lau eh! Six a.m. leh!", "SHUT UP LAH!", "Every morning also like that!", "I call Town Council!", "Aiyo, my sleep!"],
-  lovers: ["Seriously?! NOW?!", "Eh bird, can you don't?", "Babe, ignore it... BABE!", "Kena disturbed by koel again..."],
-  quiet: ["Oi! Quiet lah!", "Siao bird!", "I cannot concentrate already!", "Who teach you sing one?!"],
+  sleep: [
+    "Wah lau eh! Six a.m. leh!",
+    "SHUT UP LAH!",
+    "Every morning also like that!",
+    "I call Town Council!",
+    "Aiyo, my sleep!",
+  ],
+  lovers: [
+    "Seriously?! NOW?!",
+    "Eh bird, can you don't?",
+    "Babe, ignore it... BABE!",
+    "Kena disturbed by koel again...",
+  ],
+  quiet: [
+    "Oi! Quiet lah!",
+    "Siao bird!",
+    "I cannot concentrate already!",
+    "Who teach you sing one?!",
+  ],
 };
+/** The man on the void deck bench sleeps without a bedside lamp. */
+const hasLamp = (t: ITarget): boolean => SLEEPER_WINDOWS.some((w) => w.id === t.id);
 const clamp = (v: number, a: number, b: number): number => Math.max(a, Math.min(b, v));
 
 export class Play extends Scene<GameState, IPhysicsContext> {
@@ -38,12 +56,17 @@ export class Play extends Scene<GameState, IPhysicsContext> {
   override async load(ctx: GameCtx): Promise<void> {
     // The sky first: the city reads the sun it sets.
     this.#sample = await loadStage(ctx);
-    [this.#city, this.#people, this.#sounds] = await Promise.all([createCity(ctx), loadPeople(ctx), loadSounds(ctx)]);
+    [this.#city, this.#people, this.#sounds] = await Promise.all([
+      createCity(ctx),
+      loadPeople(ctx),
+      loadSounds(ctx),
+    ]);
   }
 
   override enter(ctx: GameCtx): SceneFrame<GameState, IPhysicsContext> {
     const city = this.#city;
-    if (city === undefined || this.#people === undefined || this.#sounds === undefined) throw new Error("Play did not finish loading.");
+    if (city === undefined || this.#people === undefined || this.#sounds === undefined)
+      throw new Error("Play did not finish loading.");
     const stage = createStage(ctx, this.#sample);
     this.#stage = stage;
     const flight = new Flight(city);
@@ -97,8 +120,12 @@ export class Play extends Scene<GameState, IPhysicsContext> {
       koel.update(flight, dt);
       const flying = flight.mode === "fly" || flight.mode === "tumble";
       const wish = flying ? 1.75 + flight.speed * 0.022 : 1.2;
-      distance += (wish - distance) * (1 - Math.exp(-4 * dt));
-      back.set(-Math.sin(yaw) * Math.cos(pitch), -Math.sin(pitch), -Math.cos(yaw) * Math.cos(pitch));
+      distance = MathUtils.damp(distance, wish, 4, dt);
+      back.set(
+        -Math.sin(yaw) * Math.cos(pitch),
+        -Math.sin(pitch),
+        -Math.cos(yaw) * Math.cos(pitch),
+      );
       eye.copy(at);
       eye.y += 0.3;
       // The lens stops short of walls, trunks and the ground.
@@ -107,8 +134,18 @@ export class Play extends Scene<GameState, IPhysicsContext> {
         const x = eye.x + back.x * d;
         const y = eye.y + back.y * d;
         const z = eye.z + back.z * d;
-        const blocked = y < 0.12 && z < 80 || city.boxes.some((b) => x > b.minX - 0.12 && x < b.maxX + 0.12 && y > b.minY - 0.12 && y < b.maxY + 0.12 && z > b.minZ - 0.12 && z < b.maxZ + 0.12)
-          || city.pillars.some((p) => y < p.maxY && Math.hypot(x - p.x, z - p.z) < p.radius + 0.12);
+        const blocked =
+          (y < 0.12 && z < 80) ||
+          city.boxes.some(
+            (b) =>
+              x > b.minX - 0.12 &&
+              x < b.maxX + 0.12 &&
+              y > b.minY - 0.12 &&
+              y < b.maxY + 0.12 &&
+              z > b.minZ - 0.12 &&
+              z < b.maxZ + 0.12,
+          ) ||
+          city.pillars.some((p) => y < p.maxY && Math.hypot(x - p.x, z - p.z) < p.radius + 0.12);
         if (blocked) {
           room = Math.max(0.35, d - 0.12);
           break;
@@ -117,7 +154,7 @@ export class Play extends Scene<GameState, IPhysicsContext> {
       camera.position.copy(eye).addScaledVector(back, room);
       camera.lookAt(eye.x - back.x, eye.y - back.y, eye.z - back.z);
       const fov = 58 + clamp(flight.speed - 9, 0, 14) * 1.3;
-      camera.fov += (fov - camera.fov) * (1 - Math.exp(-5 * dt));
+      camera.fov = MathUtils.damp(camera.fov, fov, 5, dt);
       camera.updateProjectionMatrix();
       stage.focus(at);
       city.update(camera, at, elapsed, dt);
@@ -126,15 +163,22 @@ export class Play extends Scene<GameState, IPhysicsContext> {
     });
 
     // Where each open job is; the arrow points to the nearest place.
-    const places: Partial<Record<TaskId, () => readonly { x: number; z: number; name: string }[]>> = {
-      sleepers: () => residents.targets.filter((t) => t.id.startsWith("sleep-") && t.id < "sleep-5" && t.times === 0),
-      kiss: () => residents.targets.filter((t) => t.kind === "lovers"),
-      zen: () => residents.targets.filter((t) => t.id === "zen"),
-      wedding: () => residents.targets.filter((t) => t.id === "wedding"),
-      exam: () => residents.targets.filter((t) => t.id === "students"),
-      phone: () => residents.targets.filter((t) => t.id === "phone-man"),
-      food: () => pigeons.foods.filter((f) => f.gone === 0).map((f) => ({ x: f.x, z: f.z, name: "Pigeons with breakfast" })),
-    };
+    const places: Partial<Record<TaskId, () => readonly { x: number; z: number; name: string }[]>> =
+      {
+        sleepers: () =>
+          residents.targets.filter(
+            (t) => t.id.startsWith("sleep-") && t.id < "sleep-5" && t.times === 0,
+          ),
+        kiss: () => residents.targets.filter((t) => t.kind === "lovers"),
+        zen: () => residents.targets.filter((t) => t.id === "zen"),
+        wedding: () => residents.targets.filter((t) => t.id === "wedding"),
+        exam: () => residents.targets.filter((t) => t.id === "students"),
+        phone: () => residents.targets.filter((t) => t.id === "phone-man"),
+        food: () =>
+          pigeons.foods
+            .filter((f) => f.gone === 0)
+            .map((f) => ({ x: f.x, z: f.z, name: "Pigeons with breakfast" })),
+      };
     const seen = new Set<string>();
     let minutes = 0;
     let ended = false;
@@ -162,18 +206,32 @@ export class Play extends Scene<GameState, IPhysicsContext> {
         if (e.type === "snap") {
           const { target: t } = e;
           const lines = SHOUTS[t.kind];
-          bubbles = [...bubbles.filter((b) => b.target !== t), { target: t, text: lines[Math.floor(ctx.random() * lines.length)] ?? "Oi!", left: 4 }];
+          bubbles = [
+            ...bubbles.filter((b) => b.target !== t),
+            { target: t, text: lines[Math.floor(ctx.random() * lines.length)] ?? "Oi!", left: 4 },
+          ];
           sounds.play("point", 0.5);
-          if (t.kind === "sleep") city.setLamp(t.id, true);
-          say(t.kind === "lovers" ? (e.romance > 0.82 ? `Kiss ruined at the last second: ${t.name}` : `Mood ruined: ${t.name}`) : t.kind === "sleep" ? `Awake: ${t.name}` : `Peace broken: ${t.name}`, e.points, "good");
-          if (["sleep-1", "sleep-2", "sleep-3", "sleep-4"].includes(t.id)) finish(tasks.add("sleepers", t.id));
+          if (hasLamp(t)) city.setLamp(t.id, true);
+          say(
+            t.kind === "lovers"
+              ? e.romance > 0.82
+                ? `Kiss ruined at the last second: ${t.name}`
+                : `Mood ruined: ${t.name}`
+              : t.kind === "sleep"
+                ? `Awake: ${t.name}`
+                : `Peace broken: ${t.name}`,
+            e.points,
+            "good",
+          );
+          if (["sleep-1", "sleep-2", "sleep-3", "sleep-4"].includes(t.id))
+            finish(tasks.add("sleepers", t.id));
           if (t.kind === "lovers" && e.romance > 0.82) finish(tasks.add("kiss"));
           if (t.id === "zen") finish(tasks.add("zen"));
           if (t.id === "wedding") finish(tasks.add("wedding"));
           if (t.id === "students") finish(tasks.add("exam"));
         } else if (e.type === "throw") crowd.throwFrom(e.target, e.member);
         else if (e.type === "calm") {
-          if (e.target.kind === "sleep") city.setLamp(e.target.id, false);
+          if (hasLamp(e.target)) city.setLamp(e.target.id, false);
         } else if (e.type === "dodge") {
           say("Slipper dodged", 40, "joke");
           finish(tasks.add("dodge"));
@@ -218,12 +276,27 @@ export class Play extends Scene<GameState, IPhysicsContext> {
     if (debugValue("test") !== undefined)
       Object.assign(globalThis, {
         uwu: {
-          flight, residents, tasks, pigeons, city, crowd, flocks, stage, view: { set: (y: number, p: number): void => void ([yaw, pitch] = [y, p]) },
+          flight,
+          song,
+          residents,
+          tasks,
+          pigeons,
+          city,
+          crowd,
+          flocks,
+          stage,
+          view: { set: (y: number, p: number): void => void ([yaw, pitch] = [y, p]) },
           visit: (id: string): void => {
             const t = residents.targets.find((other) => other.id === id);
             const m = t?.members[0];
             if (t === undefined || m === undefined) return;
-            flight.place(t.x + Math.sin(m.yaw) * 2.6, t.y + 0.5, t.z + Math.cos(m.yaw) * 2.6, m.yaw + Math.PI, "perch");
+            flight.place(
+              t.x + Math.sin(m.yaw) * 2.6,
+              t.y + 0.5,
+              t.z + Math.cos(m.yaw) * 2.6,
+              m.yaw + Math.PI,
+              "perch",
+            );
             yaw = m.yaw + Math.PI;
             pitch = -0.2;
           },
@@ -251,14 +324,27 @@ export class Play extends Scene<GameState, IPhysicsContext> {
       yaw -= look.x * LOOK_SPEED;
       pitch = clamp(pitch - look.y * LOOK_SPEED, -1.25, 1.1);
       const move = input.vector("move");
-      Object.assign(controls, { yaw, pitch, thrust: move.y, bank: move.x, dive: input.pressed("dive"), flap: input.justPressed("flap") });
+      Object.assign(controls, {
+        yaw,
+        pitch,
+        thrust: move.y,
+        bank: move.x,
+        dive: input.pressed("dive"),
+        flap: input.justPressed("flap"),
+      });
       if (input.justPressed("home")) home();
       const grounded = flight.mode === "perch" || flight.mode === "walk";
       let prompt = "";
-      const near = city.perches.find((p) => Math.hypot(p.x - flight.x, p.y - flight.y, p.z - flight.z) < SNAP);
+      const near = city.perches.find(
+        (p) => Math.hypot(p.x - flight.x, p.y - flight.y, p.z - flight.z) < SNAP,
+      );
       if (grounded) {
         prompt = "Space  take off";
-        if (controls.flap || input.justPressed("perch") || (flight.mode === "perch" && move.y > 0.1)) {
+        if (
+          controls.flap ||
+          input.justPressed("perch") ||
+          (flight.mode === "perch" && move.y > 0.1)
+        ) {
           flight.yaw += angleTo(flight.yaw, yaw) * 0.6;
           flight.takeOff(Math.max(0.25, pitch));
         }
@@ -300,7 +386,15 @@ export class Play extends Scene<GameState, IPhysicsContext> {
       stepped = performance.now();
       length = dt;
       const still = flight.mode === "perch" || flight.mode === "walk";
-      Object.assign(me, { x: flight.x, y: flight.y, z: flight.z, vx: still ? 0 : flight.vx, vy: still ? 0 : flight.vy, vz: still ? 0 : flight.vz, still });
+      Object.assign(me, {
+        x: flight.x,
+        y: flight.y,
+        z: flight.z,
+        vx: still ? 0 : flight.vx,
+        vy: still ? 0 : flight.vy,
+        vz: still ? 0 : flight.vz,
+        still,
+      });
       poopWait -= dt;
       if (input.justPressed("poop") && poopWait <= 0) {
         poopWait = 0.9;
@@ -334,7 +428,8 @@ export class Play extends Scene<GameState, IPhysicsContext> {
       robbery();
       const snack = pigeons.reach(me);
       if (snack !== undefined) prompt = `F  steal the ${FOOD_NAME[snack.kind]}`;
-      else if (pigeons.carrying !== undefined) prompt = still ? "Eating..." : "Get away and perch to eat";
+      else if (pigeons.carrying !== undefined)
+        prompt = still ? "Eating..." : "Get away and perch to eat";
       crowd.step(dt, me, (hand) => sounds.at("whoosh", hand.clone(), 0.8, 4));
       events();
       // A rest on a perch mends one feather at a time.
@@ -346,7 +441,10 @@ export class Play extends Scene<GameState, IPhysicsContext> {
       beatWait -= dt * (flight.speed < 5 ? 1.6 : 1);
       if (flight.mode === "fly" && flight.effort > 0.35 && beatWait <= 0) {
         beatWait = 0.21;
-        sounds.play((["flap-1", "flap-2", "flap-3"] as const)[Math.floor(ctx.random() * 3)] ?? "flap-1", 0.16 + flight.effort * 0.16);
+        sounds.play(
+          (["flap-1", "flap-2", "flap-3"] as const)[Math.floor(ctx.random() * 3)] ?? "flap-1",
+          0.16 + flight.effort * 0.16,
+        );
       }
       sounds.wind(still ? 0 : clamp((flight.speed - 5) / 22, 0, 1) ** 1.4 * 0.7);
       for (const n of news) n.left -= dt;
@@ -360,25 +458,56 @@ export class Play extends Scene<GameState, IPhysicsContext> {
         const d = head.distanceTo(camera.position);
         head.project(camera);
         if (head.z < 1 && Math.abs(head.x) < 1.1 && Math.abs(head.y) < 1.1 && d < 60)
-          shown.push({ id: b.target.id, text: b.text, x: (head.x + 1) / 2, y: (1 - head.y) / 2, size: clamp(9 / d, 0.75, 1.5), angry: true });
+          shown.push({
+            id: b.target.id,
+            text: b.text,
+            x: (head.x + 1) / 2,
+            y: (1 - head.y) / 2,
+            size: clamp(9 / d, 0.75, 1.5),
+            angry: true,
+          });
       }
       let guide: { name: string; d: number; angle: number } | undefined;
       for (const task of tasks.list) {
         if (task.done) continue;
         for (const p of places[task.id as TaskId]?.() ?? []) {
           const d = Math.hypot(p.x - me.x, p.z - me.z);
-          if (guide === undefined || d < guide.d) guide = { name: p.name, d, angle: -angleTo(yaw, Math.atan2(p.x - me.x, p.z - me.z)) };
+          if (guide === undefined || d < guide.d)
+            guide = { name: p.name, d, angle: -angleTo(yaw, Math.atan2(p.x - me.x, p.z - me.z)) };
         }
       }
       const over = tasks.finished && !ended;
       if (over) ended = true;
       const focus = residents.nearest(me.x, me.y, me.z, yaw);
       frame.state.set({
-        loaded: true, phase: over ? "ending" : "play", minutes, lookouts: seen.size,
-        guideName: guide?.name ?? "", guideDistance: guide?.d ?? -1, guideAngle: guide?.angle ?? 0, mode: flight.mode, speed: flight.speed, height: flight.y, x: flight.x, y: flight.y, z: flight.z,
-        distance: flight.distance, prompt, songStep: song.step, songPhase: song.phase, songMark: mark,
-        carrying: pigeons.carrying ?? "", score, feathers, awake: Math.round(tasks.share * 100), tasks: tasks.list.map((t) => ({ ...t })), news: news.map(({ left: _, ...n }) => n), bubbles: shown,
-        meterName: focus?.name ?? "", meter: focus?.meter ?? -1, meterHot: focus?.kind === "lovers",
+        loaded: true,
+        phase: over ? "ending" : "play",
+        minutes,
+        lookouts: seen.size,
+        guideName: guide?.name ?? "",
+        guideDistance: guide?.d ?? -1,
+        guideAngle: guide?.angle ?? 0,
+        mode: flight.mode,
+        speed: flight.speed,
+        height: flight.y,
+        x: flight.x,
+        y: flight.y,
+        z: flight.z,
+        distance: flight.distance,
+        prompt,
+        songStep: song.step,
+        songPhase: song.phase,
+        songMark: mark,
+        carrying: pigeons.carrying ?? "",
+        score,
+        feathers,
+        awake: Math.round(tasks.share * 100),
+        tasks: tasks.list.map((t) => ({ ...t })),
+        news: news.map(({ left: _, ...n }) => n),
+        bubbles: shown,
+        meterName: focus?.name ?? "",
+        meter: focus?.meter ?? -1,
+        meterHot: focus?.kind === "lovers",
       });
     };
   }

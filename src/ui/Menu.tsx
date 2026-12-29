@@ -3,11 +3,22 @@ import { useEffect, useRef } from "react";
 import type { GameState } from "../state.js";
 
 const KEYS: readonly (readonly [string, string])[] = [
-  ["Mouse", "steer"], ["Click", "sing, again on the beat to get louder"], ["W", "fly faster"], ["S", "brake and land"], ["Shift", "dive"],
-  ["Space", "take off, flap up"], ["E", "perch"], ["F", "steal food"], ["Q", "laugh at angry people"], ["X", "poop"], ["R", "back to your tree"], ["Esc", "pause"],
+  ["Mouse", "steer"],
+  ["Click", "sing, again on the beat to get louder"],
+  ["W", "fly faster"],
+  ["S", "brake and land"],
+  ["Shift", "dive"],
+  ["Space", "take off, flap up"],
+  ["E", "perch"],
+  ["F", "steal food"],
+  ["Q", "laugh at angry people"],
+  ["X", "poop"],
+  ["R", "back to your tree"],
+  ["Esc", "pause"],
 ];
 const lock = (): void => void document.querySelector("canvas")?.requestPointerLock?.();
-const button = "pointer-events-auto rounded-md bg-lume px-6 py-3 text-lg font-bold text-ink hover:bg-white focus-visible:outline-3 focus-visible:outline-white";
+const button =
+  "pointer-events-auto rounded-md bg-lume px-6 py-3 text-lg font-bold text-ink hover:bg-white focus-visible:outline-3 focus-visible:outline-white";
 
 function Keys() {
   return (
@@ -45,15 +56,25 @@ export function Menu() {
     lock();
     send(intent);
   };
-  const side = "absolute inset-y-0 left-0 flex w-[30rem] max-w-full flex-col justify-center gap-6 bg-ink/85 px-10 font-sans text-white";
+  const side =
+    "absolute inset-y-0 left-0 flex w-[30rem] max-w-full flex-col justify-center gap-6 bg-ink/85 px-10 font-sans text-white";
   if (s.paused)
     return (
       <div className={side}>
         <h1 className="text-4xl font-bold">Paused</h1>
         <Keys />
         <div className="flex gap-3">
-          <button className={button} data-tn-interactive onClick={() => go("resume")} type="button">Keep flying</button>
-          <button className="pointer-events-auto rounded-md px-4 py-3 text-lg font-bold hover:bg-white/15" data-tn-interactive onClick={() => send("restart")} type="button">Start again</button>
+          <button className={button} data-tn-interactive onClick={() => go("resume")} type="button">
+            Keep flying
+          </button>
+          <button
+            className="pointer-events-auto rounded-md px-4 py-3 text-lg font-bold hover:bg-white/15"
+            data-tn-interactive
+            onClick={() => send("restart")}
+            type="button"
+          >
+            Start again
+          </button>
         </div>
       </div>
     );
@@ -61,18 +82,38 @@ export function Menu() {
     return (
       <div className={side}>
         <h1 className="text-5xl font-bold">Singapore is awake</h1>
-        <p className="text-lg">Every job on your list is done. {s.score} points, {Math.floor(s.minutes)} min {Math.round((s.minutes % 1) * 60)} s, and nobody will ever sleep in again.</p>
-        <button className={`${button} self-start`} data-tn-interactive onClick={() => go("start")} type="button">Keep annoying people</button>
+        <p className="text-lg">
+          Every job on your list is done. {s.score} points, {Math.floor(s.minutes)} min{" "}
+          {Math.round((s.minutes % 1) * 60)} s, and nobody will ever sleep in again.
+        </p>
+        <button
+          className={`${button} self-start`}
+          data-tn-interactive
+          onClick={() => go("start")}
+          type="button"
+        >
+          Keep annoying people
+        </button>
       </div>
     );
   return (
     <div className={side}>
       <div>
         <h1 className="text-6xl font-bold">Uwu Bird</h1>
-        <p className="mt-3 text-lg">It is 6.50 am in Singapore. You are a koel, and far too many people are still asleep, in love, or enjoying the quiet.</p>
+        <p className="mt-3 text-lg">
+          It is 6.50 am in Singapore. You are a koel, and far too many people are still asleep, in
+          love, or enjoying the quiet.
+        </p>
       </div>
       <Keys />
-      <button className={`${button} self-start`} data-tn-interactive onClick={() => go("start")} type="button">Wake them up</button>
+      <button
+        className={`${button} self-start`}
+        data-tn-interactive
+        onClick={() => go("start")}
+        type="button"
+      >
+        Wake them up
+      </button>
     </div>
   );
 }

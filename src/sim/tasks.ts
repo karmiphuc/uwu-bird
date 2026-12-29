@@ -1,7 +1,18 @@
 // The koel's to-do list. A task counts up through `add`; the last one done wakes Singapore.
 import type { ITask } from "../state.js";
 
-export type TaskId = "sleepers" | "kiss" | "zen" | "wedding" | "exam" | "phone" | "full" | "dodge" | "food" | "mock" | "lookouts";
+export type TaskId =
+  | "sleepers"
+  | "kiss"
+  | "zen"
+  | "wedding"
+  | "exam"
+  | "phone"
+  | "full"
+  | "dodge"
+  | "food"
+  | "mock"
+  | "lookouts";
 const LIST: readonly [TaskId, string, number][] = [
   ["sleepers", "Wake four sleepers in Block 118", 4],
   ["kiss", "Ruin a kiss at the very last second", 1],
@@ -16,7 +27,13 @@ const LIST: readonly [TaskId, string, number][] = [
   ["dodge", "Dodge five slippers", 5],
 ];
 export class Tasks {
-  readonly list: ITask[] = LIST.map(([id, text, need]) => ({ id, text, need, have: 0, done: false }));
+  readonly list: ITask[] = LIST.map(([id, text, need]) => ({
+    id,
+    text,
+    need,
+    have: 0,
+    done: false,
+  }));
   readonly #seen = new Set<string>();
   /** Counts once per `key`, if one is given. True when this finished the task. */
   add(id: TaskId, key?: string): boolean {

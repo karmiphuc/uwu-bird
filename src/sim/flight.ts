@@ -72,7 +72,20 @@ export class Flight {
   }
 
   place(x: number, y: number, z: number, yaw: number, mode: FlightMode = "fly"): void {
-    Object.assign(this, { x, y, z, yaw, mode, pitch: 0, roll: 0, vx: 0, vy: 0, vz: 0, lift: 0, tumble: 0 });
+    Object.assign(this, {
+      x,
+      y,
+      z,
+      yaw,
+      mode,
+      pitch: 0,
+      roll: 0,
+      vx: 0,
+      vy: 0,
+      vz: 0,
+      lift: 0,
+      tumble: 0,
+    });
     this.speed = mode === "fly" ? FLIGHT.glide : 0;
   }
 
@@ -127,7 +140,13 @@ export class Flight {
 
   #fly(dt: number, c: IControls): void {
     const slow = c.thrust < -0.1;
-    const wanted = c.dive ? FLIGHT.dive : slow ? FLIGHT.slow : c.thrust > 0.1 ? FLIGHT.cruise : FLIGHT.glide;
+    const wanted = c.dive
+      ? FLIGHT.dive
+      : slow
+        ? FLIGHT.slow
+        : c.thrust > 0.1
+          ? FLIGHT.cruise
+          : FLIGHT.glide;
     const yawGoal = c.yaw + c.bank * -0.9;
     const before = this.yaw;
     const agility = FLIGHT.turn * (slow ? 1.5 : c.dive ? 0.62 : 1);
@@ -153,7 +172,9 @@ export class Flight {
     this.vz = Math.cos(this.yaw) * along;
     this.vy = Math.sin(this.pitch) * this.speed + this.lift - sink;
     const climbing = clamp(Math.sin(this.pitch) * 1.6, 0, 1);
-    const work = c.dive ? 0 : Math.max(slow ? 1 : 0, c.thrust > 0.1 ? 0.55 : 0, climbing, this.lift > 1.2 ? 1 : 0);
+    const work = c.dive
+      ? 0
+      : Math.max(slow ? 1 : 0, c.thrust > 0.1 ? 0.55 : 0, climbing, this.lift > 1.2 ? 1 : 0);
     this.effort += (work - this.effort) * Math.min(1, 9 * dt);
     this.tuck += ((c.dive ? 0.8 : 0) - this.tuck) * Math.min(1, 7 * dt);
   }
@@ -168,7 +189,8 @@ export class Flight {
       const heading = c.yaw + Math.atan2(-c.bank, c.thrust);
       this.yaw += angleTo(this.yaw, heading) * Math.min(1, 10 * dt);
     }
-    this.speed += ((want ? FLIGHT.walk * (c.dive ? 1.8 : 1) : 0) - this.speed) * Math.min(1, 12 * dt);
+    this.speed +=
+      ((want ? FLIGHT.walk * (c.dive ? 1.8 : 1) : 0) - this.speed) * Math.min(1, 12 * dt);
     const ox = this.x;
     const oy = this.y;
     const oz = this.z;
@@ -183,7 +205,15 @@ export class Flight {
   floorAt(x: number, y: number, z: number): number {
     let floor = z > WATER.edgeZ && z < 192 ? WATER.level : 0;
     for (const b of this.world.boxes)
-      if (x > b.minX && x < b.maxX && z > b.minZ && z < b.maxZ && b.maxY <= y + 0.05 && b.maxY > floor) floor = b.maxY;
+      if (
+        x > b.minX &&
+        x < b.maxX &&
+        z > b.minZ &&
+        z < b.maxZ &&
+        b.maxY <= y + 0.05 &&
+        b.maxY > floor
+      )
+        floor = b.maxY;
     return floor;
   }
   overWater(): boolean {
@@ -204,7 +234,15 @@ export class Flight {
     const r = FLIGHT.radius;
     const speedIn = this.speed;
     for (const b of this.world.boxes) {
-      if (this.x < b.minX - r || this.x > b.maxX + r || this.y < b.minY - r || this.y > b.maxY + r || this.z < b.minZ - r || this.z > b.maxZ + r) continue;
+      if (
+        this.x < b.minX - r ||
+        this.x > b.maxX + r ||
+        this.y < b.minY - r ||
+        this.y > b.maxY + r ||
+        this.z < b.minZ - r ||
+        this.z > b.maxZ + r
+      )
+        continue;
       const cx = clamp(this.x, b.minX, b.maxX);
       const cy = clamp(this.y, b.minY, b.maxY);
       const cz = clamp(this.z, b.minZ, b.maxZ);
@@ -223,13 +261,24 @@ export class Flight {
       } else {
         // Inside: leave by the face it came through, else by the nearest one.
         const out: [number, number, number, number][] = [
-          [this.x - b.minX, -1, 0, 0], [b.maxX - this.x, 1, 0, 0], [this.y - b.minY, 0, -1, 0],
-          [b.maxY - this.y, 0, 1, 0], [this.z - b.minZ, 0, 0, -1], [b.maxZ - this.z, 0, 0, 1],
+          [this.x - b.minX, -1, 0, 0],
+          [b.maxX - this.x, 1, 0, 0],
+          [this.y - b.minY, 0, -1, 0],
+          [b.maxY - this.y, 0, 1, 0],
+          [this.z - b.minZ, 0, 0, -1],
+          [b.maxZ - this.z, 0, 0, 1],
         ];
         const came: [boolean, number][] = [
-          [ox <= b.minX, 0], [ox >= b.maxX, 1], [oy <= b.minY, 2], [oy >= b.maxY, 3], [oz <= b.minZ, 4], [oz >= b.maxZ, 5],
+          [ox <= b.minX, 0],
+          [ox >= b.maxX, 1],
+          [oy <= b.minY, 2],
+          [oy >= b.maxY, 3],
+          [oz <= b.minZ, 4],
+          [oz >= b.maxZ, 5],
         ];
-        const side = came.find(([yes]) => yes)?.[1] ?? out.reduce((best, o, i) => (o[0] < (out[best]?.[0] ?? Infinity) ? i : best), 0);
+        const side =
+          came.find(([yes]) => yes)?.[1] ??
+          out.reduce((best, o, i) => (o[0] < (out[best]?.[0] ?? Infinity) ? i : best), 0);
         const face = out[side] as [number, number, number, number];
         [, nx, ny, nz] = face;
         this.x += nx * (face[0] + r);
@@ -280,7 +329,9 @@ export class Flight {
       return;
     }
     // Lose the part of the speed that went into the wall and turn along it.
-    const into = -(Math.sin(this.yaw) * nx + Math.cos(this.yaw) * nz) * Math.cos(this.pitch) - Math.sin(this.pitch) * ny;
+    const into =
+      -(Math.sin(this.yaw) * nx + Math.cos(this.yaw) * nz) * Math.cos(this.pitch) -
+      Math.sin(this.pitch) * ny;
     if (into <= 0) return;
     this.bumped = into * speedIn;
     this.speed = Math.max(2, speedIn * (1 - into * 0.75));

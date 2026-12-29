@@ -1,5 +1,11 @@
 // Sun, sky, shadows and the post chain, set up once and shared by the game and the aviary.
-import { type ICtx, VirtualShadowNode, getPlatform, isMobile, resolveTargetFps } from "@threenative/core";
+import {
+  type ICtx,
+  VirtualShadowNode,
+  getPlatform,
+  isMobile,
+  resolveTargetFps,
+} from "@threenative/core";
 import { type IEnvironmentSample, sampleEnvironment } from "@threenative/core/render/environment";
 import type { IPhysicsContext } from "@threenative/physics";
 import type { DirectionalLight, Object3D, PerspectiveCamera, Vector3 } from "three";
@@ -48,17 +54,23 @@ const conditions = (ctx: GameCtx) => ({
 export async function loadStage(ctx: GameCtx): Promise<IEnvironmentSample> {
   aimSun();
   await prepareSky(ctx.assets.memo);
-  setupSky(ctx.scene, undefined, ctx.renderer.softwareAdapter !== undefined, undefined, undefined, { sceneResources: ctx.sceneResources });
+  setupSky(ctx.scene, undefined, ctx.renderer.softwareAdapter !== undefined, undefined, undefined, {
+    sceneResources: ctx.sceneResources,
+  });
   const sample = await sampleEnvironment(ctx.renderer.raw, ctx.scene, conditions(ctx));
   // The grade table arrives after the first post chain is built and rebuilds it. Under a scene as heavy as
   // the city that lands in the first frame and the C++ engine is lost, so the table is fetched here.
   const early = buildPost(ctx);
   const before = JSON.stringify(early.debug().dropped);
-  for (let i = 0; i < 100 && JSON.stringify(early.debug().dropped) === before; i += 1) await new Promise((done) => setTimeout(done, 20));
+  for (let i = 0; i < 100 && JSON.stringify(early.debug().dropped) === before; i += 1)
+    await new Promise((done) => setTimeout(done, 20));
   early.dispose();
   return sample;
 }
-function buildPost(ctx: GameCtx, onTierChanged?: NonNullable<Parameters<typeof setupPost>[3]>["onTierChanged"]): ReturnType<typeof setupPost> {
+function buildPost(
+  ctx: GameCtx,
+  onTierChanged?: NonNullable<Parameters<typeof setupPost>[3]>["onTierChanged"],
+): ReturnType<typeof setupPost> {
   const where = conditions(ctx);
   return setupPost(ctx.renderer, ctx.scene, ctx.camera, {
     sceneResources: ctx.sceneResources,
@@ -74,7 +86,9 @@ function buildPost(ctx: GameCtx, onTierChanged?: NonNullable<Parameters<typeof s
 export function createStage(ctx: GameCtx, sample: IEnvironmentSample | undefined): IStage {
   aimSun();
   const where = conditions(ctx);
-  setupSky(ctx.scene, undefined, where.software, undefined, undefined, { sceneResources: ctx.sceneResources });
+  setupSky(ctx.scene, undefined, where.software, undefined, undefined, {
+    sceneResources: ctx.sceneResources,
+  });
   tropicalHaze(ctx.scene, SUN_DIRECTION);
   const { key, shadows } = setupLighting(
     ctx.scene,
@@ -100,9 +114,18 @@ export function createStage(ctx: GameCtx, sample: IEnvironmentSample | undefined
       shadeLikeSubstrate(ctx.scene);
       materials = ctx.entities.add(
         "material-lighting",
-        createMaterialLighting(ctx.scene, ctx.camera as PerspectiveCamera, key, { ...where, enabled: materialLightingEnabled(post.tier, where) }),
+        createMaterialLighting(ctx.scene, ctx.camera as PerspectiveCamera, key, {
+          ...where,
+          enabled: materialLightingEnabled(post.tier, where),
+        }),
       );
-      if (sample !== undefined) materials.setEnvironmentMeasurement(sample.measurement, sample.source, sample.intensity, sample);
+      if (sample !== undefined)
+        materials.setEnvironmentMeasurement(
+          sample.measurement,
+          sample.source,
+          sample.intensity,
+          sample,
+        );
     },
     addScenery: (root) => {
       ctx.add(root);

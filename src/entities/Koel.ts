@@ -1,7 +1,13 @@
 // The player's bird on screen: turns the flight numbers into wingbeats, tail work and song.
-import type { Group, Object3D } from "three";
+import { type Group, MathUtils, type Object3D } from "three";
 import { KOEL } from "../render/bird/looks.js";
-import { type BirdRig, type IBirdPose, REST, createBird, standHeight } from "../render/bird/model.js";
+import {
+  type BirdRig,
+  type IBirdPose,
+  REST,
+  createBird,
+  standHeight,
+} from "../render/bird/model.js";
 import { FLIGHT, type Flight } from "../sim/flight.js";
 
 const PERCH_PITCH = 0.62;
@@ -41,7 +47,8 @@ export class Koel {
     const p = this.#pose;
     this.#time += dt;
     this.#sing = Math.max(0, this.#sing - dt);
-    const ease = (now: number, to: number, rate: number): number => now + (to - now) * (1 - Math.exp(-rate * dt));
+    const ease = (now: number, to: number, rate: number): number =>
+      MathUtils.damp(now, to, rate, dt);
     const flying = f.mode === "fly" || f.mode === "tumble";
     const slow = flying ? Math.max(0, 1 - f.speed / 6) : 0;
     // Wingbeats: quick when slow or climbing, a held glide in between.
@@ -61,9 +68,18 @@ export class Koel {
     if (f.mode === "walk") this.#stride += f.speed * dt * 26;
     p.stride = f.mode === "walk" ? Math.sin(this.#stride) * Math.min(1, f.speed) : 0;
     // The body tips; the head stays level, looks about when idle and rises when he sings.
-    const singing = this.#sing > 0 ? Math.sin(Math.min(1, (0.5 - this.#sing) / 0.09) * 1.57) * Math.min(1, this.#sing / 0.12) : 0;
-    const glance = flying ? 0 : Math.sign(Math.sin(this.#time * 0.9)) * 0.5 * Number(Math.sin(this.#time * 0.37) > 0);
-    p.headPitch = ease(p.headPitch, singing > 0 ? 0.2 + this.#strength * 0.35 : -p.bodyPitch * 0.85, 16);
+    const singing =
+      this.#sing > 0
+        ? Math.sin(Math.min(1, (0.5 - this.#sing) / 0.09) * 1.57) * Math.min(1, this.#sing / 0.12)
+        : 0;
+    const glance = flying
+      ? 0
+      : Math.sign(Math.sin(this.#time * 0.9)) * 0.5 * Number(Math.sin(this.#time * 0.37) > 0);
+    p.headPitch = ease(
+      p.headPitch,
+      singing > 0 ? 0.2 + this.#strength * 0.35 : -p.bodyPitch * 0.85,
+      16,
+    );
     p.headYaw = ease(p.headYaw, singing > 0 ? 0 : glance, 14);
     p.gape = singing;
     p.puff = singing * (0.5 + this.#strength * 0.5);
@@ -71,7 +87,9 @@ export class Koel {
     this.#rig.pose(p);
     const standing = f.mode === "perch" || f.mode === "walk";
     // `flight` keeps the middle of a sphere; a standing bird has its feet at the bottom of it.
-    const lift = standing ? standHeight(KOEL, p.bodyPitch) - (f.mode === "walk" ? FLIGHT.radius : 0) : 0;
+    const lift = standing
+      ? standHeight(KOEL, p.bodyPitch) - (f.mode === "walk" ? FLIGHT.radius : 0)
+      : 0;
     this.root.position.y += lift;
     this.root.rotation.set(-f.pitch - p.bodyPitch, f.yaw, f.roll, "YXZ");
   }

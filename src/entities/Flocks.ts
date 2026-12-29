@@ -1,10 +1,35 @@
 // The pigeons and their breakfast on screen: one instanced mesh per baked pose.
-import { type BufferGeometry, BoxGeometry, Color, Group, InstancedMesh, Mesh, MeshStandardMaterial, Object3D, SphereGeometry, type Vector3 } from "three";
+import {
+  type BufferGeometry,
+  BoxGeometry,
+  Color,
+  Group,
+  InstancedMesh,
+  Mesh,
+  MeshStandardMaterial,
+  Object3D,
+  SphereGeometry,
+  type Vector3,
+} from "three";
 import { PIGEON as LOOK } from "../render/bird/looks.js";
-import { type IBirdPose, REST, bakeBird, birdMaterials, standHeight } from "../render/bird/model.js";
+import {
+  type IBirdPose,
+  REST,
+  bakeBird,
+  birdMaterials,
+  standHeight,
+} from "../render/bird/model.js";
 import type { FoodKind, Pigeons } from "../sim/pigeons.js";
 
-const GROUND: IBirdPose = { ...REST, fold: 1, tailFan: 0.04, tailPitch: 0.15, legs: 1, bodyPitch: 0.2, headPitch: -0.1 };
+const GROUND: IBirdPose = {
+  ...REST,
+  fold: 1,
+  tailFan: 0.04,
+  tailPitch: 0.15,
+  legs: 1,
+  bodyPitch: 0.2,
+  headPitch: -0.1,
+};
 const POSES: readonly IBirdPose[] = [
   { ...GROUND, stride: 0.55 },
   { ...GROUND, stride: -0.55, reach: 0.014 },
@@ -37,8 +62,16 @@ export function foodMesh(kind: FoodKind): Group {
     const bread = new MeshStandardMaterial({ color: 0x9a5a22, roughness: 0.85 });
     const kaya = new MeshStandardMaterial({ color: 0x9aa33a, roughness: 0.4 });
     const butter = new MeshStandardMaterial({ color: 0xf6dc83, roughness: 0.45 });
-    [[0.007, 0.012, bread], [0.0155, 0.004, kaya], [0.0195, 0.004, butter], [0.028, 0.012, bread]].forEach(([y, h, m], i) => {
-      const slab = new Mesh(new BoxGeometry(0.1 - (i === 1 ? 0.004 : 0), h as number, 0.062), m as MeshStandardMaterial);
+    [
+      [0.007, 0.012, bread],
+      [0.0155, 0.004, kaya],
+      [0.0195, 0.004, butter],
+      [0.028, 0.012, bread],
+    ].forEach(([y, h, m], i) => {
+      const slab = new Mesh(
+        new BoxGeometry(0.1 - (i === 1 ? 0.004 : 0), h as number, 0.062),
+        m as MeshStandardMaterial,
+      );
       slab.position.y = y as number;
       slab.rotation.y = i * 0.03;
       g.add(slab);
@@ -79,9 +112,23 @@ export class Flocks {
     const o = this.#place;
     this.#sim.birds.forEach((b) => {
       if (Math.hypot(b.x - camera.x, b.y - camera.y, b.z - camera.z) > SEEN) return;
-      const pose = b.mode === "ground" ? (b.walking ? (Math.sin(b.phase) > 0 ? 0 : 1) : Math.sin(b.phase * 1.3) > 0.1 ? 2 : 0) : [3, 4, 5, 4][Math.floor(b.phase / 1.57) % 4] ?? 4;
+      const pose =
+        b.mode === "ground"
+          ? b.walking
+            ? Math.sin(b.phase) > 0
+              ? 0
+              : 1
+            : Math.sin(b.phase * 1.3) > 0.1
+              ? 2
+              : 0
+          : ([3, 4, 5, 4][Math.floor(b.phase / 1.57) % 4] ?? 4);
       o.position.set(b.x, b.y + (LIFT[pose] ?? 0), b.z);
-      o.rotation.set(b.mode === "ground" ? 0 : -Math.max(-0.5, Math.min(0.6, b.vy * 0.12)), b.yaw, 0, "YXZ");
+      o.rotation.set(
+        b.mode === "ground" ? 0 : -Math.max(-0.5, Math.min(0.6, b.vy * 0.12)),
+        b.yaw,
+        0,
+        "YXZ",
+      );
       o.updateMatrix();
       const slot = count[pose] ?? 0;
       this.#poses[pose]?.setMatrixAt(slot, o.matrix);

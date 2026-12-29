@@ -29,3 +29,7 @@ public/shared/
 # dev server copies of assets/city
 public/city/
 public/basis/
+
+# web build
+.threenative/build/
+dist.build-report.json

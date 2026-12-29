@@ -38,7 +38,18 @@ export type PigeonEvent =
   | { type: "lost"; kind: FoodKind }
   | { type: "scare"; flock: number; count: number };
 
-export const PIGEON = { perFlock: 9, walk: 0.55, fly: 8.5, chase: 9.4, chaseTime: 7, grab: 1.05, touch: 0.4, eatTime: 1.4, refill: 25, scare: 2.6 } as const;
+export const PIGEON = {
+  perFlock: 9,
+  walk: 0.55,
+  fly: 8.5,
+  chase: 9.4,
+  chaseTime: 7,
+  grab: 1.05,
+  touch: 0.4,
+  eatTime: 1.4,
+  refill: 25,
+  scare: 2.6,
+} as const;
 
 export class Pigeons {
   readonly birds: IPigeon[] = [];
@@ -54,14 +65,36 @@ export class Pigeons {
     PIGEON_SPOTS.forEach((spot, flock) => {
       for (let i = 0; i < 3; i += 1) {
         const a = (i / 3) * Math.PI * 2 + flock;
-        this.foods.push({ id: this.foods.length, kind: (i + flock) % 2 === 0 ? "puff" : "toast", flock, x: spot.x + Math.cos(a) * 1.1, y: 0, z: spot.z + Math.sin(a) * 1.1, gone: 0 });
+        this.foods.push({
+          id: this.foods.length,
+          kind: (i + flock) % 2 === 0 ? "puff" : "toast",
+          flock,
+          x: spot.x + Math.cos(a) * 1.1,
+          y: 0,
+          z: spot.z + Math.sin(a) * 1.1,
+          gone: 0,
+        });
       }
       for (let i = 0; i < PIGEON.perFlock; i += 1) {
         const a = random() * Math.PI * 2;
         const r = 0.7 + random() * 2.2;
         const x = spot.x + Math.cos(a) * r;
         const z = spot.z + Math.sin(a) * r;
-        this.birds.push({ flock, x, y: 0, z, yaw: random() * 6.28, mode: "ground", left: random() * 2, walking: false, tx: x, ty: 0, tz: z, phase: random() * 6, vy: 0 });
+        this.birds.push({
+          flock,
+          x,
+          y: 0,
+          z,
+          yaw: random() * 6.28,
+          mode: "ground",
+          left: random() * 2,
+          walking: false,
+          tx: x,
+          ty: 0,
+          tz: z,
+          phase: random() * 6,
+          vy: 0,
+        });
       }
     });
   }
@@ -82,7 +115,9 @@ export class Pigeons {
   /** What F would take right now. */
   reach(bird: IBirdPoint): IFood | undefined {
     if (this.carrying !== undefined) return undefined;
-    return this.foods.find((f) => f.gone === 0 && Math.hypot(f.x - bird.x, f.y - bird.y, f.z - bird.z) < PIGEON.grab);
+    return this.foods.find(
+      (f) => f.gone === 0 && Math.hypot(f.x - bird.x, f.y - bird.y, f.z - bird.z) < PIGEON.grab,
+    );
   }
   grab(bird: IBirdPoint): boolean {
     const food = this.reach(bird);
@@ -223,7 +258,12 @@ export class Pigeons {
     const turn = Math.atan2(Math.sin(want - b.yaw), Math.cos(want - b.yaw));
     const rate = b.mode === "chase" ? 3.4 : landing ? 7 : 5;
     b.yaw += Math.max(-rate * dt, Math.min(rate * dt, turn));
-    const pace = b.mode === "chase" ? PIGEON.chase : landing ? Math.min(PIGEON.fly, 0.5 + flat * 1.4) : PIGEON.fly;
+    const pace =
+      b.mode === "chase"
+        ? PIGEON.chase
+        : landing
+          ? Math.min(PIGEON.fly, 0.5 + flat * 1.4)
+          : PIGEON.fly;
     const go = (landing && Math.abs(turn) > 1 ? pace * 0.3 : pace) * dt;
     b.x += Math.sin(b.yaw) * go;
     b.z += Math.cos(b.yaw) * go;

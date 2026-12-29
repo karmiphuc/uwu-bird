@@ -30,7 +30,12 @@ import {
   vec3,
   vec4,
 } from "three/tsl";
-import { MeshPhysicalNodeMaterial, type MeshStandardNodeMaterial, type Node, type UniformNode } from "three/webgpu";
+import {
+  MeshPhysicalNodeMaterial,
+  type MeshStandardNodeMaterial,
+  type Node,
+  type UniformNode,
+} from "three/webgpu";
 import { SUN_DIRECTION } from "../sky.js";
 
 /** Every look value, in one place. Shape and wind are live through the uniforms below. */
@@ -271,7 +276,11 @@ export function grassMaterial(field: IGrassFieldUniforms): MeshStandardNodeMater
   );
   const vGust = varying(gust);
 
-  const material = new MeshPhysicalNodeMaterial({ roughness: 0.75, side: DoubleSide, specularIntensity: 0.25 });
+  const material = new MeshPhysicalNodeMaterial({
+    roughness: 0.75,
+    side: DoubleSide,
+    specularIntensity: 0.25,
+  });
   material.name = "GrassBlades";
   material.positionNode = local;
   // The blade's normal, turned to face the viewer: a thin blade is lit on the side you see.

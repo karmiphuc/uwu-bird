@@ -7,7 +7,7 @@ import { observeQualityWindow } from "./render/postprocessing.js";
 import { Aviary } from "./scenes/Aviary.js";
 import { Play } from "./scenes/Play.js";
 import { PeopleStage } from "./stage/people.js";
-import type { GameState } from "./state.js";
+import { type GameState, INITIAL_STATE } from "./state.js";
 
 // game.state is the single store: the fixed-step loop writes it, and React/playtests read it.
 const game = defineGame<GameState, IPhysicsContext>({
@@ -50,14 +50,20 @@ export default game;
  * state instead, which keeps one source of truth on the side that owns the simulation.
  */
 game.ui.onIntent((intent) => {
-  if (intent === "restart") void game.goto("play");
+  if (intent === "restart") {
+    // A new morning: without this the reloaded city stays paused in the middle of the old game.
+    const { controls, muted, best } = game.state.getState();
+    game.resume();
+    game.state.set({ ...INITIAL_STATE, controls, muted, best });
+    void game.goto("play");
+  }
   if (intent === "pause") game.pause();
   if (intent === "resume") game.resume();
   if (intent === "start") game.state.set({ phase: "play" });
   game.state.set({
     // `game.ui.connected` is true only once the UI announced itself, which is what tells an
     // overlay that never came up apart from a game whose HUD is simply empty.
-    
+
     ...(intent === "pause" || intent === "resume" ? { paused: intent === "pause" } : {}),
   });
   game.state.flush();

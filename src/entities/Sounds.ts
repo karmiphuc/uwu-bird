@@ -3,10 +3,37 @@ import { AudioBus } from "@threenative/core";
 import type { Camera, Object3D, Vector3 } from "three";
 import type { GameCtx } from "../scenes/stage.js";
 
-const NAMES = ["koel-1", "koel-2", "koel-3", "koel-4", "koel-5", "koel-6", "koel-7", "koel-full", "crack", "flap-1", "flap-2", "flap-3", "wind", "whoosh", "slap", "splat", "peck", "hen", "coo", "point", "done", "morning"] as const;
+const NAMES = [
+  "koel-1",
+  "koel-2",
+  "koel-3",
+  "koel-4",
+  "koel-5",
+  "koel-6",
+  "koel-7",
+  "koel-full",
+  "crack",
+  "flap-1",
+  "flap-2",
+  "flap-3",
+  "wind",
+  "whoosh",
+  "slap",
+  "splat",
+  "peck",
+  "hen",
+  "coo",
+  "point",
+  "done",
+  "morning",
+] as const;
 export type SoundName = (typeof NAMES)[number];
 export async function loadSounds(ctx: GameCtx): Promise<Map<SoundName, AudioBuffer>> {
-  return new Map(await Promise.all(NAMES.map(async (n) => [n, await ctx.assets.audio(`audio/${n}.wav`)] as const)));
+  return new Map(
+    await Promise.all(
+      NAMES.map(async (n) => [n, await ctx.assets.audio(`audio/${n}.wav`)] as const),
+    ),
+  );
 }
 export class Sounds {
   readonly bus: AudioBus;
