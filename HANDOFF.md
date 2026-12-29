@@ -43,7 +43,12 @@ C++ post-processing, bootstrapped with ThreeNative.
 
 ## Known faults
 - The lotus stands in the water as one big pale patch; behind the towers the horizon is empty from high up.
-- Single frames of 60 to 75 ms still happen while flying into a new district.
+- In flight, about once a second the graphics chip finishes a picture 45 to 90 ms after the last one, though 60 a second are
+  sent. `tools/route.mjs` measures it; standing still it does not happen. Cause: redrawing the shadow map as the bird moves.
+  With shadows not following, or without tree or building shadows, it nearly goes away. No help: a wider `refreshStep`, smaller
+  far maps, no shadows from bowls, lanterns, panes and signs, hiding people, pigeons, grass or water. The metal parts
+  (railings, coolers, supertrees) do matter, but their shadows show. Untried: city meshes split into smaller pieces, so that
+  each shadow window draws only what lies in it.
 - Bird: a pale sheen on the nape against the sun; wing edges stand a little proud from straight ahead.
 - People: smooth skin close up. The kiss misses by a few centimetres for the older couples.
 - The starter's `playtests/` and `native-playtests/` are gone; `AGENTS.md` still mentions them. `pnpm test:native` is the starter's and has never been run here.
@@ -52,7 +57,7 @@ C++ post-processing, bootstrapped with ThreeNative.
 1. Let a person play it and listen. Tune the beat, the mouse and the slippers by what they say.
 2. Done: `pnpm test` runs the type check, lint, format, the 22 tests, the build and `tools/real.mjs` on it, and fails if one fails.
 3. Done: far fronts repainted with depth, glass that mirrors, stepped towers; the haze starts 170 m away.
-4. The last single slow frames.
+4. Those late pictures in flight, if a player notices them at all: ask first, then split the city meshes.
 5. Ideas not asked for by the user, so only on their yes: the crow's nest and the egg.
 
 ## Commands
