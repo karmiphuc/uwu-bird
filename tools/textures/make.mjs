@@ -390,18 +390,59 @@ const jobs = {
     await sharp(Buffer.from(data), { raw: { width: n, height: n, channels: 3 } }).png().toFile(`${OUT}/ripples.png`);
   },
 
-  /** Far buildings: 2 x 2 facades (glass tower, stone-fin tower, flats, hotel). */
+  /** Far buildings: 2 x 2 facades (glass tower, stone-fin tower, flats, hotel), 48 x 52 m and 16 floors each.
+   *  Glass is darker than 25% and walls lighter: the material tells them apart by that. */
   async facades() {
     reseed(101);
     let body = "";
-    const cell = (ox, oy, w, h, paint) => {
-      for (let y = 0; y < 512; y += h) for (let x = 0; x < 512; x += w) body += paint(ox + x, oy + y, w, h);
+    const R = (x, y, w, h, fill, more = "") => { body += `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${fill}" ${more}/>`; };
+    const cell = (ox, oy, w, paint) => {
+      for (let f = 0; f < 16; f += 1) for (let i = 0; i < 1024 / w; i += 1) paint(ox + i * w, oy + f * 64, f, i);
     };
-    cell(0, 0, 32, 32, (x, y, w, h) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${hsl(range(198, 212), range(16, 30), range(30, 46))}"/><rect x="${x}" y="${y + h - 6}" width="${w}" height="6" fill="#5f6b73"/><rect x="${x}" y="${y}" width="2.5" height="${h}" fill="#97a3aa"/>`);
-    cell(512, 0, 32, 32, (x, y, w, h) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="#c9c2b4"/><rect x="${x + 9}" y="${y + 4}" width="${w - 14}" height="${h - 9}" fill="${hsl(205, 14, range(22, 38))}"/>`);
-    cell(0, 512, 64, 32, (x, y, w, h) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="#e4ded2"/><rect x="${x}" y="${y + h - 4}" width="${w}" height="4" fill="#b8b1a4"/><rect x="${x + 8}" y="${y + 6}" width="20" height="15" fill="${hsl(200, 10, range(20, 48))}"/><rect x="${x + 37}" y="${y + 6}" width="18" height="15" fill="${hsl(30, 12, range(24, 60))}"/><rect x="${x + 30}" y="${y + 19}" width="6" height="6" fill="#f3f1ea"/>`);
-    cell(512, 512, 64, 32, (x, y, w, h) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="#aeb9bd"/><rect x="${x}" y="${y + 7}" width="${w}" height="${h - 9}" fill="${hsl(203, 20, range(28, 42))}"/><rect x="${x}" y="${y + 22}" width="${w}" height="3" fill="#dfe5e6"/><rect x="${x}" y="${y}" width="4" height="${h}" fill="#e7e9e6"/>`);
-    await sharp(svg(1024, 1024, body)).webp({ quality: 90 }).toFile(`${OUT}/facades.webp`);
+    // A pane: dark room, now and then a blind part way down, the reveal's shadow on top and at the side.
+    const pane = (x, y, w, h, hue = 205) => {
+      R(x, y, w, h, hsl(hue, range(14, 30), range(9, 20)));
+      if (range(0, 1) < 0.34) R(x, y, w, h * range(0.2, 0.85), hsl(range(30, 48), 12, range(38, 58)));
+      R(x, y, w, 5, "#06090b", 'opacity="0.75"');
+      R(x, y, 4, h, "#06090b", 'opacity="0.55"');
+    };
+    // Glass tower: panes of 1.5 m, a dull band at each floor, one floor of machine louvres.
+    cell(0, 0, 32, (x, y, f, i) => {
+      if (f === 5) { R(x, y, 32, 64, "#23282b"); for (let k = 4; k < 64; k += 8) R(x, y + k, 32, 3, "#565e62"); return; }
+      R(x, y, 32, 64, hsl(range(198, 210), range(22, 36), range(11, 19)));
+      if (range(0, 1) < 0.16) R(x, y, 32, range(12, 44), hsl(42, 10, range(34, 50)));
+      R(x, y + 48, 32, 16, hsl(205, 14, range(21, 25)));
+      R(x, y + 47, 32, 2, "#8d989e");
+      R(x, y, i % 4 === 0 ? 5 : 2, 64, i % 4 === 0 ? "#a9b3b8" : "#69747a");
+    });
+    // Stone fins, 3 m apart, joints in the stone.
+    cell(1024, 0, 64, (x, y) => {
+      R(x, y, 64, 64, hsl(38, 14, range(70, 75)));
+      R(x, y + 62, 64, 2, "#8f8877");
+      pane(x + 16, y + 8, 34, 44);
+      R(x + 32, y + 8, 2, 44, "#59605f");
+      R(x + 13, y + 52, 40, 4, "#ece6d8");
+      R(x + 50, y, 7, 64, "#f0eadc"); R(x + 57, y, 5, 64, "#8c8474");
+    });
+    // Flats: two windows, a ledge with the cooler and its shadow, here and there washing.
+    cell(0, 1024, 128, (x, y) => {
+      R(x, y, 128, 64, "#dcd6ca");
+      R(x, y + 56, 128, 5, "#f1ece2"); R(x, y + 61, 128, 3, "#8e887c");
+      pane(x + 12, y + 12, 42, 32); R(x + 32, y + 12, 2, 32, "#c9c5bc"); R(x + 10, y + 44, 46, 3, "#f3f0e8");
+      pane(x + 78, y + 14, 34, 28); R(x + 94, y + 14, 2, 28, "#c9c5bc"); R(x + 76, y + 42, 38, 3, "#f3f0e8");
+      R(x + 59, y + 38, 15, 13, "#eeeeea"); R(x + 62, y + 41, 8, 8, "#5d6264"); R(x + 59, y + 51, 15, 4, "#817b70");
+      if (range(0, 1) < 0.22) for (let k = 0; k < 4; k += 1) R(x + 14 + k * 10, y + 46, 8, range(8, 14), hsl(range(0, 360), 34, range(45, 72)));
+    });
+    // Hotel: deep balconies. Slab edge in the sun, the shade below it, a glass rail, a wall between rooms.
+    cell(1024, 1024, 128, (x, y) => {
+      pane(x, y + 8, 128, 56, 202);
+      R(x + 40, y + 10, 3, 54, "#5d666a"); R(x + 84, y + 10, 3, 54, "#5d666a");
+      R(x, y + 8, 128, 15, "#040607", 'opacity="0.6"');
+      R(x, y + 42, 128, 22, "#4e6470", 'opacity="0.55"'); R(x, y + 41, 128, 2, "#c9d1d3");
+      R(x, y, 128, 8, "#e9e8e2");
+      R(x, y, 8, 64, "#dedcd4"); R(x + 8, y + 8, 7, 56, "#040607", 'opacity="0.6"');
+    });
+    await sharp(svg(2048, 2048, body)).webp({ quality: 90 }).toFile(`${OUT}/facades.webp`);
   },
 
   /** Signs with invented names. See src/render/city/atlas.ts for the slots. */

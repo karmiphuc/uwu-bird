@@ -97,7 +97,8 @@ export function createStage(ctx: GameCtx, sample: IEnvironmentSample | undefined
   setupSky(ctx.scene, undefined, where.software, undefined, undefined, {
     sceneResources: ctx.sceneResources,
   });
-  tropicalHaze(ctx.scene, SUN_DIRECTION);
+  // Clear air over the bay, thick at the horizon, where the land would end in a hard line.
+  tropicalHaze(ctx.scene, SUN_DIRECTION, 2.4, 170);
   const { key, shadows } = setupLighting(
     ctx.scene,
     ctx.renderer.raw as Parameters<typeof setupLighting>[1],

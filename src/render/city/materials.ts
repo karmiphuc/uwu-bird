@@ -140,6 +140,18 @@ function stained(map: Texture | undefined, grime: Texture, look: ILook): MeshSta
   return material;
 }
 
+/** Far fronts: the dark parts of the picture are glass and mirror the sky, the rest is dull wall.
+ * Towers stand in each other's shade, so they darken toward the street. */
+function facadeMaterial(map: Texture): MeshStandardNodeMaterial {
+  const material = new MeshStandardNodeMaterial({ vertexColors: true });
+  const paint = texture(map, uv()).rgb;
+  const glass = float(1).sub(smoothstep(0.05, 0.16, paint.g));
+  material.colorNode = paint.mul(mix(float(0.62), float(1), smoothstep(0, 60, positionWorld.y)));
+  material.roughnessNode = mix(float(0.82), float(0.1), glass);
+  material.metalnessNode = glass.mul(0.25);
+  return material;
+}
+
 /** Leaves: cut out by the picture's alpha, sun shining through them, shadowed like anything else. */
 export function leafMaterial(map: Texture, through: number, cut = 0.4): MeshPhysicalNodeMaterial {
   const material = new MeshPhysicalNodeMaterial({
@@ -194,7 +206,7 @@ export function createSurfaces(t: CityTextures) {
     roughness: 0.55,
     vertexColors: true,
   });
-  const facade = stained(t["facades.webp"], grime, { roughness: 0.34, metalness: 0.2 });
+  const facade = facadeMaterial(t["facades.webp"]);
   const plain = stained(undefined, grime, { roughness: 0.62, dirt: 0.5 });
   const gloss = stained(undefined, grime, { roughness: 0.22 });
   for (const m of [plain, gloss, lit, glass]) m.side = FrontSide;

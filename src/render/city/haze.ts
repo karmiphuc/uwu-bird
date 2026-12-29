@@ -8,7 +8,12 @@ import { MeshBasicNodeMaterial } from "three/webgpu";
 import { HEIGHT_FOG, heightFogNode } from "../heightFog.js";
 
 const RING = 3400;
-export function tropicalHaze(scene: Scene, sun: Vector3, thickness = 1.5): () => void {
+export function tropicalHaze(
+  scene: Scene,
+  sun: Vector3,
+  thickness = 1.5,
+  startDistance = 0,
+): () => void {
   const own = scene.fog;
   if (!(own instanceof FogExp2)) return () => undefined;
   const { r, g, b } = own.color;
@@ -24,6 +29,7 @@ export function tropicalHaze(scene: Scene, sun: Vector3, thickness = 1.5): () =>
       density: 0.00436 * Math.LN2 * thickness,
       fogHeight: -68.5,
       heightFalloff: 0.02,
+      startDistance,
     },
     sun,
   );

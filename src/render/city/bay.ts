@@ -67,6 +67,39 @@ export function tower(
   });
 }
 
+/** A tower of the business district: a broad foot, one or two steps back, and its own crown. */
+function skyscraper(
+  b: City,
+  i: number,
+  x: number,
+  z: number,
+  w: number,
+  d: number,
+  h: number,
+): void {
+  const cell = Math.floor(rand(i, 6) * 4);
+  const color = [0xffffff, 0xb9c6cc, 0xe6cfb2, 0x9fb0b8, 0xd8b9a2][i % 5] as number;
+  const yaw = (rand(i, 7) - 0.5) * 0.7;
+  tower(b, x, z, w + 7, d + 7, 13, cell === 0 ? 1 : 0, color, yaw);
+  if (h < 85) {
+    tower(b, x, z, w, d, h, cell, color, yaw);
+    return;
+  }
+  // Whole floors only, so that no window is cut by a step.
+  const step = Math.round((h * (0.55 + rand(i, 8) * 0.25)) / 3.25) * 3.25;
+  tower(b, x, z, w, d, step, cell, color, yaw);
+  tower(b, x, z, w * 0.74, d * 0.78, h - step, cell, color, yaw, step);
+  b.at(x, h, z, yaw, () => {
+    const [cw, cd] = [w * 0.74, d * 0.78];
+    if (i % 3 === 0) b.box("metal", 0, 0, 0, 0.9, 26, 0.9, { color: 0xd8dcdc });
+    if (i % 3 === 1)
+      for (const side of [-1, 1])
+        b.box("concrete", (side * cw) / 2, -h * 0.25, 0, 1.4, h * 0.25 + 9, cd + 1.6, {
+          color: 0xd9d4c8,
+        });
+  });
+}
+
 function statue(b: City): void {
   const { x, z } = STATUE;
   const white = 0xf1eee6;
@@ -687,17 +720,7 @@ export function buildBay(b: City): void {
     const near = Math.abs(x + 180) < 130;
     const h = near ? 90 + rand(i, 2) * 150 : 40 + rand(i, 2) * 90;
     const w = 20 + rand(i, 3) * 16;
-    tower(
-      b,
-      x,
-      290 + row * 48 + rand(i, 4) * 20,
-      w,
-      18 + rand(i, 5) * 14,
-      h,
-      Math.floor(rand(i, 6) * 4),
-      [0xffffff, 0xd9e2e6, 0xf2e6d5, 0xc9d6dc][i % 4] as number,
-      (rand(i, 7) - 0.5) * 0.7,
-    );
+    skyscraper(b, i, x, 290 + row * 48 + rand(i, 4) * 20, w, 18 + rand(i, 5) * 14, h);
   }
   // Flats behind and beside the neighbourhood, so the estate goes on.
   b.district = "estate";

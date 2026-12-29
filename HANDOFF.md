@@ -24,6 +24,7 @@ C++ post-processing, bootstrapped with ThreeNative.
   230 million triangles in one frame and flight stuttered at 32 pictures a second.
 - **Quality is judged by pictures shown** (`src/render/shownFrames.ts`), not by the engine's graphics meter. That one read
   132 ms while the chip finished 60 a second, and dropped every game to "low", without shadows, after 15 seconds.
+- In `facades.webp` the material takes everything darker than about 25% for glass. Keep walls lighter, glass darker.
 - "High" uses the cheaper bounced light (`finalGatherMethod: "irradianceField"`): a third less time, hardly visible.
 - Leaves, lawn and feathers need `MeshPhysicalNodeMaterial` with a low `specularIntensity`, or the low sun burns them white.
 - `vite.config.ts` must keep ignoring `.pnpm-store`, `.wt` and `tools`, or the dev server eats two processor cores.
@@ -41,7 +42,7 @@ C++ post-processing, bootstrapped with ThreeNative.
 - A real, visible window; other browsers; screens sharper than full HD (at 3840x2160 it ran at about 17 before the last speed-up).
 
 ## Known faults
-- Far skyline towers look flat and pale. The bay looks milky in places.
+- The lotus stands in the water as one big pale patch; behind the towers the horizon is empty from high up.
 - Single frames of 60 to 75 ms still happen while flying into a new district.
 - Bird: a pale sheen on the nape against the sun; wing edges stand a little proud from straight ahead.
 - People: smooth skin close up. The kiss misses by a few centimetres for the older couples.
@@ -50,7 +51,7 @@ C++ post-processing, bootstrapped with ThreeNative.
 ## Next, in this order
 1. Let a person play it and listen. Tune the beat, the mouse and the slippers by what they say.
 2. Done: `pnpm test` runs the type check, lint, format, the 22 tests, the build and `tools/real.mjs` on it, and fails if one fails.
-3. The skyline and the bay: windows, depth, less milk.
+3. Done: far fronts repainted with depth, glass that mirrors, stepped towers; the haze starts 170 m away.
 4. The last single slow frames.
 5. Ideas not asked for by the user, so only on their yes: the crow's nest and the egg.
 
