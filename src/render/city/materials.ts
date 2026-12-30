@@ -203,6 +203,8 @@ export function createSurfaces(t: CityTextures) {
     roughness: 0.5,
     vertexColors: true,
   });
+  // The small mip levels thin the strokes; a far sign still has to be as dark as a near one.
+  logos.opacityNode = texture(t["logos.png"]).a.mul(1.8).min(1);
   const windows = new MeshStandardNodeMaterial({
     map: t["windows.webp"],
     roughness: 0.08,
