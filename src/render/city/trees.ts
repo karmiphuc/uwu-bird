@@ -702,7 +702,8 @@ function streetTrees(
       const stem = put(trunks[kind] as BufferGeometry, bark[kind] as Material, list, "trunks");
       levels[0]?.push(stem);
       levels[1]?.push(stem);
-      shadeOnly(put(shapes[kind]?.[1] as BufferGeometry, look.still, list, "leafshade:far"));
+      // The simplest crown is enough for a shadow: the fuller one made one picture in eight late.
+      shadeOnly(put(shapes[kind]?.[2] as BufferGeometry, look.still, list, "leafshade:far"));
     });
     placed.push({
       levels,
