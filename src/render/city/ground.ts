@@ -55,14 +55,14 @@ function groundMaterial(t: CityTextures, shore: boolean): MeshPhysicalNodeMateri
     0.4,
   );
   // Broad bands of darker granite, as the promenades have them.
-  const tone = mix(vec3(0.5, 0.49, 0.47), vec3(0.68, 0.62, 0.55), smoothstep(0.35, 0.65, wide));
+  const tone = mix(vec3(0.34, 0.345, 0.35), vec3(0.5, 0.475, 0.44), smoothstep(0.35, 0.65, wide));
   const course = band(fract(p.x.add(p.y).div(9.9)).sub(0.5).mul(9.9), -0.33, 0.33).mul(0.16);
   const paving = slabs.mul(tone).mul(float(1).sub(course));
   const turf = (size: number) => texture(t["tex-grass.webp"], p.div(size)).rgb;
   const grass = turf(1.7)
     .mul(0.45)
     .add(turf(7.9).mul(0.55))
-    .mul(mix(vec3(0.5, 0.56, 0.28), vec3(0.6, 0.6, 0.33), smoothstep(0.35, 0.7, wide)));
+    .mul(mix(vec3(0.36, 0.46, 0.2), vec3(0.47, 0.53, 0.25), smoothstep(0.35, 0.7, wide)));
 
   const onRoad = inside(road);
   const onLawn = inside(lawn).mul(float(1).sub(onRoad));
@@ -103,9 +103,9 @@ function farMaterial(t: CityTextures): MeshPhysicalNodeMaterial {
   const a = texture(t["grime.webp"], p.div(410)).r;
   const c = texture(t["grime.webp"], p.div(67)).r;
   material.colorNode = mix(
-    vec3(0.07, 0.1, 0.045),
-    vec3(0.3, 0.28, 0.25),
-    smoothstep(0.42, 0.6, a.mul(0.6).add(c.mul(0.4))),
+    vec3(0.035, 0.06, 0.022),
+    vec3(0.2, 0.195, 0.185),
+    smoothstep(0.47, 0.66, a.mul(0.6).add(c.mul(0.4))),
   );
   material.opacityNode = step(map.b, 128 / 255);
   material.alphaTest = 0.5;

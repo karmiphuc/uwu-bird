@@ -102,10 +102,10 @@ const HEIGHT = {
   "Robinson Suites": 155, "The Arcade": 82, "Shenton House": 92, "TAHIR Building": 85, "Robinson Point": 87, "Robinson Centre": 90,
   "Ascott Raffles Place": 88, "18 Robinson": 180, "Capital Tower": 254, "Suntec Tower 4": 181, "UOB Plaza 1": 280, "UOB Plaza Two": 162,
   "Mapletree Anson": 90, "Lau Pa Sat": 8, "Clifford Pier": 9, "Prudential Tower": 147, "City House": 98, "Marina Bay Link Mall": 9,
-  "Supreme Court of Singapore": 34, "Malacca Centre": 65, "Excelsior Hotel": 84,
+  "Supreme Court of Singapore": 27, "Millenia Walk": 22, "Malacca Centre": 65, "Excelsior Hotel": 84,
 };
 // Sculpted by hand in src/render/city; the outline still goes into the data as a marker.
-const HERO = new Set([46595394, 46595395, 256163011, 256163012, 171142595, 171142597, 45098520, 821764692, 116800998, 172931401, 51761904, 230082125, 182819157, 406900756, 14314416, 13262097, 2298319, 3899820, 46595597, 170960936, 155980025]);
+const HERO = new Set([46595394, 46595395, 256163011, 256163012, 171142595, 171142597, 45098520, 821764692, 116800998, 172931401, 51761904, 230082125, 182819157, 406900756, 14314416, 13262097, 3899820, 46595597, 170960936, 155980025]);
 const HERO_NAMES = /^Marina Bay Sands Tower/;
 // Facade pictures, in the order of tools/textures/make.mjs.
 const S = { curtain: 0, dark: 1, bands: 2, punched: 3, fins: 4, grid: 5, hotel: 6, flats: 7, green: 8, colonial: 9, mall: 10, louvre: 11, classic: 12, brick: 13, mullion: 14, plain: 15 };
@@ -181,7 +181,7 @@ const add = (item, ground) => {
 };
 for (const o of outlines) {
   if (o.hero || o.t.building === "roof" && num(o.t.height) === 0) continue;
-  const covered = o.parts.reduce((s, p) => s + (num(p.t.min_height) < 1 ? p.area : 0), 0);
+  const covered = o.parts.reduce((s, p) => s + ((num(p.t.min_height) || num(p.t["building:min_level"])) < 1 ? p.area : 0), 0);
   if (covered < o.area * 0.5) add(o, true);
 }
 for (const p of parts) if (!p.of?.hero && !(p.t["building:part"] === "roof" && num(p.t.height) === 0)) add(p, false);
@@ -350,6 +350,7 @@ const blocked = (x, z) => { const [i, j] = [Math.floor((x - LAND.x) * 4), Math.f
 const trees = [];
 const near = new Map();
 const plant = (x, z, kind, gap) => {
+  if (x > 380 && x < 575 && z > -190 && z < -90) return; // the Float's stage is a football pitch
   if (cell(maps.water, x, z) > -1.6 || cell(maps.road, x, z) > -0.9 || blocked(x, z)) return;
   const [i, j] = [Math.floor(x / 10), Math.floor(z / 10)];
   for (let a = -1; a <= 1; a += 1) for (let b = -1; b <= 1; b += 1) for (const o of near.get(`${i + a},${j + b}`) ?? []) if (Math.hypot(o[0] - x, o[1] - z) < gap) return;
@@ -361,8 +362,8 @@ for (const e of things) if (e.type === "node" && e.tags?.natural === "tree") { c
 const mapped = trees.length / 3;
 const along = (pts, step, off, use) => { let carry = 0; for (let i = 1; i < pts.length; i += 1) { const [a, b] = [pts[i - 1], pts[i]]; const len = Math.hypot(b[0] - a[0], b[1] - a[1]); for (let s = step - carry; s < len; s += step) { const t = s / len; use(a[0] + (b[0] - a[0]) * t - ((b[1] - a[1]) / len) * off, a[1] + (b[1] - a[1]) * t + ((b[0] - a[0]) / len) * off); } carry = (carry + len) % step; } };
 for (const e of things) if (e.tags?.natural === "tree_row") along(line(e), 8, 0, (x, z) => plant(x, z, kindOf(e.tags, x, z), 5));
-for (const e of roads) if (["trunk", "primary", "secondary", "tertiary", "unclassified", "residential"].includes(e.tags.highway)) for (const s of [-1, 1]) along(line(e), 13, s * (widthOf(e.tags) / 2 + 2.6), (x, z) => plant(x, z, hash(x, z) < 0.25 ? 2 : 0, 9));
-for (let x = LAND.x; x < LAND.x + LAND.size; x += 9) for (let z = LAND.z; z < LAND.z + LAND.size; z += 9) { const [a, b] = [x + hash(x, z) * 8, z + hash(z, x) * 8]; if (cell(maps.grass, a, b) > 1.4 && cell(maps.grass, a, b) < 14 && hash(a, b) < 0.5) plant(a, b, hash(b, a) < 0.16 ? 1 : hash(b, a) < 0.45 ? 2 : 0, 8); }
+for (const e of roads) if (["trunk", "primary", "secondary", "tertiary", "unclassified", "residential"].includes(e.tags.highway)) for (const s of [-1, 1]) along(line(e), 9.5, s * (widthOf(e.tags) / 2 + 2.6), (x, z) => plant(x, z, hash(x, z) < 0.3 ? 2 : 0, 7.5));
+for (let x = LAND.x; x < LAND.x + LAND.size; x += 9) for (let z = LAND.z; z < LAND.z + LAND.size; z += 9) { const [a, b] = [x + hash(x, z) * 8, z + hash(z, x) * 8]; if (cell(maps.grass, a, b) > 1.4 && cell(maps.grass, a, b) < 14 && hash(a, b) < 0.8) plant(a, b, hash(b, a) < 0.16 ? 1 : hash(b, a) < 0.45 ? 2 : 0, 7.5); }
 
 // ---- the town beyond ----------------------------------------------------------------------------
 const beyond = raw.far.filter((e) => e.type === "way" && e.tags?.building).map((e) => ({ ring: open(line(e)), t: e.tags })).filter(({ ring }) => { const [x, z] = centre(ring); return ring.length > 2 && !(x > -889 && x < 1780 && z > -846 && z < 1144); })

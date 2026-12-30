@@ -4,6 +4,7 @@
 import { Color, DataTexture, NearestFilter, type Texture } from "three";
 import {
   attribute,
+  cameraPosition,
   float,
   floor,
   fract,
@@ -166,7 +167,10 @@ export function facadeMaterial(grime: Texture): MeshStandardNodeMaterial {
     .sub(wallDirt.g.mul(0.14));
   const wall = mix(paint.mul(worn), paint, gloss);
   // Glass is a tinted mirror; behind clear panes some rooms are lighter than others.
-  const inside = tinted.mul(
+  // Looking down, it gives back the streets and not the sky: a real city is dark there.
+  const falling = positionWorld.sub(cameraPosition).normalize().y;
+  const streets = mix(float(0.42), float(1), smoothstep(-0.4, 0.02, falling));
+  const inside = tinted.mul(streets).mul(
     luck
       .sub(0.5)
       .mul(mix(float(0.7), float(0.22), gloss))

@@ -46,6 +46,8 @@ const jungle = glaze(3, 3.6, 0.96, 0.6, 2, 0.04, 0.4, 0.8, 0x4c6266);
 
 const loggia = glaze(4.3, 3.2, 0.9, 0.62, 1, 0.05, 0, 0.35, 0x35393a);
 const mallFront = glaze(5, 5.6, 0.92, 0.3, 3, 0.03, 0, 0.8, 0x4c5a62);
+const courts = glaze(6, 4.3, 1, 0.5, 4, 0.03, 0.3, 0.8, 0x59646a);
+const terraces = glaze(5, 4.4, 1, 0.52, 3, 0.03, 0, 0.6, 0x3c4648);
 const classic = glaze(3.2, 4.4, 0.42, 0.58, 2, 0.08, 0, 0.5, 0x3a444a);
 const mullions = glaze(1.6, 4.4, 0.82, 0.94, 1, 0.05, 0.4, 0.8, 0x46545a);
 const officeGlass = glaze(1.5, 4, 0.94, 0.7, 1, 0.05, 1, 0.88, 0x5b7484);
@@ -70,13 +72,26 @@ export const LOOKS: Readonly<Record<string, Look>> = {
     s: financial,
     t: 192,
   },
-  "Marina Bay Financial Centre Tower 2": { c: 0x2b4460, r: 1, rd: 60, rh: 9, s: financialDark },
+  "Marina Bay Financial Centre Tower 2": {
+    c: 0x2b4460,
+    r: 1,
+    rd: 60,
+    rh: 9,
+    s: financialDark,
+  },
   "Marina Bay Financial Centre Tower 3": (h) => ({
     c: 0x2f4a68,
     s: h.t > 230 ? financial : financialDark,
     ...(h.t === 239 ? { r: 1, rd: 260, rh: 8 } : {}),
   }),
-  "Marina Bay Residences": { c: 0x35506c, r: 1, rd: 250, rh: 14, s: financial, t: 227 },
+  "Marina Bay Residences": {
+    c: 0x35506c,
+    r: 1,
+    rd: 250,
+    rh: 14,
+    s: financial,
+    t: 227,
+  },
   w116905047: { c: 0x39465a, s: balconies, t: 206 },
   w393092728: { c: 0xb9c3c8, s: balconies },
   "Marina Bay Tower": { c: 0xc3cdd0, r: 1, rd: 200, rh: 26, s: sail },
@@ -140,6 +155,13 @@ export const LOOKS: Readonly<Record<string, Look>> = {
   w1431662719: { c: 0xb8c0c4, s: jungle },
   "Robinson 77": { c: 0x5d88ac, s: financial },
   "Pickering Operation Complex": { c: 0xeae9e4, s: slots },
+  "Crystal Pavilion North": false,
+  "The Shoppes at Marina Bay Sands": { c: 0xd9dcda, s: mullions },
+  "Supreme Court of Singapore": { c: 0xd8d6cf, s: courts },
+  // The drum and the disc of the new court are sculpted; so are the hotel's hanging gardens.
+  w172368145: false,
+  "PARKROYAL COLLECTION Pickering, Singapore": (h) =>
+    h.b > 33 ? { c: 0x5c6e78, s: officeGlass } : h.t === 26 ? { c: 0xa3937c, s: terraces } : false,
   "One George Street": { c: 0x8c9296, s: louvres },
   // City Hall and Marina Centre.
   "Esplanade Theatres on the Bay": { c: 0xb48f80, s: 2 },
@@ -154,20 +176,29 @@ export const LOOKS: Readonly<Record<string, Look>> = {
   "Suntec Tower 5": { c: 0xc9cfcd, s: suntec },
   "Marina Square": marinaSquare,
   w9964358: { c: 0xd3cdc2, s: hotelFront },
-  "Suntec Singapore Convention & Exhibition Centre": { c: 0xcdd3d2, s: officeGlass },
+  "Suntec Singapore Convention & Exhibition Centre": {
+    c: 0xcdd3d2,
+    s: officeGlass,
+  },
   "Suntec City": { c: 0xcdd0cc, s: mallFront },
   "Millenia Walk": { c: 0xc3aea0, s: mallFront },
-  "NS Square": { c: 0xd2d5d6, s: mallFront },
+  "NS Square": false,
   "One Raffles Link": { c: 0xa9b6ba, s: paleGlass },
   "Raffles City Shopping Centre": { c: 0xd3d4d0, s: mallFront },
   "South Beach Residences": { c: 0x7d8f98, s: officeGlass },
   "South Beach Avenue": { c: 0x7d8f98, s: officeGlass },
   "Singapore Recreation Club": { c: 0xc9cbc8, s: mullions },
-  "Singapore Cricket Club": { c: 0xe9e3d4, r: 3, rc: 0xb8593a, rh: 5, s: classic, t: 14 },
+  "Singapore Cricket Club": {
+    c: 0xe9e3d4,
+    r: 3,
+    rc: 0xb8593a,
+    rh: 5,
+    s: classic,
+    t: 14,
+  },
   "The Adelphi": { c: 0xb9b6ae, s: ribbon },
   Funan: { c: 0xd4d7d8, s: officeGlass },
   "lyf Funan Singapore": { c: 0xc3c8cb, s: hotelFront },
-  w172368145: { c: 0xb9c0c4, s: officeGlass },
   w699168479: { c: 0x39485c, s: SMOKE },
   "High Street Centre": { c: 0xc9bfae, s: slab },
   "High Street Plaza": { c: 0xc4bcb0, s: slab },

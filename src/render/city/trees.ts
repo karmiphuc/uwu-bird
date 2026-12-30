@@ -580,10 +580,12 @@ function farTree(leaves: Leaves, seed: number, cards: number, flat: number): voi
     const o = heart.clone().add(V(n.x * h * flat, n.y * h * (0.56 - flat * 0.68), n.z * h * flat));
     // Fewer sprays must be larger to fill the same crown.
     const size = h * (0.2 + rand(seed, k) * 0.1) * Math.sqrt(60 / cards) ** 0.8 * (cap ? 1.25 : 1);
-    const up = V(Math.sin(a), cap ? 0.28 : 0.6, Math.cos(a))
+    // Each spray turns its own way: all pointing outward, a crown seen from above was a pinwheel.
+    const turn = a + (rand(seed, k, 5) - 0.5) * (cap ? 5 : 2);
+    const up = V(Math.sin(turn), cap ? 0.28 : 0.6, Math.cos(turn))
       .normalize()
       .multiplyScalar(size);
-    const side = V(Math.cos(a), (rand(seed, k, 2) - 0.5) * (cap ? 0.35 : 0.8), -Math.sin(a))
+    const side = V(Math.cos(turn), (rand(seed, k, 2) - 0.5) * (cap ? 0.35 : 0.8), -Math.sin(turn))
       .normalize()
       .multiplyScalar(size * 1.25);
     if (cap) o.addScaledVector(up, -0.5);
@@ -660,7 +662,7 @@ function streetTrees(
       continue;
     const tall =
       ([0.75, 0.8, 1.15][kind] as number) + rand(x, z) * ([0.5, 0.45, 0.45][kind] as number);
-    const wide = tall * (0.9 + rand(x, z, 2) * 0.25);
+    const wide = tall * (0.9 + rand(x, z, 2) * 0.25) * (kind === 2 ? 1.25 : 1.05);
     const m = new Matrix4().compose(
       V(x, 0, z),
       new Quaternion().setFromAxisAngle(up, rand(x, z, 4) * TAU),
@@ -702,7 +704,11 @@ function streetTrees(
       levels[1]?.push(stem);
       shadeOnly(put(shapes[kind]?.[1] as BufferGeometry, look.still, list, "leafshade:far"));
     });
-    placed.push({ levels, x: LAND.x + (i + 0.5) * TILE, z: LAND.z + (j + 0.5) * TILE });
+    placed.push({
+      levels,
+      x: LAND.x + (i + 0.5) * TILE,
+      z: LAND.z + (j + 0.5) * TILE,
+    });
   }
   return {
     meshes: out,
@@ -857,5 +863,8 @@ export function buildTrees(b: City, t: CityTextures): ITrees {
     ],
     [b.surfaces.bark.material, b.surfaces.palmBark.material, b.surfaces.bark.material],
   );
-  return { meshes: [...meshes, ...twins, ...street.meshes], update: street.update };
+  return {
+    meshes: [...meshes, ...twins, ...street.meshes],
+    update: street.update,
+  };
 }

@@ -163,7 +163,7 @@ export function leafMaterial(map: Texture, through: number, cut = 0.4): MeshPhys
   material.shadowSide = DoubleSide;
   material.twoSidedFoliage = true;
   // The engine adds this light without dividing by pi, so the leaf colour goes in small.
-  material.subsurfaceColor = new Color(through).multiplyScalar(0.085);
+  material.subsurfaceColor = new Color(through).multiplyScalar(0.066);
   return material;
 }
 

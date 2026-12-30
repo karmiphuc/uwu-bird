@@ -110,7 +110,10 @@ function slopes(h: IBuilding, r: Ring): { planes: Slope[]; rise: number } {
       -dz * s * k,
       (long + (o.x * dx + o.z * dz) * s) * k,
     ];
-    return { planes: [fall(-dz, dx, short), fall(dz, -dx, short), end(1), end(-1)], rise };
+    return {
+      planes: [fall(-dz, dx, short), fall(dz, -dx, short), end(1), end(-1)],
+      rise,
+    };
   }
   // Barrel and dome: tangent planes round the curve.
   const planes: Slope[] = [];
@@ -186,7 +189,7 @@ const storeyOf = (s: number, tall: number): number =>
 function flatRoof(b: City, r: Ring, holes: readonly Ring[], h: IBuilding): void {
   const size = Math.abs(area(r));
   const rim = size > 40 && h.t - h.b > 3 && h.t > 6 ? (h.t > 60 ? 1.5 : 0.9) : 0;
-  const lid = [0xb9b5ac, 0xc6c1b6, 0xa9a7a1, 0xb7ad9f][Math.floor(rand(size, h.t) * 4)] as number;
+  const lid = [0x9aa1a6, 0xb6bbbd, 0x868d92, 0xa8a59e][Math.floor(rand(size, h.t) * 4)] as number;
   const up = (q: Ring, y: number): Vector3[] => q.map(([x, z]) => V(x, y, z));
   if (rim === 0) {
     b.poly(
@@ -232,13 +235,13 @@ function flatRoof(b: City, r: Ring, holes: readonly Ring[], h: IBuilding): void 
       "concrete",
       [V(p[0], top, p[1]), V(q[0], top, q[1]), V(iq[0], top, iq[1]), V(ip[0], top, ip[1])],
       uv,
-      0xd3cfc5,
+      0xc3c6c5,
     );
     b.quad(
       "concrete",
       [V(iq[0], h.t, iq[1]), V(ip[0], h.t, ip[1]), V(ip[0], top, ip[1]), V(iq[0], top, iq[1])],
       uv,
-      0xbdb8ae,
+      0xaaaeae,
     );
   });
   if (size < 150 || h.t < 12) return;
@@ -257,7 +260,7 @@ function flatRoof(b: City, r: Ring, holes: readonly Ring[], h: IBuilding): void 
     );
     const tall = 2.6 + rand(seed, 1) * 2.4;
     if (fits) {
-      b.box("concrete", 0, 0, 0, w, tall, d, { color: 0xc9c5bb, skip: "y" });
+      b.box("concrete", 0, 0, 0, w, tall, d, { color: 0xb4b9ba, skip: "y" });
       b.solid(0, 0, 0, w, tall, d);
     }
     for (let k = 0; k < Math.min(9, size / 120); k += 1) {
@@ -268,7 +271,9 @@ function flatRoof(b: City, r: Ring, holes: readonly Ring[], h: IBuilding): void 
       const [wx, , wz] = b.world(x, 0, z);
       if (!inRing(flat, wx, wz) || (Math.abs(x) < w / 2 + 1.4 && Math.abs(z) < d / 2 + 1.4))
         continue;
-      b.box("metal", x, 0.3, z, 2.2, 1.5 + rand(seed, k) * 0.8, 1.6, { color: 0xc4c8c6 });
+      b.box("metal", x, 0.3, z, 2.2, 1.5 + rand(seed, k) * 0.8, 1.6, {
+        color: 0xc4c8c6,
+      });
       b.box("concrete", x, 0, z, 2, 0.3, 1.4, { color: 0x9b978e, skip: "yY" });
     }
   });
@@ -308,7 +313,6 @@ function building(b: City, raw: IBuilding): void {
   const [x, z] = [(raw.p[0] as number) / 10, (raw.p[1] as number) / 10];
   const mall = x > 480 && x < 690 && z > 60 && z < 620 && raw.t > 6;
   // The map paints a glass tower in the colour it has from afar; its frames are darker.
-  const known = raw.s > 15;
   const frames = raw.s === 0 || raw.s === 1 || raw.s === 14 ? 0.55 : raw.old === 1 ? 1 : 0.86;
   const h: IBuilding = {
     ...raw,
@@ -386,7 +390,7 @@ export function buildTowers(b: City): void {
     b.poly(
       "concrete",
       r.map(([x, z]) => V(x, h.t, z)),
-      0xb9b5ac,
+      0x9da3a7,
     );
   }
 }

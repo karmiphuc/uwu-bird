@@ -3,6 +3,7 @@
 import { Vector3 } from "three";
 import { BUILDINGS, type IBuilding } from "../../world/land.js";
 import { rand } from "./builder.js";
+import { band } from "./civic.js";
 import { ALOFT, STRIDE, STYLES } from "./facade.js";
 import type { City } from "./furniture.js";
 import { GRID, FINS, OFFICE, SMOKE } from "./looks.js";
@@ -49,7 +50,7 @@ const round = (
 function block(b: City, ring: Outline, y0: number, y1: number, s: number, color: number): void {
   const look = STYLES[s] as (typeof STYLES)[number];
   fronts(b, ring, y0, y1, s, look.bay, look.floor, color, y0 < 1);
-  lid(b, "concrete", ring, y1, 0xb9b5ac);
+  lid(b, "concrete", ring, y1, 0xa4aaad);
   if (y0 > 1) lid(b, "concrete", ring, y0, 0x9a968e, true);
   b.prism(ring, y0, y1);
 }
@@ -144,7 +145,7 @@ function capitaSpring(b: City): void {
         0x9aab72,
         k + y,
       );
-  for (const { p, out, k } of round(inset(ring, 5) as Outline, 5))
+  for (const { p, k } of round(inset(ring, 5) as Outline, 5))
     shrub(b, p[0], 276, p[1], 3.5 + rand(k, 9) * 2.5, 0x9aab72, k);
   const fins = (y0: number, y1: number, wide: number): void => {
     for (const { p, along, out, k } of round(ring, 1.5)) {
@@ -359,6 +360,329 @@ function oueBayfront(b: City): void {
   b.prism(ring, 88, 99);
 }
 
+/** A dark glass disc on a drum: the new Supreme Court. */
+function supremeCourt(b: City): void {
+  const base = part("Supreme Court of Singapore");
+  band(b, inset(base, -1.6) as Outline, 27, 27.7, 0x8f9294, false);
+  const drum = part("w172368145", (h) => h.b === 20);
+  block(b, drum, 27, 34, SMOKE, 0x6f787c);
+  band(b, inset(drum, -2) as Outline, 34, 34.5, 0x8f9294, false);
+  for (const { p, out, k } of [...round(inset(base, 3) as Outline, 6), ...round(drum, 9)])
+    shrub(b, p[0] + out[0], 27.7, p[1] + out[1], 2.6 + rand(k, p[0]) * 1.6, 0x9aab72, k);
+  const [x, z] = middle(part("w172368145", (h) => h.b === 36));
+  b.cylinder("glass", x, 34.5, z, 18, 3, 48, 0x3a4248);
+  b.lathe(
+    "metal",
+    x,
+    z,
+    [
+      [18, 36],
+      [21, 37.4],
+      [33.4, 40.6],
+    ],
+    64,
+    0x565c60,
+  );
+  b.lathe(
+    "glass",
+    x,
+    z,
+    [
+      [33.4, 40.6],
+      [35.4, 42.4],
+      [34.6, 45],
+    ],
+    64,
+    0x2c3338,
+  );
+  b.lathe(
+    "metal",
+    x,
+    z,
+    [
+      [35, 45],
+      [35, 45.5],
+      [30, 46.2],
+      [22, 46.6],
+      [0, 46.8],
+    ],
+    64,
+    0xb4b8ba,
+  );
+  for (let k = 0; k < 48; k += 1) {
+    const a = (k / 48) * TAU;
+    const at = (r: number, y: number): Vector3 => V(x + Math.sin(a) * r, y, z + Math.cos(a) * r);
+    b.tube(
+      "metal",
+      [at(18, 36.1), at(33.4, 40.5), at(35.5, 42.4), at(34.8, 45.2)],
+      0.12,
+      4,
+      0x8d9396,
+    );
+  }
+  b.pillar(x, 34, z, 20, 4);
+  b.pillar(x, 38, z, 34, 8.8);
+}
+
+/** Glass wings on tall legs, and wavy terraces full of plants hung between them. */
+function pickering(b: City): void {
+  const name = "PARKROYAL COLLECTION Pickering, Singapore";
+  const glass = 0x5c6e78;
+  const more: Outline[] = [
+    [
+      [-950, 97],
+      [-935, 105.4],
+      [-951.2, 134.6],
+      [-966, 126.2],
+    ],
+    [
+      [-943.3, 121.2],
+      [-912.9, 137.9],
+      [-917.3, 146],
+      [-947.7, 129.3],
+    ],
+  ];
+  more.forEach((ring, i) => block(b, outward(ring), 33.6, i === 0 ? 89 : 78.6, OFFICE, glass));
+  const wings = [
+    outward(more[0] as Outline),
+    ...[-875, -904].map((x) =>
+      part(name, (h) => h.b > 33 && Math.abs((h.p[0] as number) / 10 - x) < 1),
+    ),
+  ];
+  for (const ring of wings)
+    for (const { p } of round(inset(ring, 1.6) as Outline, 7))
+      b.cylinder("concrete", p[0], 26, p[1], 0.55, 7.6, 10, 0xb9ab94);
+  for (const h of BUILDINGS) {
+    if (h.o !== name || h.b !== 0 || h.t === 26) continue;
+    const ring = ringOf(h);
+    // Rooms behind the terrace, then the terrace: three lips of stone, each further out.
+    const back = inset(ring, 2.6) as Outline;
+    if (h.t < 60) fronts(b, back, h.t, h.t + 16, SMOKE, 3, 4, 0x6b655a);
+    for (let k = 0; k < 3; k += 1)
+      band(
+        b,
+        inset(ring, 0.9 - k * 0.45) as Outline,
+        h.t - 1.8 + k * 0.6,
+        h.t - 1.25 + k * 0.6,
+        0xb7a68b,
+        false,
+      );
+    for (const { p, out, k } of round(ring, 2.6))
+      shrub(
+        b,
+        p[0] - out[0] * 0.5,
+        h.t - 0.7,
+        p[1] - out[1] * 0.5,
+        2.2 + rand(k, p[0]) * 1.5,
+        0x9aab72,
+        k,
+      );
+    b.prism(ring, h.t - 1.8, h.t);
+  }
+  for (const { p, out, k } of round(
+    part(name, (h) => h.t === 26),
+    4.5,
+  ))
+    shrub(b, p[0] - out[0], 26, p[1] - out[1], 2.6 + rand(k, p[1]) * 1.6, 0x9aab72, k);
+}
+
+/** A heap of leaning glass planes on its own little island. */
+function crystal(b: City): void {
+  const ring = part("Crystal Pavilion North");
+  const [x, z] = middle(ring);
+  const rows = [
+    { k: 0.94, y: () => 0 },
+    { k: 1.03, y: (i: number) => 5 + rand(i, 3) * 4 },
+    { k: 0.55, y: (i: number) => 13 + rand(i, 4) * 6 },
+    { k: 0, y: () => 15 },
+  ];
+  const at = (i: number, row: number): Vector3 => {
+    const p = ring[i % ring.length] as P2;
+    const r = rows[row] as (typeof rows)[number];
+    return V(x + (p[0] - x) * r.k, r.y(i % ring.length), z + (p[1] - z) * r.k);
+  };
+  const uv = [
+    [0, 0],
+    [1, 0],
+    [1, 1],
+    [0, 1],
+  ] as const;
+  for (let i = 0; i < ring.length; i += 1)
+    for (let row = 0; row < 3; row += 1) {
+      const [p, q, r, s] = [at(i, row), at(i + 1, row), at(i + 1, row + 1), at(i, row + 1)];
+      const tint = [0x8fa3ab, 0xa7b9c0, 0x7d929b][(i + row) % 3] as number;
+      // Two flat panes, so each catches its own light.
+      b.quad(
+        "glass",
+        [p, q, r, r],
+        uv,
+        tint,
+        Array(4).fill(q.clone().sub(p).cross(r.clone().sub(p)).normalize()),
+      );
+      if (row < 2)
+        b.quad(
+          "glass",
+          [p, r, s, s],
+          uv,
+          tint,
+          Array(4).fill(r.clone().sub(p).cross(s.clone().sub(p)).normalize()),
+        );
+      for (const [m, n] of [
+        [p, q],
+        [p, s],
+        [p, r],
+      ] as const)
+        if (m.distanceTo(n) > 0.1) b.bar("metal", m, n, 0.14, 0xe4e8e9, 4);
+    }
+  b.prism(ring, 0, 13);
+}
+
+/** Every window of the old police station has shutters in its own colour of the rainbow. */
+function hillStreet(b: City): void {
+  const ring = part("Old Hill Street Police Station");
+  const hues = [0xc9473c, 0xdb7a36, 0xe0b53c, 0x86a843, 0x3f9070, 0x3f86a8, 0x4a5fa3, 0x84519a];
+  let n = 0;
+  for (const { p, along, out } of round(ring, 3.4)) {
+    for (let f = 1; f < 6; f += 1)
+      for (const s of [-0.95, 0.95])
+        pilaster(
+          b,
+          [p[0] + along[0] * s, p[1] + along[1] * s],
+          along,
+          out,
+          f * 4.6 + 1.1,
+          f * 4.6 + 3.5,
+          0.62,
+          0.14,
+          hues[(n + f * 2) % hues.length] as number,
+        );
+    n += 1;
+  }
+}
+
+/** The grandstand of the Float: rows of coloured seats bent round the green stage on the water. */
+function float(b: City): void {
+  const line: P2[] = [
+    [396, -213.5],
+    [478, -211],
+    [573, -172],
+    [591, -106],
+  ];
+  const rows = 26;
+  const deep = 1.45;
+  const rise = 0.62;
+  const away = line.map((p, i): P2 => {
+    const [a, c] = [line[Math.max(0, i - 1)] as P2, line[Math.min(line.length - 1, i + 1)] as P2];
+    const n = (m: P2, k: P2): P2 => {
+      const l = Math.hypot(k[0] - m[0], k[1] - m[1]) || 1;
+      return [(k[1] - m[1]) / l, -(k[0] - m[0]) / l];
+    };
+    const [u, v] = [i > 0 ? n(a, p) : n(p, c), i < line.length - 1 ? n(p, c) : n(a, p)];
+    const k = 1 + u[0] * v[0] + u[1] * v[1];
+    return [(u[0] + v[0]) / k, (u[1] + v[1]) / k];
+  });
+  const at = (i: number, t: number, d: number, y: number): Vector3 => {
+    const [p, q, m, n] = [line[i], line[i + 1], away[i], away[i + 1]] as [P2, P2, P2, P2];
+    return V(mix(p[0] + m[0] * d, q[0] + n[0] * d, t), y, mix(p[1] + m[1] * d, q[1] + n[1] * d, t));
+  };
+  const uv = [
+    [0, 0],
+    [1, 0],
+    [1, 1],
+    [0, 1],
+  ] as const;
+  const hues = [
+    0x4f8fae, 0x4f8fae, 0x4f8fae, 0xd6c79c, 0xd6c79c, 0xc65664, 0xd6c79c, 0xd6c79c, 0xcdd0b4,
+    0x7fb0a4, 0x7fb0a4,
+  ];
+  const blocks = 11;
+  for (let i = 0; i < 3; i += 1)
+    for (let k = 0; k < rows; k += 1) {
+      const [d, y] = [k * deep, 1.4 + k * rise];
+      b.quad(
+        "concrete",
+        [at(i, 0, d, y - rise), at(i, 1, d, y - rise), at(i, 1, d, y), at(i, 0, d, y)],
+        uv,
+        0xb9bcba,
+      );
+      b.quad(
+        "concrete",
+        [at(i, 0, d, y), at(i, 1, d, y), at(i, 1, d + deep, y), at(i, 0, d + deep, y)],
+        uv,
+        0xc4c6c3,
+      );
+      if (k % 9 === 8) continue;
+      // Seat backs, in blocks with stairs between them.
+      for (let j = 0; j < blocks; j += 1) {
+        const hue = hues[Math.floor(((i * blocks + j) / (3 * blocks)) * hues.length)] as number;
+        const [t0, t1] = [(j + 0.08) / blocks, (j + 0.92) / blocks];
+        const seat = d + deep * 0.45;
+        b.quad(
+          "plain",
+          [
+            at(i, t0, seat, y + 0.42),
+            at(i, t1, seat, y + 0.42),
+            at(i, t1, seat + 0.42, y + 0.42),
+            at(i, t0, seat + 0.42, y + 0.42),
+          ],
+          uv,
+          hue,
+        );
+        b.quad(
+          "plain",
+          [
+            at(i, t0, seat + 0.42, y + 0.4),
+            at(i, t1, seat + 0.42, y + 0.4),
+            at(i, t1, seat + 0.5, y + 0.86),
+            at(i, t0, seat + 0.5, y + 0.86),
+          ],
+          uv,
+          hue,
+        );
+      }
+    }
+  // Its open back on tall posts, and a solid for every few rows.
+  const back = rows * deep;
+  const top = 1.4 + rows * rise;
+  for (let i = 0; i < 3; i += 1) {
+    const [p, q] = [at(i, 1, back, 0), at(i, 0, back, 0)];
+    b.quad(
+      "concrete",
+      [V(p.x, 5, p.z), V(q.x, 5, q.z), V(q.x, top + 1.2, q.z), V(p.x, top + 1.2, p.z)],
+      uv,
+      0xd4d7d6,
+    );
+    b.quad(
+      "concrete",
+      [
+        V(q.x, top - rise, q.z),
+        V(p.x, top - rise, p.z),
+        V(p.x, top + 1.2, p.z),
+        V(q.x, top + 1.2, q.z),
+      ],
+      uv,
+      0xc6c9c8,
+    );
+    b.quad(
+      "concrete",
+      [at(i, 1, back, 5), at(i, 1, 6, 1), at(i, 0, 6, 1), at(i, 0, back, 5)],
+      uv,
+      0x8b8f90,
+    );
+    for (let j = 0; j <= 14; j += 1) {
+      const c = at(i, j / 14, back - 0.6, 0);
+      b.cylinder("concrete", c.x, 0, c.z, 0.45, 6, 8, 0xc6c9c8);
+    }
+    for (let k = 0; k < rows; k += 4) {
+      const [m, n] = [k * deep, Math.min(rows, k + 4) * deep];
+      const ring = [at(i, 0, m, 0), at(i, 1, m, 0), at(i, 1, n, 0), at(i, 0, n, 0)].map(
+        (c): P2 => [c.x, c.z],
+      );
+      b.prism(outward(ring), 0, 1.4 + k * rise);
+    }
+  }
+}
+
 export function buildSkyline(b: City): void {
   const place = (x: number, z: number, draw: (b: City) => void): void => {
     b.district = tileOf("town", x, z);
@@ -374,4 +698,9 @@ export function buildSkyline(b: City): void {
   place(-385, 240, rafflesPlace);
   place(-190, 430, oueBayfront);
   place(-125, -712, stamford);
+  place(-420, -410, supremeCourt);
+  place(-905, 140, pickering);
+  place(452, 188, crystal);
+  place(-710, -420, hillStreet);
+  place(490, -210, float);
 }

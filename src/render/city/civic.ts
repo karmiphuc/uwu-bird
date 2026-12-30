@@ -321,12 +321,22 @@ function colonnade(
       18,
       color,
     );
-    b.box("concrete", x, y1 - 0.29, z, r * 2.4, 0.29, r * 2.4, { color, yaw: Math.atan2(-dz, dx) });
+    b.box("concrete", x, y1 - 0.29, z, r * 2.4, 0.29, r * 2.4, {
+      color,
+      yaw: Math.atan2(-dz, dx),
+    });
     if (solid) b.pillar(x, y0, z, r * 1.05, h);
   }
 }
 /** A slab that runs round an outline: cornice, ledge, rim. */
-function band(b: City, ring: Outline, y0: number, y1: number, color: number, solid = true): void {
+export function band(
+  b: City,
+  ring: Outline,
+  y0: number,
+  y1: number,
+  color: number,
+  solid = true,
+): void {
   walls(b, "concrete", ring, y0, y1, color);
   lid(b, "concrete", ring, y1, color);
   lid(b, "concrete", ring, y0, 0xb7b3a9, true);
@@ -468,7 +478,9 @@ function fullertonHotel(b: City): void {
         Math.atan2(-(q[1] - p[1]), q[0] - p[0]),
         () => {
           b.box("plaster", 0, 0, -1.35, 1.7, 1.7, 2.2, { color: 0xf1eee6 });
-          b.panel("windows", 0, 0.85, -0.24, 1.3, 1.2, windowCell(k + i), { color: 0x9aa0a0 });
+          b.panel("windows", 0, 0.85, -0.24, 1.3, 1.2, windowCell(k + i), {
+            color: 0x9aa0a0,
+          });
           b.box("concrete", 0, 1.7, -1.25, 2.1, 0.18, 2.6, { color: 0xe2dfd6 });
         },
       );
@@ -525,9 +537,13 @@ function roomFront(b: City, which: 0 | 1, z0: number, z1: number, base: number, 
         GRANITE,
       );
       bays.forEach((x, bay) => {
-        b.box("concrete", x, y + 2.22, 0.06, 2.9, 0.24, 0.16, { color: 0xe6e3da });
+        b.box("concrete", x, y + 2.22, 0.06, 2.9, 0.24, 0.16, {
+          color: 0xe6e3da,
+        });
         for (const s of [-1, 1])
-          b.box("concrete", x + s * 1.33, y + 0.5, 0.05, 0.22, 1.74, 0.12, { color: 0xe6e3da });
+          b.box("concrete", x + s * 1.33, y + 0.5, 0.05, 0.22, 1.74, 0.12, {
+            color: 0xe6e3da,
+          });
         const open = SLEEPER_WINDOWS.some(
           (w) => w.x === f.x && w.y === y && Math.abs(w.z - (f.from - x)) < 0.01,
         );
@@ -550,7 +566,9 @@ function roomFront(b: City, which: 0 | 1, z0: number, z1: number, base: number, 
             { color: 0x9aa3a3 },
           );
         b.box("metal", x, y + 0.6, -0.13, 0.07, 1.5, 0.07, { color: 0xe8e6df });
-        b.box("metal", x, y + 1.62, -0.13, 2.4, 0.06, 0.07, { color: 0xe8e6df });
+        b.box("metal", x, y + 1.62, -0.13, 2.4, 0.06, 0.07, {
+          color: 0xe8e6df,
+        });
       });
     });
     for (const [a, c] of [
@@ -581,7 +599,9 @@ function oneFullerton(b: City): void {
         Math.min(1, Math.sqrt(Math.max(0.12, 1 - (Math.max(0, Math.abs(x) - 62) / 24) ** 2)));
       return V(x, wave(u) + lift + (v - 0.5) ** 2 * 1.4, (0.5 - v) * 2 * w);
     };
-    skin(b, "metal", (u, v) => at(Math.min(0.99999, u), v, 0.3), 90, 6, { color: 0xc6ccce });
+    skin(b, "metal", (u, v) => at(Math.min(0.99999, u), v, 0.3), 90, 6, {
+      color: 0xc6ccce,
+    });
     skin(b, "metal", (u, v) => at(Math.min(0.99999, u), v, 0), 90, 6, {
       color: 0x8b9294,
       flip: true,
@@ -671,7 +691,10 @@ function shell(b: City, name: string, high: number, perch: string, label: string
       cz + dz * out,
     );
   };
-  skin(b, "facade", (u, v) => at(u, v * 0.995), 72, 18, { color: 0x8fa9a6, front: [14, 118, 24] });
+  skin(b, "facade", (u, v) => at(u, v * 0.995), 72, 18, {
+    color: 0x8fa9a6,
+    front: [14, 118, 24],
+  });
   const rows = 22;
   for (let j = 0; j < rows; j += 1) {
     const v0 = 0.05 + (j / rows) * 0.93;
@@ -828,7 +851,9 @@ function outdoorTheatre(b: City): void {
   b.cylinder("planks", 166, 0, -212, 12, 0.9, 40, 0xc9a882);
   b.pillar(166, 0, -212, 12, 0.9);
   for (let r = 0; r < 5; r += 1)
-    b.box("concrete", 165, 0, -227 - r * 2.2, 30 + r * 2, 0.4 + r * 0.42, 2.2, { color: 0xd3cbbf });
+    b.box("concrete", 165, 0, -227 - r * 2.2, 30 + r * 2, 0.4 + r * 0.42, 2.2, {
+      color: 0xd3cbbf,
+    });
   for (let r = 0; r < 5; r += 1) b.solid(165, 0, -227 - r * 2.2, 30 + r * 2, 0.4 + r * 0.42, 2.2);
 }
 
@@ -886,6 +911,15 @@ function courts(b: City): void {
     b.prism(ring, 0, top + 2.8);
     b.prism(attic, top + 2.8, top + 6);
   }
+  // Red tiles on the four wings round the dome's court.
+  const [across, along] = [Math.atan2(-0.49, 0.872), Math.atan2(-0.872, -0.49)];
+  for (const [rx, rz, yaw, long] of [
+    [-347.5, -313.5, along, 72],
+    [-385.5, -335, along, 72],
+    [-378.5, -300.5, across, 44],
+    [-353.5, -346.5, across, 44],
+  ] as const)
+    hipped(b, rx, rz, yaw, long, 14, 24, 4.6, 0xc07a5c);
   // The green dome of the Supreme Court on its drum of columns.
   const [x, z] = [-364, -327];
   const y = 24;
@@ -906,7 +940,9 @@ function courts(b: City): void {
       0.36,
     );
     b.at(x, 0, z, a + TAU / 40, () =>
-      b.panel("windows", 0, y + 6.4, 8.64, 1.1, 3, windowCell(i), { color: 0x8f9896 }),
+      b.panel("windows", 0, y + 6.4, 8.64, 1.1, 3, windowCell(i), {
+        color: 0x8f9896,
+      }),
     );
   }
   b.lathe(
@@ -996,13 +1032,19 @@ function victoria(b: City): void {
       b.box("concrete", 0, y, 0, 9.8, 0.7, 9.8, { color: 0xfbf9f3 });
     for (const s of [-1, 1])
       for (const t of [-1, 1])
-        b.box("concrete", s * 3.95, 16.2, t * 3.95, 1.1, 15.3, 1.1, { color: 0xfbf9f3 });
+        b.box("concrete", s * 3.95, 16.2, t * 3.95, 1.1, 15.3, 1.1, {
+          color: 0xfbf9f3,
+        });
     b.box("plaster", 0, 33, 0, 7.2, 7, 7.2, { color: white });
     b.box("concrete", 0, 40, 0, 8.4, 0.6, 8.4, { color: 0xfbf9f3 });
     for (const w of [0, HALF, Math.PI, -HALF])
       b.at(0, 0, 0, w, () => {
-        b.panel("windows", 0, 19.4, 4.32, 1.9, 4.6, windowCell(3), { color: 0x8a9494 });
-        b.panel("windows", 0, 27, 4.32, 2.4, 5.4, windowCell(5), { color: 0x8a9494 });
+        b.panel("windows", 0, 19.4, 4.32, 1.9, 4.6, windowCell(3), {
+          color: 0x8a9494,
+        });
+        b.panel("windows", 0, 27, 4.32, 2.4, 5.4, windowCell(5), {
+          color: 0x8a9494,
+        });
         clockFace(b, 0, 36.4, 3.62, 1.75);
       });
     b.cylinder("plaster", 0, 40.6, 0, 2.9, 4.2, 8, white);
@@ -1093,7 +1135,10 @@ function cathedral(b: City): void {
   const lancet = (x: number, y: number, z: number, w: number, h: number): void => {
     const arch = (t: number, s: number, g: number): Vector3 =>
       V(x + s * (w / 2 + g) * (1 - t ** 1.7), y + h * 0.66 + (h * 0.34 + g) * t, z);
-    b.box("glass", x, y, z, w, h * 0.66, 0.06, { color: 0x5b6b74, skip: "yYz" });
+    b.box("glass", x, y, z, w, h * 0.66, 0.06, {
+      color: 0x5b6b74,
+      skip: "yYz",
+    });
     for (let i = 0; i < 5; i += 1) {
       const [t0, t1] = [i / 5, (i + 1) / 5];
       const off = V(0, 0, 0.03);
@@ -1152,7 +1197,10 @@ function cathedral(b: City): void {
     rise: number,
   ): void => {
     // Ridge along local X.
-    b.box("plaster", x, y0, z, long, eave - y0, wide, { color: white, skip: "yY" });
+    b.box("plaster", x, y0, z, long, eave - y0, wide, {
+      color: white,
+      skip: "yY",
+    });
     const [l, w] = [long / 2, wide / 2];
     const flat = [
       [0, 0],
@@ -1203,7 +1251,9 @@ function cathedral(b: City): void {
       b.box("plaster", 0, 0, 0, 9, 35, 9, { color: white });
       for (const s of [-1, 1])
         for (const t of [-1, 1]) {
-          b.box("plaster", s * 4.4, 0, t * 4.4, 1.7, 33.6, 1.7, { color: white });
+          b.box("plaster", s * 4.4, 0, t * 4.4, 1.7, 33.6, 1.7, {
+            color: white,
+          });
           pinnacle(s * 4.4, 33.6, t * 4.4, 9, 0.85);
         }
       for (const y of [12, 22, 34.4]) b.box("plaster", 0, y, 0, 9.7, 0.5, 9.7, { color: 0xffffff });
