@@ -1,7 +1,7 @@
 // Paints the city's own textures into assets/city/ and copies the bundled photo textures it uses.
 // node tools/textures/make.mjs [name ...]     (no name = all; about ten seconds)
 // Uses the sharp that the asset compiler already installed; no new package. Same seed, same picture.
-import { copyFileSync, mkdirSync, readdirSync } from "node:fs";
+import { copyFileSync, mkdirSync, readdirSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { resolve } from "node:path";
 
@@ -512,6 +512,94 @@ const jobs = {
     }
     plates.forEach((inner, i) => plate(i * 256, 896, 256, 256, inner));
     await sharp(svg(2048, 2048, body)).png().toFile(`${OUT}/signs.png`);
+  },
+
+  /**
+   * The names and emblems that stand on the real towers round the bay, drawn afresh after photographs.
+   * Each is cut to its own size and packed; the places go to src/world/data/logos.json.
+   */
+  async logos() {
+    const draw = async (inner, high) => {
+      const art = await sharp(Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="5000" height="500" viewBox="0 0 5000 500">${inner}</svg>`)).png().toBuffer();
+      const cut = await sharp(art).trim({ background: { r: 0, g: 0, b: 0, alpha: 0 }, threshold: 1 }).png().toBuffer();
+      return sharp(cut).resize({ height: Math.round(high * 0.8) }).png().toBuffer({ resolveWithObject: true });
+    };
+    const word = (s, ink, font, extra = "") => `<text x="60" y="330" font-size="260" fill="${ink}" font-family="${font}" ${extra}>${esc(s)}</text>`;
+    /** Pieces side by side, or one below the other; each is [drawing, height]. */
+    const join = async (pieces, gap, down = false) => {
+      const art = await Promise.all(pieces.map(([inner, high]) => draw(inner, high)));
+      const size = (key) => art.map((a) => a.info[key]);
+      const sum = (list) => list.reduce((a, b) => a + b, gap * (list.length - 1));
+      const [w, h] = down ? [Math.max(...size("width")), sum(size("height"))] : [sum(size("width")), Math.max(...size("height"))];
+      let at = 0;
+      const placed = art.map((a) => {
+        const spot = down ? { left: Math.round((w - a.info.width) / 2), top: at } : { left: at, top: Math.round((h - a.info.height) / 2) };
+        at += (down ? a.info.height : a.info.width) + gap;
+        return { input: a.data, ...spot };
+      });
+      return sharp({ create: { width: w, height: h, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 0 } } }).composite(placed).png().toBuffer({ resolveWithObject: true });
+    };
+    const hexagon = '<path d="M0 100L100 0H300L400 100 300 200H100Z" fill="#fff"/><path d="M0 100L100 0V200ZM400 100L300 0V200ZM100 0H300L200 100ZM100 200H300L200 100Z" fill="#db0011"/>';
+    const spark = '<path d="M20 26Q110 8 200 20 290 8 380 26 394 110 382 200 394 290 380 374 290 392 200 380 110 392 20 374 6 290 18 200 6 110 20 26Z" fill="#d9261c"/><path d="M92 100Q170 158 200 158 230 158 308 100 244 170 244 200 244 230 308 300 230 244 200 244 170 244 92 300 156 230 156 200 156 170 92 100Z" fill="#fff"/><path d="M200 172L228 200 200 228 172 200Z" fill="#d9261c"/>';
+    const strokes = '<path d="M70 0H112V400H70ZM160 0H202V400H160ZM250 0H292V400H250ZM340 0H382V400H340ZM0 232L452 150V194L0 276Z" fill="#c8202c"/>';
+    const coin = '<path fill-rule="evenodd" fill="#a71930" d="M200 0A200 200 0 1 0 200 400 200 200 0 1 0 200 0ZM200 40A160 160 0 1 1 200 360 160 160 0 1 1 200 40Z"/><path fill="#a71930" fill-rule="evenodd" d="M180 20H220V110H270Q300 110 300 140V260Q300 290 270 290H220V380H180V290H130Q100 290 100 260V140Q100 110 130 110H180ZM145 150V250H255V150Z"/>';
+    const sail = '<circle cx="200" cy="200" r="200" fill="#d8232a"/><path d="M90 236H214Q262 236 262 192 262 146 212 140 300 136 306 206 306 286 214 286H130Q104 268 90 236Z" fill="#fff"/><path d="M60 196H196M70 164L190 178M94 128L188 158M128 98L192 140M170 82L204 122" stroke="#fff" stroke-width="9"/>';
+    const keys = [0, 60, 120].map((a) => `<g transform="rotate(${a} 200 200)"><path d="M188 60H212V400H188Z"/><path fill-rule="evenodd" d="M200 0A36 36 0 1 0 200 72 36 36 0 1 0 200 0ZM200 20A16 16 0 1 1 200 52 16 16 0 1 1 200 20Z"/><path d="M212 330H250V382H212Z"/></g>`).join("");
+    const tiger = '<circle cx="200" cy="200" r="184" fill="none" stroke="#1b1a17" stroke-width="22"/><path d="M110 120Q90 70 140 92 200 66 260 92 310 70 290 120 318 200 276 262 200 340 124 262 82 200 110 120Z" fill="none" stroke="#1b1a17" stroke-width="20"/><path d="M200 86V150M160 100L176 150M240 100L224 150M140 188L180 200M260 188L220 200M178 236H222L200 262ZM104 220L150 228M296 220L250 228M150 284Q200 306 250 284" fill="none" stroke="#1b1a17" stroke-width="16"/>';
+    const ribbon = '<g fill="none" stroke-width="84" stroke-linecap="round" stroke-linejoin="round"><path d="M190 52L70 150Q40 178 76 204L230 306" stroke="#1f7ed0"/><path d="M80 300L222 390" stroke="#58b947"/><path d="M208 150L240 126" stroke="#58b947"/><path d="M62 440L92 418" stroke="#1f7ed0"/></g>';
+    const union = (ink) => `<path fill="${ink}" d="M96 6H176Q112 150 130 262 142 330 214 350L190 400Q30 396 18 262 10 130 96 6ZM262 40H346Q354 180 262 318L200 296Q270 170 262 40Z"/>`;
+    const dots = [[40, 86, 15], [92, 52, 20], [156, 30, 25], [232, 26, 31], [318, 42, 38]].map(([x, y, r]) => `<circle cx="${x}" cy="${y + 20}" r="${r}" fill="#e3262d"/>`).join("");
+    const sans = "Gill Sans, Avenir Next";
+    const zh = "Hiragino Sans GB, STHeiti";
+    const logos = {
+      hsbc: await join([[word("HSBC", "#16181a", "Times New Roman", 'font-weight="700" letter-spacing="-12" stroke="#16181a" stroke-width="3"'), 168], [hexagon, 176]], 18),
+      maybank: await join([[tiger, 150], [word("Maybank", "#1b1a17", sans, 'font-weight="700"'), 168]], 20),
+      dbs: await join([[spark, 190], [word("DBS", "#f4f5f6", "Times New Roman", 'font-weight="700" letter-spacing="-6"'), 178]], 14),
+      chartered: await draw(ribbon, 400),
+      ubs: await join([[`<g fill="#d8dcdc">${keys}</g>`, 176], [word("UBS", "#d22630", "Times New Roman", 'font-weight="700" stroke="#d22630" stroke-width="5"'), 160]], 20),
+      union: await draw(union("#f2f1ec"), 360),
+      ntucMark: await draw(union("#e8372c"), 250),
+      ntuc: await draw(word("ntuc", "#e8372c", "Avenir Next", 'font-weight="800" font-style="italic" letter-spacing="-8"'), 150),
+      oue: await draw('<g fill="none" stroke="#f4f5f2" stroke-width="30"><rect x="40" y="40" width="260" height="180" rx="80"/><path d="M356 26V130Q356 220 446 220H510Q600 220 600 130V26"/><path d="M896 40H760Q664 40 664 130 664 220 760 220H896M672 130H880"/></g>', 170),
+      merrill: await join([[word("Bank of America", "#eceff0", "Helvetica Neue", 'font-weight="700"'), 58], [word("Merrill Lynch", "#eceff0", "Helvetica Neue", 'font-weight="700"'), 58]], 12, true),
+      straits: await join([[word("STRAITS", "#74161f", "Avenir Next", 'font-weight="700" letter-spacing="14"'), 120], [word("TRADING", "#74161f", "Avenir Next", 'font-weight="700" letter-spacing="6"'), 120]], 34, true),
+      raffles: await draw(word("onerafflesplace", "#6d6c67", "Futura", 'letter-spacing="26" stroke="#6d6c67" stroke-width="4"'), 170),
+      uob: await join([[strokes, 210], [word("UOB", "#e9e8e2", "Avenir Next", 'font-weight="600" letter-spacing="10" stroke="#e9e8e2" stroke-width="4"'), 96]], 34, true),
+      ocbc: await join([[sail, 180], [word("OCBC Bank", "#cf2028", sans, 'font-weight="700" letter-spacing="4"'), 120]], 34),
+      china: await join([[coin, 190], [`${word("中国银行", "#1d1c1c", zh, 'font-weight="700" letter-spacing="14"')}<text x="66" y="450" font-size="112" fill="#1d1c1c" font-family="Times New Roman" font-weight="700" letter-spacing="4">BANK OF CHINA</text>`, 186]], 22),
+      coin: await draw(coin, 200),
+      commercial: await draw(`<text x="60" y="280" font-size="260" font-family="${sans}" font-weight="700" fill="#1c9ad6" letter-spacing="-6">CapitaCommercial</text><path d="M80 372Q420 268 900 330 460 306 80 372Z" fill="#4aa63c" stroke="#4aa63c" stroke-width="12"/><text x="900" y="440" font-size="140" font-family="${sans}" font-weight="700" fill="#dfe6e8">Trust</text>`, 230),
+      capita: await draw(`<text x="60" y="280" font-size="260" font-family="${sans}" font-weight="700" fill="#2f8fc4" letter-spacing="-6">CapitaLand</text><path d="M80 372Q420 268 1150 330 460 306 80 372Z" fill="#4aa63c" stroke="#4aa63c" stroke-width="12"/>`, 170),
+      fullerton: await draw('<g fill="#94651a" font-family="Avenir Next" font-weight="700" stroke="#94651a" stroke-width="9"><text x="40" y="330" letter-spacing="8"><tspan font-size="260">T</tspan><tspan font-size="205">HE</tspan><tspan font-size="260" dx="70">F</tspan><tspan font-size="205">ULLERTON</tspan><tspan font-size="260" dx="70">H</tspan><tspan font-size="205">OTEL</tspan></text></g>', 104),
+      onefullerton: await draw(word("ONE FULLERTON", "#e8e9e4", "Avenir Next Condensed", 'font-weight="600" letter-spacing="16"'), 96),
+      singtel: await join([[dots, 80], [word("Singtel", "#55585b", sans, 'font-weight="700"'), 160]], 4, true),
+      anz: await draw(word("ANZ", "#f2f4f4", "Avenir Next", 'font-weight="800" letter-spacing="2"'), 140),
+      keppel: await draw('<path d="M0 60H980V450H0Z" fill="#39424a"/>' + word("Keppel", "#eef0ef", "Helvetica Neue", 'font-weight="700"'), 140),
+      pwc: await draw(word("pwc", "#f1f1ee", "Georgia", 'font-weight="700" font-style="italic"'), 130),
+      land: await draw('<path d="M150 0H270V230H390V400H60V230H150Z" fill="#1457c8"/><path d="M270 230H390V400H270Z" fill="#0e44a4"/>', 260),
+      parkroyal: await join([[word("PARKROYAL COLLECTION", "#2c2f34", "Optima", 'font-weight="700" letter-spacing="8" stroke="#2c2f34" stroke-width="3"'), 90], ['<path d="M0 0H2000V20H0Z" fill="#c23a3a"/>', 14]], 12, true),
+      pacific: await draw('<g fill="#2b2a27" font-family="Optima" font-weight="700"><text x="40" y="330" letter-spacing="12"><tspan font-size="260">P</tspan><tspan font-size="205">AN</tspan><tspan font-size="260" dx="70">P</tspan><tspan font-size="205">ACIFIC</tspan></text></g>', 120),
+    };
+    const [W, H, GAP] = [2048, 2048, 12];
+    const places = {};
+    const layers = [];
+    let [x, y, row] = [0, 0, 0];
+    for (const [name, { data, info }] of Object.entries(logos).sort((a, b) => b[1].info.height - a[1].info.height)) {
+      if (x + info.width > W) [x, y, row] = [0, y + row + GAP, 0];
+      if (info.width > W || y + info.height > H) throw new Error(`${name} does not fit`);
+      places[name] = [x, y, info.width, info.height];
+      layers.push({ input: data, left: x, top: y });
+      x += info.width + GAP;
+      row = Math.max(row, info.height);
+    }
+    const sheet = await sharp({ create: { width: W, height: H, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 0 } } }).composite(layers).png().toBuffer();
+    // The clear texels take the ink beside them, so the small mip levels never get a dark rim.
+    const art = await sharp(sheet).raw().toBuffer();
+    const near = await sharp(sheet).blur(7).raw().toBuffer();
+    for (let i = 0; i < art.length; i += 4)
+      if (art[i + 3] < 250 && near[i + 3] > 0) for (let k = 0; k < 3; k += 1) art[i + k] = near[i + k];
+    await sharp(art, { raw: { width: W, height: H, channels: 4 } }).png().toFile(`${OUT}/logos.png`);
+    writeFileSync("src/world/data/logos.json", `${JSON.stringify(places)}\n`);
   },
 };
 

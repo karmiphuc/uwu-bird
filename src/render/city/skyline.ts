@@ -46,6 +46,7 @@ import {
   skin,
   walls,
 } from "./shapes.js";
+import { buildLogos, flat, logo } from "./logos.js";
 import { blossoms, shrub } from "./street.js";
 import { inset, tileOf } from "./towers.js";
 
@@ -394,6 +395,8 @@ function maybank(b: City): void {
       up,
       0xc47c12,
     );
+    const mid = c.addScaledVector(across, 0.5).addScaledVector(up, 0.5).addScaledVector(out, 0.2);
+    logo(b, "maybank", mid, 18, across, up);
   }
 }
 
@@ -505,6 +508,12 @@ function bankOfChina(b: City): void {
     fronts(b, step, y0, y1, BLANK, 6, 4, 0xf1f0ec);
     lid(b, "concrete", step, y1, 0xcfcdc6);
     b.prism(step, y0, y1);
+    if (y0 === 168)
+      for (const [p, q, l] of edges(step))
+        if (l > 9)
+          b.at((p[0] + q[0]) / 2, 0, (p[1] + q[1]) / 2, Math.atan2(p[1] - q[1], q[0] - p[0]), () =>
+            flat(b, "china", 0, 170.4, 1.6, Math.min(l * 0.8, 14)),
+          );
   }
   const long = edges(ring)
     .sort((a, c) => c[2] - a[2])
@@ -537,7 +546,8 @@ function bankOfChina(b: City): void {
     b.at(p[0], 0, p[1], Math.atan2(p[1] - q[1], q[0] - p[0]), () => {
       const n = Math.round((l - 2) / 4.2);
       front(b, [1, 0.08], [l - 1, 0.08], 5, 48.1, TRIPLES, 4.2, 4.1, 0xe5e2dc);
-      front(b, [1, 0.08], [l - 1, 0.08], 49.15, 59.6, PAIRS, 3.2, 3.5, 0xe5e2dc);
+      front(b, [1, 0.08], [l - 1, 0.08], 49.15, 55.4, PAIRS, 3.2, 3.5, 0xe5e2dc);
+      flat(b, "china", l / 2, 57.6, 0.3, Math.min(l * 0.9, 14));
       for (let k = 0; k <= n; k += 1)
         pilaster(b, [mix(1, l - 1, k / n), -0.06], [1, 0], [0, 1], 4.8, 48.2, 0.65, 0.38, 0xf1f0ec);
     });
@@ -982,6 +992,7 @@ function uobCrowns(b: City): void {
       front(b, p, q, low, sill - 4, uob, 2.9, 4.05, stone);
       const yaw = Math.atan2(p[1] - q[1], q[0] - p[0]);
       b.at((p[0] + q[0]) / 2, 0, (p[1] + q[1]) / 2, yaw, () => {
+        flat(b, "uob", l * 0.4, top - 7.6, 0.3, l * 0.17);
         const w = l * 0.5;
         const cut = 1.6;
         const foot = w / 2 - cut;
@@ -1275,7 +1286,10 @@ function ntuc(b: City): void {
     if (i !== 4 && i !== 11 && i !== 13) continue;
     b.at(p[0], 0, p[1], Math.atan2(p[1] - q[1], q[0] - p[0]), () => {
       if (i === 4) {
-        b.box("gloss", l / 4, roof - 26, 0.14, 3, 26, 0.28, { color: 0xb7cec6, skip: "z" });
+        // The mark hangs on a pale glass blade that rises over the roof.
+        b.box("gloss", l / 4, roof - 22, 0.3, 6.4, 27, 0.6, { color: 0x8fb3a8 });
+        flat(b, "ntucMark", l / 4, roof + 0.6, 0.75, 6.4);
+        flat(b, "ntuc", l / 4 + 12.7, roof - 6.5, 0.35, 15.5);
         const mid = l / 2;
         const grey = 0x9aa5a2;
         b.box("plain", mid, 61.5, 0.75, 14, 14, 1.7, { color: grey, skip: "zZ" });
@@ -1297,6 +1311,7 @@ function ntuc(b: City): void {
       } else if (i === 11) {
         const x = l / 2 - 4.5;
         b.face("plain", V(x, roof - 16, 0.1), V(9, 0, 0), V(0, 16, 0), 0x8a6a45);
+        flat(b, "union", l / 2, roof - 6.4, 0.3, 7.4);
         b.face("plain", V(x, roof - 24, 0.1), V(9, 0, 0), V(0, 8, 0), 0x34403b);
         b.box("plain", l / 2, roof - 24.5, 0.9, 9, 0.5, 2, { color: 0x56645b });
         for (let k = 0; k < 4; k += 1)
@@ -2087,4 +2102,5 @@ export function buildSkyline(b: City): void {
   place(490, -210, float);
   place(-170, -40, andersonBridge);
   place(-240, 30, cavenaghBridge);
+  buildLogos(b);
 }

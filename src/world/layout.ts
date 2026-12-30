@@ -206,7 +206,7 @@ export const TREES: readonly ITree[] = [
   { x: -17, z: 23, height: 14, crown: 3.8, kind: "loose" },
   { x: -38.6, z: 120, height: 6.8, crown: 2.6, kind: "loose" },
   { x: -29.5, z: 98.5, height: 7, crown: 3.2, kind: "loose" },
-  { x: -84, z: 14, height: 13, crown: 4.4, kind: "loose" },
+  { x: -98, z: 23.2, height: 13.4, crown: 4.4, kind: "loose" },
   // On the road before the Fullerton.
   { x: -75, z: 53, height: 10.5, crown: 2.8, kind: "palm" },
   { x: -75, z: 45, height: 11.5, crown: 2.8, kind: "palm" },

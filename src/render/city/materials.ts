@@ -45,6 +45,7 @@ const COLOUR = [
   "leaf-frangipani.png",
   "leaf-palm.png",
   "leaf-rain.png",
+  "logos.png",
   "shutters.webp",
   "signs.png",
   "tex-bark.webp",
@@ -194,6 +195,14 @@ export function createSurfaces(t: CityTextures) {
     roughness: 0.42,
     vertexColors: true,
   });
+  // Blended, not cut: letters a few pixels high must stay whole in the small mip levels.
+  const logos = new MeshStandardNodeMaterial({
+    depthWrite: false,
+    transparent: true,
+    map: t["logos.png"],
+    roughness: 0.5,
+    vertexColors: true,
+  });
   const windows = new MeshStandardNodeMaterial({
     map: t["windows.webp"],
     roughness: 0.08,
@@ -334,6 +343,7 @@ export function createSurfaces(t: CityTextures) {
     shutters: surface(stained(t["shutters.webp"], grime, { roughness: 0.55, dirt: 0.5 }), 1, {
       atlas: [1024, 1024],
     }),
+    logos: surface(logos, 1, { atlas: [2048, 2048], castShadow: false }),
     signs: surface(signs, 1, { atlas: [2048, 2048] }),
     steel: surface(stained(t["bay-metal.webp"], grime, { metalness: 0.9, roughness: 0.28 }), 2),
     stone: surface(

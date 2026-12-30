@@ -941,7 +941,7 @@ function buildBridges(b: City): void {
       const long = p.distanceTo(q);
       const tile = way.f === 1 ? 2.2 : 4;
       const strip = (
-        key: "asphalt" | "paving" | "concrete",
+        key: "asphalt" | "paving" | "concrete" | "paint",
         a: number,
         ya: number,
         c: number,
@@ -961,15 +961,24 @@ function buildBridges(b: City): void {
         );
       // Off the ground a little, so the ramp's foot does not flicker with the street.
       const y = 0.03;
-      // `side` points to the left seen from above with z down, so the deck runs from + to -.
+      // `side` points to the left seen from above with z down, so the deck runs from - to +.
       strip(
         way.f === 1 ? "paving" : "asphalt",
-        half,
-        y,
         -half,
         y,
-        way.f === 1 ? 0xc9c9c6 : 0xaeb2b8,
+        half,
+        y,
+        way.f === 1 ? 0xc9c9c6 : stone ? 0x74777b : 0xaeb2b8,
       );
+      if (stone) {
+        const line = (off: number, wide: number): void =>
+          strip("paint", off - wide / 2, y + 0.02, off + wide / 2, y + 0.02, 0xd9dad6);
+        for (const s of [1, -1]) line(s * (half - 0.5), 0.15);
+        const lanes = Math.max(1, Math.round((way.w - 1) / 3.4));
+        // Three metres of paint, then a gap of about six.
+        if (Math.floor(run / 3) % 3 === 0)
+          for (let k = 1; k < lanes; k += 1) line(-half + 0.5 + (k * (way.w - 1)) / lanes, 0.12);
+      }
       for (const s of [1, -1]) {
         const [o, w] = [half * s, (half + 0.25) * s];
         const flip = s > 0;
