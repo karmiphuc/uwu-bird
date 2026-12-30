@@ -14,7 +14,7 @@ export const FINANCIAL = glaze(1.5, 2.1, 1, 0.84, 1, 0.03, 1, 0.8, 0x2c5a7e);
 const financialDark = glaze(1.5, 2.1, 1, 0.84, 1, 0.03, 1, 0.75, 0x1c3a5c);
 const lattice = glaze(1.5, 2.1, 0.9, 0.86, 1, 0.06, 1, 0.7, 0x44708c);
 const balconies = glaze(4.4, 3.5, 1, 0.62, 3, 0.03, 0.4, 0.55, 0x1d3752);
-const sail = glaze(1.6, 3.4, 0.9, 0.7, 1, 0.07, 0.8, 0.7, 0x344c5c, 0.1);
+const sail = glaze(1.6, 3.4, 0.9, 0.7, 1, 0.07, 0.8, 0.7, 0x4c5d60, 0.05);
 const sailHomes = glaze(1.8, 3.4, 0.9, 0.74, 1, 0.08, 0.6, 0.6, 0x24383a, 0.12);
 const greenGlass = glaze(1.6, 4.1, 0.95, 0.72, 1, 0.05, 1, 0.9, 0x35504f);
 const seaGlass = glaze(1.6, 4.1, 0.95, 0.72, 1, 0.05, 1, 0.6, 0x27454f);
@@ -37,7 +37,7 @@ export const STRIPES = glaze(6, 5.2, 1, 0.52, 4, 0.02, 0.3, 0.7, 0x3f5a70);
 const cage = glaze(9, 3.95, 1, 0.56, 6, 0.02, 0.6, 0.75, 0x263442);
 /** White panels with a dark joint at every storey. */
 const jointed = glaze(9, 3.95, 1, 0.1, 6, 0.01, 0.2, 0.3, 0x59636e);
-const cream = glaze(6, 3.9, 1, 0.46, 4, 0.02, 0, 0.7, 0x2c2e30);
+export const CREAM = glaze(6, 3.6, 1, 0.42, 5, 0.02, 0, 0.7, 0x1d2022);
 /** Smooth metal panels without a window, and the same with small deep windows. */
 export const PANELS = glaze(3, 4, 0.004, 0.004, 1, 0.01, 0.35, 0.1);
 export const METAL_GRID = glaze(2.6, 4.1, 0.82, 0.58, 1, 0.05, 0.35, 0.75, 0x2c363d);
@@ -46,10 +46,10 @@ export const OFFICE = glaze(3, 5.5, 0.9, 0.7, 2, 0.05, 0.3, 0.8, 0x39464c);
 const navy = glaze(1.6, 4.1, 0.95, 0.76, 1, 0.05, 1, 0.8, 0x2f4247);
 /** Bare wall. */
 export const BLANK = glaze(6, 4, 0.01, 0.01, 1, 0.01, 0, 0.1);
-const panels = glaze(6, 4, 1, 0.13, 4, 0.02, 0, 0.4, 0x7d8082);
-const bank = glaze(6, 4, 1, 0.5, 4, 0.03, 0, 0.85, 0x4a6664);
+const panels = glaze(6, 4, 0.94, 0.3, 4, 0.02, 0, 0.25, 0x4c5154);
+const bank = glaze(6, 4, 1, 0.58, 4, 0.03, 0, 0.8, 0x4a625e);
 const pinstripe = glaze(3.2, 4, 0.42, 0.98, 1, 0.04, 0, 0.8, 0x39485a);
-const granite = glaze(4.4, 3.95, 0.9, 0.46, 3, 0.05, 0, 0.8, 0x46564e);
+const granite = glaze(4.4, 3.95, 0.9, 0.46, 3, 0.05, 0, 0.55, 0x4a4238);
 const whiteBand = glaze(6, 4, 1, 0.42, 4, 0.035, 0, 0.85, 0x3d5266);
 const reclad = glaze(1.6, 4, 0.94, 0.8, 1, 0.05, 1, 0.55, 0x566a7a);
 export const LINES = glaze(3, 4.4, 1, 0.9, 2, 0.03, 1, 0.85, 0x20262f);
@@ -112,7 +112,7 @@ export const LOOKS: Readonly<Record<string, Look>> = {
   "Marina Bay Tower": (h) => ({
     r: 1,
     ...(h.t > 240
-      ? { c: 0x5a7080, rd: 316, rh: 18, s: sail }
+      ? { c: 0x748284, rd: 316, rh: 18, s: sail }
       : { c: 0x586866, rd: 290, rh: 8, s: sailHomes }),
   }),
   "Central Park Tower": { c: 0xb0aa9e, r: 1, rd: 20, rh: 8, s: sailHomes },
@@ -141,7 +141,7 @@ export const LOOKS: Readonly<Record<string, Look>> = {
   "UOB Plaza": false,
   w335574380: { c: 0x969389, s: uob },
   "One Raffles Place Tower 1": false,
-  "One Raffles Place Tower 2": { c: 0x666d6c, rc: 0x98a3a1, s: prow },
+  "One Raffles Place Tower 2": { c: 0x565c5d, rc: 0x7f8988, s: prow },
   "Republic Plaza": (h) =>
     h.b > 270
       ? false
@@ -155,7 +155,7 @@ export const LOOKS: Readonly<Record<string, Look>> = {
   Maybank: (h) => (h.b === 0 ? { c: 0xcfc9bc, s: slots } : false),
   BOC: (h) => ({ c: 0xf1f0ec, s: h.t < 30 ? BLANK : squares, t: Math.min(h.t, 168) }),
   "Six Battery Road": (h) =>
-    h.t < 20 ? { c: 0xa3a8a6, s: SMOKE, t: 15 } : { c: 0x46372e, s: granite },
+    h.t < 20 ? { c: 0xa3a8a6, s: SMOKE, t: 15 } : { c: 0x554736, s: granite },
   // Reclad in blue glass in 2024.
   "Singapore Land Tower": { c: 0x8c98a2, s: reclad },
   "Chevron House": { c: 0xeceeee, s: whiteBand },
@@ -177,8 +177,9 @@ export const LOOKS: Readonly<Record<string, Look>> = {
     if (h.t === 69) return { ...look, b: 62, t: 104 };
     return h.t === 148 && { ...look, b: 112, r: 1, rc: 0x3d6066, rd: 180, rh: 14, t: 158 };
   },
-  HSBC: { c: 0xa7bab6, s: bank },
-  "The Arcade": { c: 0xd2c4a2, s: cream },
+  HSBC: { c: 0x93a8a2, s: bank },
+  // Its tower, and the one beside it that the map has lost, are in skyline.ts.
+  "The Arcade": (h) => h.b === 0 && { c: 0xc4b49a, s: CREAM },
   "Tung Centre": { c: 0x2b3336, s: navy },
   "6 Raffles Quay": { c: 0x5a6a5c, s: greenGlass },
   "Hong Leong Building": { c: 0x6a5a50, s: granite },
@@ -292,7 +293,7 @@ export const housePaint = (h: IBuilding): number =>
 /** Parts without a name on the map, by the place of their first corner's building: x, z, reach. */
 const PLACES: readonly (readonly [number, number, number, Patch])[] = [
   // The financial centre's grey podium, and the framed glass pavilion on the promenade before it.
-  [-15, 811, 14, { c: 0x9b9a98, s: STRIPES }],
+  [-15, 811, 14, { c: 0x8b8b8a, s: STRIPES, t: 21.5 }],
   [69, 721, 6, { c: 0x868b8f, s: SMOKE }],
 ];
 const placed = (h: IBuilding): Patch | undefined => {

@@ -8,6 +8,7 @@ import { ALOFT, STRIDE, STYLES } from "./facade.js";
 import type { City } from "./furniture.js";
 import {
   BLANK,
+  CREAM,
   FINANCIAL,
   FINS,
   GRID,
@@ -460,6 +461,14 @@ function republicPlaza(b: City): void {
 function financialTerrace(b: City): void {
   const ring = part("Marina Bay Financial Centre Tower 1", (h) => h.b > 100);
   openFloors(b, ring, 151, 157, 1.2, 0x2a363e, 0xb9c6cf, 10);
+  // The grey frame that stands up from the podium between the towers.
+  b.at(3, 0, 762, 0.35, () => {
+    b.box("concrete", 0, 21.5, 0, 35, 15.4, 22, { color: 0x85868a });
+    b.box("gloss", 1.5, 23, -11, 29, 11.5, 0.3, { color: 0x3f4a54 });
+    for (let y = 25; y < 34; y += 1.6)
+      b.box("concrete", 1.5, y, -11.1, 29, 0.35, 0.3, { color: 0x77797c });
+    b.solid(0, 21.5, 0, 35, 15.4, 22);
+  });
   // Two seams that lean: the front block is a slab laid against the tower behind it, and the third
   // tower's wall widens to its foot. All these fronts look north, over the bay.
   const lean = (
@@ -642,6 +651,54 @@ function uobHall(b: City): void {
         b.box("concrete", 1 + (k * (l - 2)) / n, 0, -0.6, 1.7, 14, 1.7, { color: pale });
     });
   }
+}
+
+/**
+ * Two cream towers on Collyer Quay, placed from two photographs with solved cameras: the banded one of
+ * 1977, gone from the map since its rebuilding began in 2023, and the smaller one with a dark glass front.
+ */
+function creamTowers(b: City): void {
+  const [stone, roof] = [0xc4b49a, 0xa59b8a];
+  const at = (along: number, deep: number): P2 => [
+    -219.5 - along * 0.958 - deep * 0.285,
+    331.5 - along * 0.285 + deep * 0.958,
+  ];
+  const slab = (x0: number, x1: number, out: number): P2[] => [
+    at(x0, 19.3 + out),
+    at(x0, -out),
+    at(x1, -out),
+    at(x1, 19.3 + out),
+  ];
+  for (const ring of [slab(0, 21, 0), slab(31, 44, 0)]) {
+    fronts(b, ring, 0, 106, CREAM, 6, 3.6, stone);
+    fronts(b, ring, 106, 111.5, BLANK, 6, 4, stone);
+    lid(b, "concrete", ring, 110.4, roof);
+    b.prism(ring, 0, 111.5);
+  }
+  const core = slab(21, 31, 0.8);
+  fronts(b, core, 0, 118.5, BLANK, 6, 4, stone);
+  lid(b, "concrete", core, 118.5, roof);
+  b.prism(core, 0, 118.5);
+
+  const ne: P2 = [-227.6, 359.9];
+  const se: P2 = [-232.5, 377.7];
+  const sw: P2 = [-282.3, 364.2];
+  const nw: P2 = [-277.4, 346.4];
+  const seam: P2 = [se[0] + (ne[0] - se[0]) * 0.64, se[1] + (ne[1] - se[1]) * 0.64];
+  front(b, se, seam, 7, 78, SMOKE, 1.5, 4, 0x10141b);
+  front(b, sw, se, 7, 78, SMOKE, 1.5, 4, 0x10141b);
+  front(b, seam, ne, 7, 78, BLANK, 6, 4, stone);
+  front(b, ne, nw, 7, 78, BLANK, 6, 4, stone);
+  front(b, nw, sw, 7, 78, CREAM, 6, 3.6, stone);
+  const ring = [se, ne, nw, sw];
+  lid(b, "concrete", ring, 78, roof);
+  b.prism(ring, 7, 78);
+  // The crown is a short portal over the front, open towards the bay.
+  const back = (p: P2): P2 => [p[0] - 14.5, p[1] - 3.9];
+  const crown = inset([se, ne, back(ne), back(se)], 1.8);
+  fronts(b, crown, 78, 86.5, BLANK, 6, 4, stone);
+  lid(b, "concrete", crown, 86.5, roof);
+  b.prism(crown, 78, 86.5);
 }
 
 /** The square stone rims over the open crowns of the two UOB towers, and the glass strips below. */
@@ -1481,6 +1538,7 @@ export function buildSkyline(b: City): void {
   place(-400, 427, republicPlaza);
   place(-30, 735, financialTerrace);
   place(-216, 295, framedTower);
+  place(-245, 345, creamTowers);
   place(-740, 110, georgeStreet);
   place(-20, -120, esplanadeBridge);
   place(-125, -712, stamford);

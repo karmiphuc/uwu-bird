@@ -204,9 +204,9 @@ export function facadeMaterial(grime: Texture): MeshStandardNodeMaterial {
   const rooftop = hash(floor(across), kind, 2.2)
     .mul(105)
     .add(smoothstep(0.3, 0.32, fract(across)).mul(14))
-    .add(ragged.mul(26))
+    .add(ragged.mul(9))
     .add(8);
-  const over = positionWorld.y.add(askew.mul(9)).sub(rooftop);
+  const over = positionWorld.y.add(askew.mul(16)).sub(rooftop);
   // The towers in the mirror differ too, and the sky in it brightens with height.
   const block = mix(float(0.36), float(0.68), hash(floor(across.mul(1.7)), kind, 7.9));
   const drift = texture(

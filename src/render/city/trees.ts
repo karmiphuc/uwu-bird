@@ -234,6 +234,8 @@ interface ICrown {
   cards: number;
   size: number;
   colors: readonly number[];
+  /** How bright its leaves are beside those of the others. */
+  glow?: number;
   /** Limbs leave a leader that runs to the top, so leaves hang loose from near the ground up. */
   leader?: boolean;
 }
@@ -250,9 +252,10 @@ const CROWNS: Record<"rain" | "angsana" | "loose" | "lime", ICrown> = {
   },
   loose: {
     boughs: 6,
-    cards: 8,
+    cards: 5,
     // Here and there a spray in yellow flower.
     colors: [0xe8baff, 0xd8b4ff, 0xc8a8ff, 0xe4c4ff, 0xd0b0ff, 0xf0d4ff, 0xffd890],
+    glow: 1.5,
     fork: 0.16,
     leader: true,
     limbs: 11,
@@ -264,6 +267,7 @@ const CROWNS: Record<"rain" | "angsana" | "loose" | "lime", ICrown> = {
     boughs: 5,
     cards: 11,
     colors: [0xffe258, 0xf8dc66, 0xfff070],
+    glow: 1.7,
     fork: 0.2,
     limbs: 5,
     size: 0.85,
@@ -358,8 +362,9 @@ function broadTree(b: City, leaves: Leaves, t: ITree, look: ICrown, seed: number
         );
         return [
           look.colors[Math.floor(r(seedling, k + 60) * look.colors.length)] ?? 0xffffff,
-          (look.leader ? 0.5 + 0.5 * deep : 0.34 + 0.66 * deep ** 1.6) *
-            (0.62 + 0.38 * Math.min(1, Math.max(0, (o.y - heart.y) / (t.height * 0.22)))),
+          (look.glow ?? 1.1) *
+            (look.leader ? 0.62 + 0.38 * deep : 0.5 + 0.5 * deep ** 1.6) *
+            (0.74 + 0.26 * Math.min(1, Math.max(0, (o.y - heart.y) / (t.height * 0.22)))),
         ];
       },
     );
@@ -719,11 +724,12 @@ function farTree(leaves: Leaves, seed: number, heads: number, cards: number, fla
   const umbrella = flat > 0.4;
   const heart = V(0, h * (umbrella ? 0.6 : 0.56), 0);
   const [wide, high] = [h * flat, h * (umbrella ? 0.34 : 0.4)];
-  const radius = wide * (heads > 8 ? 0.42 : 0.56);
+  // Heads of leaves with sky between them, not one ball.
+  const radius = wide * (heads > 8 ? 0.36 : 0.5);
   for (let k = 0; k < heads; k += 1) {
     const a = k * 2.39996 + rand(seed, k) * 0.5;
     const y = 0.95 - (k / heads) * (umbrella ? 0.95 : 1.3);
-    const out = Math.sqrt(Math.max(0.03, 1 - y * y)) * (0.62 + 0.2 * rand(seed, k, 6));
+    const out = Math.sqrt(Math.max(0.03, 1 - y * y)) * (0.62 + 0.34 * rand(seed, k, 6));
     const at = heart
       .clone()
       .add(V(Math.sin(a) * out * wide, y * high * 0.68, Math.cos(a) * out * wide));
@@ -764,6 +770,16 @@ export interface ITrees {
   update(camera: PerspectiveCamera): void;
 }
 
+/** How one street tree's green differs from the next. */
+const GREENS = [
+  [1, 1, 1],
+  [0.86, 0.96, 1.05],
+  [1.3, 1.24, 0.9],
+  [0.78, 0.84, 0.86],
+  [1.12, 1.1, 1.3],
+  [1.75, 1.6, 0.85],
+  [1.2, 1.02, 0.95],
+] as const;
 /** The surveyed and planted trees of the real streets and parks. */
 function streetTrees(
   b: City,
@@ -824,7 +840,7 @@ function streetTrees(
     const young = x > -560 && x < -440 && z > -262 && z < -100 ? 0.78 : 1;
     const tall =
       young *
-      (([0.75, 0.8, 1.15][kind] as number) + rand(x, z) * ([0.5, 0.45, 0.45][kind] as number));
+      (([0.62, 0.75, 1][kind] as number) + rand(x, z) * ([0.72, 0.55, 0.65][kind] as number));
     const wide = tall * (0.9 + rand(x, z, 2) * 0.25) * (kind === 2 ? 1.25 : 1.05);
     const m = new Matrix4().compose(
       V(x, 0, z),
@@ -849,7 +865,14 @@ function streetTrees(
       name: string,
     ): InstancedMesh => {
       const mesh = new InstancedMesh(g, look, list.length);
-      list.forEach((m, n) => mesh.setMatrixAt(n, m));
+      list.forEach((m, n) => {
+        mesh.setMatrixAt(n, m);
+        if (!name.startsWith("leaves")) return;
+        // No two trees of a street are the same green: some are lime, some olive, some nearly blue.
+        const luck = rand(m.elements[12] as number, m.elements[14] as number, 9);
+        const hue = GREENS[Math.floor(luck * GREENS.length)] as readonly [number, number, number];
+        mesh.setColorAt(n, paint.setRGB(...hue));
+      });
       mesh.computeBoundingSphere();
       mesh.name = `${name}:${key}`;
       mesh.receiveShadow = true;
