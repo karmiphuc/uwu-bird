@@ -20,7 +20,7 @@ const greenGlass = glaze(1.6, 4.1, 0.95, 0.86, 1, 0.05, 1, 0.9, 0x587f84);
 const seaGlass = glaze(1.6, 4.1, 0.95, 0.86, 1, 0.05, 1, 0.84, 0x466a70);
 const paleGlass = glaze(1.6, 4.1, 0.95, 0.66, 1, 0.05, 1, 0.88, 0x6b8e98);
 const asia = glaze(1.5, 4.2, 0.96, 0.78, 1, 0.04, 1, 0.92, 0x3f6a94, 0.16);
-const ocean = glaze(1.5, 4.3, 1, 0.84, 1, 0.05, 0.5, 0.8, 0x708f8a);
+const ocean = glaze(1.5, 4.3, 1, 0.84, 1, 0.05, 0.5, 0.8, 0x5a7270);
 /** The tall dark glass of a hall between thin pale bars. */
 export const HALL = glaze(4, 1.25, 0.985, 0.94, 1, 0.02, 1, 0.85, 0x1f3438);
 export const SMOKE = glaze(1.5, 4, 0.94, 0.74, 1, 0.06, 1, 0.8, 0x3a4248);
@@ -31,13 +31,13 @@ export const FINS = glaze(1.2, 4.2, 0.5, 0.96, 1, 0.02, 0.8, 0.8, 0x2f363c);
 /** Thin pale floors and mullions before deep dark rooms. */
 const verdant = glaze(2.4, 4.2, 0.92, 0.82, 1, 0.05, 0.3, 0.55, 0x2f3d3b, 0.06);
 /** Dark green glass between slender upright ribs. */
-const upright = glaze(1.5, 4.2, 0.86, 0.97, 1, 0.03, 0.9, 0.84, 0x2c4a4a);
+const upright = glaze(1.5, 4.2, 0.86, 0.97, 1, 0.03, 0.9, 0.84, 0x4c6469);
 const grille = glaze(2.6, 3.6, 0.94, 0.58, 2, 0.06, 0, 0.3, 0x2f353a);
 /** Silver louvres before pale glass. */
 const silvered = glaze(3, 4.2, 0.96, 0.62, 2, 0.05, 0.4, 0.75, 0x566469);
 const ribbon = glaze(6, 4, 1, 0.56, 4, 0.03, 0, 0.85, 0x4a6680);
 export const STRIPES = glaze(6, 5.2, 1, 0.52, 4, 0.02, 0.3, 0.7, 0x3f5a70);
-const cage = glaze(9, 3.95, 1, 0.6, 6, 0.02, 0.6, 0.6, 0x3f5d78);
+const cage = glaze(9, 3.95, 1, 0.46, 6, 0.025, 0.35, 0.45, 0x24364e);
 /** White panels with a dark joint at every storey. */
 const jointed = glaze(9, 3.95, 1, 0.1, 6, 0.01, 0.2, 0.3, 0x59636e);
 export const CREAM = glaze(6, 3.6, 1, 0.42, 5, 0.02, 0, 0.7, 0x1d2022);
@@ -48,7 +48,7 @@ export const PANELS = glaze(3, 4, 0.004, 0.004, 1, 0.01, 0.35, 0.1);
 export const METAL_GRID = glaze(2.6, 4.1, 0.82, 0.58, 1, 0.05, 0.35, 0.75, 0x2c363d);
 export const GRID = glaze(2.6, 4.1, 0.66, 0.52, 1, 0.06, 0, 0.75, 0x46525c);
 export const OFFICE = glaze(3, 5.5, 0.9, 0.7, 2, 0.05, 0.3, 0.8, 0x39464c);
-const navy = glaze(1.6, 4.1, 0.95, 0.88, 1, 0.05, 1, 0.8, 0x3a525c);
+const navy = glaze(1.6, 4.1, 0.95, 0.88, 1, 0.05, 1, 0.8, 0x4a646f);
 /** Bare wall. */
 export const BLANK = glaze(6, 4, 0.01, 0.01, 1, 0.01, 0, 0.1);
 const panels = glaze(6, 4, 0.94, 0.3, 4, 0.02, 0, 0.25, 0x4c5154);
@@ -57,9 +57,8 @@ const pinstripe = glaze(3.2, 4, 0.42, 0.98, 1, 0.04, 0, 0.8, 0x39485a);
 const granite = glaze(4.4, 3.95, 0.92, 0.46, 3, 0.05, 0, 0.6, 0x3d4b4a);
 const whiteBand = glaze(6, 4, 1, 0.42, 4, 0.035, 0, 0.85, 0x3d5266);
 const reclad = glaze(1.6, 4, 0.94, 0.8, 1, 0.05, 1, 0.55, 0x566a7a);
-export const LINES = glaze(3, 4.4, 1, 0.9, 2, 0.03, 1, 0.85, 0x3a404b);
+export const LINES = glaze(3, 4.4, 1, 0.9, 2, 0.03, 1, 0.85, 0x565b60);
 const prow = glaze(3, 2.1, 1, 0.74, 2, 0.02, 1, 0.3, 0x565a5b, 0.05);
-const harbour = glaze(2.6, 3.7, 0.93, 0.84, 1, 0.05, 0.3, 0.8, 0x34474c, 0.1);
 const gold = glaze(3.4, 3.5, 0.9, 0.66, 2, 0.05, 0, 0.85, 0x9a8a60);
 const silver = glaze(1.5, 4.1, 0.9, 0.76, 1, 0.05, 1, 0.9, 0x7d97a4);
 const drum = glaze(6.2, 3, 0.74, 0.7, 3, 0.05, 0, 0.2, 0x14191c);
@@ -169,10 +168,10 @@ export const LOOKS: Readonly<Record<string, Look>> = {
     h.t === 158
       ? { c: 0xd3d8dd, s: jointed, t: 147 }
       : h.t === 100
-        ? { c: 0x5a7284, s: cage, t: 147 }
+        ? { c: 0x5c748c, s: cage, t: 147 }
         : h.t === 70
-          ? { c: 0x6a8090, s: cage, t: 100 }
-          : { c: 0xc6cbd0, s: cage },
+          ? { c: 0x64809a, s: cage, t: 100 }
+          : { c: 0x64809a, s: cage },
   "CIMB Plaza": { c: 0xe6ebee, s: ribbon },
   // Three blocks of glass with open gardens between them; the gardens are in skyline.ts.
   "MYP Centre": (h) => {
@@ -185,7 +184,7 @@ export const LOOKS: Readonly<Record<string, Look>> = {
   HSBC: { c: 0x93a8a2, s: bank },
   // Its tower, and the one beside it that the map has lost, are in skyline.ts.
   "The Arcade": (h) => h.b === 0 && { c: 0xc4b49a, s: CREAM },
-  "Tung Centre": { c: 0x2b3336, s: navy },
+  "Tung Centre": { c: 0x4f6470, s: navy },
   "6 Raffles Quay": { c: 0x5a6a5c, s: greenGlass },
   "Hong Leong Building": { c: 0x6a5a50, s: granite },
   "18 Robinson": { c: 0x5c7486, s: facet },
@@ -265,7 +264,7 @@ export const LOOKS: Readonly<Record<string, Look>> = {
   "Asian Civilisations Museum": { c: 0xf0ece2, r: 3, rc: 0xb0604e, rh: 5, s: classic },
   "The Arts House": { c: 0xd6cfbd, r: 0, s: classic },
   "Central Fire Station": { c: 0xb4604c, s: classic },
-  "The Fullerton Bay Hotel": { c: 0x574640, s: harbour },
+  "The Fullerton Bay Hotel": false,
   "F1 Pit Building": { c: 0xd0d3d4, s: mallFront },
   "Singapore Conference Hall": { c: 0xc8bba4, s: mullions },
   "SGX Centre": { c: 0xb4babc, s: officeGlass },

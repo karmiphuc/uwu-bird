@@ -1696,7 +1696,7 @@ function cliffordPier(b: City): void {
   b.district = "hero-clifford";
   const ring = outward(outline("Clifford Pier"));
   const white = 0xf0ece2;
-  const salmon = 0xc4685e;
+  const salmon = 0xc8442f;
   fronts(b, inset(ring as P2[], 0.9), 0, 6.6, SMOKE, 1.6, 6.6, 0x4a5052, true);
   ring.forEach((p, i) => {
     const q = ring[(i + 1) % ring.length] as P2;

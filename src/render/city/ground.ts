@@ -228,7 +228,7 @@ function farTowns(): Mesh {
     ];
     at.makeScale(w, h, deep).setPosition(x, 0, z);
     // White, cream and rose: the colours of the housing estates.
-    put([0xd6d4cd, 0xcfc3a8, 0xc9a296, 0xdcdcd8, 0xb4bcc2, 0xd8cfbd][i % 6] as number);
+    put([0xb4b1a9, 0xaa9c82, 0xa67f73, 0xbebdb8, 0x8b949b, 0xb1a796][i % 6] as number);
     for (let k = 0; k < LOWER; k += 1) {
       const [r, a] = [60 + rand(i, k, 1) * 420, rand(i, k, 2) * Math.PI * 2];
       const [px, pz] = [x + Math.sin(a) * r, z + Math.cos(a) * r];
@@ -242,7 +242,7 @@ function farTowns(): Mesh {
       put(
         green
           ? 0x3f5138
-          : ([0xdad8d2, 0xd3c8b0, 0xc4a79a, 0xc9ccce, 0xb06a4e][(i + k) % 5] as number),
+          : ([0xb0ada6, 0xa89c84, 0x9a7d70, 0x9aa0a4, 0x8a4c36][(i + k) % 5] as number),
       );
     }
   }

@@ -245,29 +245,36 @@ function oneShenton(b: City): void {
   });
 }
 
-/** Clifford Pier's old revolving restaurant: a ribbed white saucer on a stem. */
+/** The old revolving restaurant behind Clifford Pier: a grey drum with a ring of windows, a smaller
+ * ring under it and a cylinder on top, on one stout stem among slim columns. Heights from a photograph. */
 function oueTower(b: City): void {
   const [x, z] = middle(part("OUE Tower"));
-  const lathe = (key: "plain" | "glass" | "concrete", color: number, ...p: P2[]): void =>
+  const lathe = (key: "plaster" | "glass" | "concrete", color: number, ...p: P2[]): void =>
     b.lathe(key, x, z, p, 48, color);
-  lathe("plain", 0xdedbd2, [13.6, 0], [13.6, 1]);
+  const [pale, worn, pane] = [0xc4c2ba, 0x9a9890, 0x2b3539];
+  lathe("plaster", 0xdedbd2, [13.6, 0], [13.6, 1]);
   lathe("glass", 0x8a979c, [13.2, 1], [13.2, 9]);
-  lathe("plain", 0xe6e3da, [13.2, 9], [14.4, 9.6], [14.4, 11], [6.4, 11.4]);
-  lathe("plain", 0xd4d1c8, [6.4, 11.4], [6, 25]);
-  lathe("plain", 0xd9d6cd, [6, 25], [12.6, 28.6], [16.4, 30.4]);
-  lathe("glass", 0x54636a, [15.2, 30.4], [15.6, 33.6]);
-  lathe("plain", 0xeceae3, [16.6, 33.4], [17, 34.8], [12, 36.2], [0, 36.8]);
-  lathe("concrete", 0xe0ddd4, [6.8, 36.2], [6.4, 39], [0, 39.2]);
+  lathe("plaster", pale, [13.2, 9], [14.4, 9.6], [14.4, 11], [2.9, 11.3], [2.7, 26]);
+  lathe("concrete", worn, [2.7, 25.6], [11.6, 25.9], [12.6, 26.6]);
+  lathe("plaster", pale, [12.6, 26.6], [12.6, 27.4], [10.6, 27.5]);
+  lathe("glass", pane, [10.6, 27.4], [10.6, 29.4]);
+  lathe("concrete", worn, [10.4, 29.3], [14.6, 30.4], [16.1, 32]);
+  lathe("plaster", pale, [16.1, 32], [16.2, 32.8], [15.5, 32.9]);
+  lathe("glass", pane, [15.5, 32.8], [15.5, 35.2]);
+  lathe("plaster", pale, [15.6, 35.1], [16.5, 35.6], [16.5, 36.7], [13, 37.1], [6.3, 37.3]);
+  lathe("plaster", 0xd8d6cf, [6.3, 37], [6.3, 42], [5.8, 42.2], [0, 42.4]);
   for (let k = 0; k < 40; k += 1) {
     const a = (k / 40) * TAU;
     const at = (r: number, y: number): Vector3 => V(x + Math.sin(a) * r, y, z + Math.cos(a) * r);
-    b.tube("plain", [at(6.6, 25.2), at(13, 28.8), at(17, 31), at(17, 34)], 0.24, 4, 0xf1efe8);
-    if (k % 2 === 0) b.bar("plain", at(13.7, 0), at(13.9, 9.4), 0.26, 0xf1efe8, 5);
+    b.bar("plaster", at(15.8, 32.6), at(15.8, 35.4), 0.17, pale, 4);
+    if (k % 2 === 0) b.bar("plaster", at(13.7, 0), at(13.9, 9.4), 0.26, 0xe4e2da, 5);
+    if (k % 8 === 0) b.bar("plaster", at(5.6, 11), at(5.6, 26), 0.3, 0xd2d0c8, 8);
   }
   b.pillar(x, 0, z, 14, 11);
-  b.pillar(x, 11, z, 6.5, 17);
-  b.pillar(x, 28, z, 17, 9);
-  b.pillar(x, 37, z, 6.8, 2);
+  b.pillar(x, 11, z, 5.5, 14.6);
+  b.pillar(x, 25.6, z, 12.6, 4.4);
+  b.pillar(x, 30, z, 16.5, 7);
+  b.pillar(x, 37, z, 6.3, 5.4);
 }
 
 /** A flat wall that leans: the picture of the front stays upright on it. */
@@ -958,21 +965,113 @@ function georgeStreet(b: City): void {
   }
 }
 
-/** The pool and gardens on the roof of the glass hotel over the water. */
+/** The hotel on the quay beside Clifford Pier: a frame of blue glass, balconies with red brown walls
+ * set back between, a tall white porch towards the pier; a garden, a pool and an oval sail on the roof. */
 function harbourHotel(b: City): void {
   const ring = part("The Fullerton Bay Hotel", (h) => h.t === 25);
+  const [top, storey, back] = [25, 3.7, 1.7];
+  const [blue, slab, brown] = [0x8ba3b6, 0xa3adb0, 0x6b4238];
+  const core = inset(ring, back) as Outline;
+  fronts(b, core, 0, top - 0.2, SMOKE, 1.5, storey, brown, true);
+  lid(b, "concrete", ring, top, 0xa8a59c);
+  b.prism(ring, 0, top);
+  for (const [i, p] of ring.entries()) {
+    const q = ring[(i + 1) % ring.length] as P2;
+    const long = Math.hypot(q[0] - p[0], q[1] - p[1]);
+    // The two fronts seen over the bay: the one to the water, and the one to the pier.
+    const bay = p[0] > -80 && q[0] > -80;
+    const pier = p[1] < 386 && q[1] < 386;
+    b.at(p[0], 0, p[1], Math.atan2(p[1] - q[1], q[0] - p[0]), () => {
+      // Outside is +z here; x runs from p to q.
+      const z = -back / 2;
+      const pane = (x0: number, x1: number, y0: number, y1: number): void =>
+        b.box("glass", (x0 + x1) / 2, y0, z, x1 - x0, y1 - y0, back, { color: blue });
+      // Where the balconies are, and the lowest of their floors.
+      const open: readonly (readonly [number, number, number])[] = bay
+        ? [[3, long - 4.5, 0]]
+        : pier
+          ? [[16, long - 14, 3]]
+          : [[4, long - 4, 0]];
+      pane(0, long, top - 2.8, top);
+      for (let k = 1; k <= 6; k += 1)
+        b.box("metal", long / 2, k * storey - 0.1, z + 0.05, long, 0.1, back, { color: 0x7d8d98 });
+      let x = 0;
+      for (const [from, to, first] of open) {
+        pane(x, from, 0, top - 2.8);
+        x = to;
+        for (let k = Math.max(1, first); k <= 6; k += 1)
+          b.box("concrete", (from + to) / 2, k * storey - 0.36, z, to - from, 0.36, back + 0.3, {
+            color: slab,
+          });
+        const n = Math.round((to - from) / 4.1);
+        for (let k = 1; k < n; k += 1)
+          b.box(
+            "concrete",
+            mix(from, to, k / n),
+            first * storey,
+            z - 0.1,
+            0.28,
+            (6 - first) * storey,
+            back - 0.3,
+            { color: brown },
+          );
+        for (let k = first; k < 6; k += 1)
+          b.box("glass", (from + to) / 2, k * storey, 0, to - from, 1, 0.06, { color: 0x6b7f8a });
+        if (first > 0) {
+          // White lintel on tall square columns; the hall behind lies in the dark.
+          b.box("plaster", (from + to) / 2, 8.9, 0.1, to - from, 1.9, 1, { color: 0xeeece4 });
+          b.box("concrete", (from + to) / 2, 0, z - 0.6, to - from, 8.9, 0.3, { color: 0x14181a });
+          for (let k = 0; k <= 6; k += 1)
+            b.box("plaster", mix(from + 0.5, to - 0.5, k / 6), 0, -0.2, 0.8, 8.9, 0.8, {
+              color: 0xe4dfcf,
+            });
+        }
+      }
+      pane(x, long, 0, top - 2.8);
+    });
+  }
   const [x, z] = middle(ring);
-  const [p, q] = edges(ring).sort((a, c) => c[2] - a[2])[0] as [P2, P2, number];
-  b.at(x, 25, z, Math.atan2(p[1] - q[1], q[0] - p[0]), () => {
-    b.box("concrete", 0, 0, 0, 30, 1.5, 11, { color: 0xc9bda6 });
-    b.box("glass", 3, 1.5, 0, 20, 0.06, 5, { color: 0x4fb4cc });
-    b.box("plaster", -17, 0, 0, 9, 4.4, 11, { color: 0xddcfae });
-    b.box("metal", -17, 4.4, 0, 11, 0.4, 13, { color: 0x9fa5a0 });
-    b.solid(-1, 0, 0, 30, 1.6, 11);
-    b.solid(-17, 0, 0, 11, 4.8, 13);
+  const [p, q] = edges(ring).sort((c, d) => d[2] - c[2])[0] as [P2, P2, number];
+  b.at(x, top, z, Math.atan2(p[1] - q[1], q[0] - p[0]), () => {
+    b.box("concrete", 0, 0, 0, 30, 1.2, 11, { color: 0xc9bda6 });
+    b.box("glass", 3, 1.2, 0, 20, 0.06, 5, { color: 0x4fb4cc });
+    b.box("planks", -14, 0, 6, 17, 3.4, 9, { color: 0xc9a878 });
+    b.box("metal", -14, 3.4, 6, 18, 0.35, 10, { color: 0xb9ac94 });
+    b.solid(-1, 0, 0, 30, 1.3, 11);
+    b.solid(-14, 0, 6, 18, 3.8, 10);
   });
+  // The oval sail over the bar at the corner by the water.
+  const [ox, oz] = [-86, 418];
+  const sail = (r: number, y: number): Vector3[] =>
+    Array.from({ length: 25 }, (_, k) => {
+      const a = (k / 24) * TAU;
+      return V(ox + Math.sin(a) * r * 0.55, y, oz + Math.cos(a) * r);
+    });
+  const [rim, crown] = [sail(12, top + 2.9), sail(4, top + 4.4)];
+  for (let k = 0; k < 24; k += 1) {
+    const four = [rim[k], rim[k + 1], crown[k + 1], crown[k]] as [
+      Vector3,
+      Vector3,
+      Vector3,
+      Vector3,
+    ];
+    const uv: [number, number][] = [
+      [0, 0],
+      [1, 0],
+      [1, 1],
+      [0, 1],
+    ];
+    b.quad("plaster", four, uv, 0xe9e4d6);
+    b.quad("plaster", [four[3], four[2], four[1], four[0]], uv, 0xbdb8aa);
+    if (k % 4 === 0) {
+      const f = rim[k] as Vector3;
+      b.bar("metal", V(f.x, top, f.z), f, 0.1, 0xd0ccc0, 5);
+    }
+  }
+  b.poly("plaster", crown.slice(0, 24), 0xe9e4d6);
+  b.solid(ox, top + 2.9, oz, 13, 1.5, 24);
   for (const { p: s, k } of round(inset(ring, 2.4) as Outline, 5))
-    shrub(b, s[0], 25, s[1], 1.6 + rand(k, s[0]) * 1.4, 0x8f9f68, k);
+    shrub(b, s[0], top, s[1], 1.6 + rand(k, s[0]) * 1.4, 0x8f9f68, k);
 }
 
 /** A dark glass disc on a drum: the new Supreme Court. */

@@ -857,7 +857,8 @@ function streetTrees(
     )
       continue;
     // Young trees stand along the river across from Boat Quay.
-    const young = x > -560 && x < -440 && z > -262 && z < -100 ? 0.78 : 1;
+    // Those by the bay's south shore were planted not long ago.
+    const young = x > -560 && x < -440 && z > -262 && z < -100 ? 0.78 : z > 600 ? 0.62 : 1;
     // Two old giants stand before the museum, by the Padang.
     const giant = Math.hypot(x + 346.2, z + 231.4) < 1.5 ? 1.35 : 1;
     // Those on the raised walk are low and broad, but for one that looks over them all.
@@ -906,7 +907,10 @@ function streetTrees(
         const luck = rand(m.elements[12] as number, m.elements[14] as number, 9);
         const hue = GREENS[Math.floor(luck * GREENS.length)] as readonly [number, number, number];
         const light = rise(m.elements[12] as number, m.elements[14] as number) > 0 ? 1.55 : 1;
-        mesh.setColorAt(n, paint.setRGB(...hue).multiplyScalar(light));
+        paint.setRGB(...hue).multiplyScalar(light);
+        // Along the south shore they are all of one dark, blue green.
+        if ((m.elements[14] as number) > 600) paint.setRGB(0.62, 0.78, 1.15);
+        mesh.setColorAt(n, paint);
       });
       mesh.computeBoundingSphere();
       mesh.name = `${name}:${key}`;
