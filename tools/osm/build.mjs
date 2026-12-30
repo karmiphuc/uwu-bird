@@ -447,6 +447,7 @@ const plant = (x, z, kind, gap) => {
   // The Padang's near corner is open: four rain trees, and the clubhouse in full view.
   if (x > -372 && x < -235 && z > -338 && z < -192 && !PADANG.some(([a, b]) => Math.hypot(a - x, b - z) < 0.5)) return;
   if (x > 380 && x < 575 && z > -190 && z < -90) return; // the Float's stage is a football pitch
+  if (Math.hypot(x + 584, z - 62.5) < 1) return; // an awning hangs there
   if (cell(maps.water, x, z) > -1.6 || cell(maps.road, x, z) > -0.9 || blocked(x, z)) return;
   const [i, j] = [Math.floor(x / 10), Math.floor(z / 10)];
   for (let a = -1; a <= 1; a += 1) for (let b = -1; b <= 1; b += 1) for (const o of near.get(`${i + a},${j + b}`) ?? []) if (Math.hypot(o[0] - x, o[1] - z) < gap) return;

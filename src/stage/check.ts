@@ -33,7 +33,9 @@ export function checkCity(city: ICity): string[] {
     else if (Math.abs(gap - 0.3) > 0.07)
       wrong.push(`perch ${p.id}: surface is ${(0.3 - gap).toFixed(2)} m off`);
     if (inside(p.x, p.y + 0.12, p.z))
-      wrong.push(`perch ${p.id}: the bird would stand inside a solid`);
+      wrong.push(
+        `perch ${p.id}: the bird would stand inside a solid (${p.x.toFixed(1)}, ${p.y.toFixed(2)}, ${p.z.toFixed(1)})`,
+      );
   }
   const height = { bed: 0.55, bench: 0.45, mat: 0.02, stand: 0, stool: 0.45 } as const;
   for (const a of ANCHORS) {

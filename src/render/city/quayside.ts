@@ -784,7 +784,7 @@ function landings(b: City): void {
       for (const z of [-1.08, 0.86])
         for (let y = 0.34; y < 2.5; y += 0.17) b.box("metal", s * 6.54, y, z, 0.07, 0.1, 0.7, slat);
     }
-    b.solid(0, 0, 0, 13.2, 3.7, 3.2);
+    b.solid(0, 0, 0, 13.2, 3.55, 3.2);
     b.perch("kiosk", 0, 3.64, 0.4, 0);
   });
   const yaw = Math.atan2(-0.337, 0.941);
