@@ -862,20 +862,14 @@ function oneFullerton(b: City): void {
         return V(x, roof(x, z) + lift, z);
       };
       const n = Math.ceil((x1 - x0) / 2);
-      skin(b, "concrete", (u, v) => at(u, v, 0.6), n, 8, { color: 0x827e78 });
-      // Standing seams run up the metal.
-      for (let k = 1; k < n / 1.5; k += 1)
-        b.tube(
-          "concrete",
-          Array.from({ length: 6 }, (_, j) => at((k * 1.5) / n, j / 5, 0.62)),
-          0.05,
-          4,
-          0x6c6863,
-        );
+      skin(b, "plain", (u, v) => at(u, v, 0.6), n, 8, { color: 0xa49d97 });
+      // Follow the same vertices as the curved sheet so each seam stays just above it.
+      for (let k = 1; k < n; k++)
+        skin(b, "plain", (u, v) => at((k + u * 0.025) / n, v, 0.64), 1, 8, { color: 0x918a85 });
       skin(b, "metal", (u, v) => at(u, v, 0), n, 8, { color: 0x4a4e50, flip: true });
       for (const v of [0, 1])
         skin(b, "plaster", (u, k) => at(v ? u : 1 - u, v, k * 0.6), n, 1, {
-          color: 0xa9a59d,
+          color: 0xb4ada7,
           flip: v === 1,
         });
     };
@@ -969,18 +963,43 @@ function oneFullerton(b: City): void {
           b.bar("metal", at(t, 3.5, 0), at(t, 3.5, 2.7), 0.05, 0x2b2b2d, 5);
       }
     });
-    // The terrace in the dip: a band of teal glass, planters, and a canopy on thin posts.
-    b.box("paving", -29, 13.1, 3, 58, 0.3, 23.6, { color: 0xb9b5ab });
-    front(b, [-58, -8.8], [0, -8.8], 8.3, 13.9, HALL, 4, 1.4, 0x7fb0b8);
-    front(b, [0, -8.8], [0, 14.6], 8.3, 13.9, BLANK, 6, 4, 0x8f8b84);
-    front(b, [-58, 14.6], [-58, -8.8], 12, 13.9, HALL, 4, 1.25, 0x7f898b);
-    b.box("concrete", -32, 17.1, -0.5, 80, 0.3, 19, { color: 0x9b978f });
-    b.box("concrete", -26, 13.4, 5, 50, 3.7, 12, { color: 0x6b6258 });
-    for (let x = -57; x <= 3; x += 5)
-      b.bar("metal", V(x, 13.2, -7.6), V(x, 17.1, -7.6), 0.13, 0xa9aaa6, 6);
-    for (let k = 0; k < 22; k += 1)
-      shrub(b, -54 + k * 2.4, 13.4, -2.6, 1 + rand(k, 3) * 0.9, 0x9aab72, k);
-    b.solid(-29, 6, 2, 58, 11.4, 21);
+    // The terrace in the dip: pale glass facing the bay, below an open colonnade.
+    b.box("plain", -29, 13.1, 3, 58.3, 0.3, 23.9, { color: 0xc4c0b8 });
+    b.face("gloss", V(0, 8.3, -8.8), V(-58, 0, 0), V(0, 4.8, 0), 0x9cc3c9);
+    for (let i = 0; i <= 40; i++)
+      b.face("plain", V(-i * 1.45 + 0.035, 8.3, -8.86), V(-0.07, 0, 0), V(0, 4.8, 0), 0x697f85);
+    for (const y of [9.9, 11.5])
+      b.face("plain", V(0, y, -8.92), V(-58, 0, 0), V(0, 0.1, 0), 0xd3dcdb);
+    front(b, [0, 14.6], [0, -8.8], 8.3, 13.1, HALL, 1.45, 1.6, 0x9cc3c9);
+    front(b, [-58, -8.8], [-58, 14.6], 12, 13.1, HALL, 1.45, 1.25, 0x9cc3c9);
+    const canopy = Array.from({ length: 40 }, (_, i): P2 => {
+      const a = (i * TAU) / 40;
+      return [-30 + 40 * Math.sin(a), 11 * Math.cos(a)];
+    });
+    band(b, canopy, 17.1, 17.36, 0xe3e0da);
+    for (let x = -56; x <= -4; x += 4) {
+      b.bar("plain", V(x, 13.35, -7.6), V(x, 17.15, -7.6), 0.1, 0xf2f1ea, 6);
+      b.pillar(x, 13.4, -7.6, 0.1, 3.7);
+    }
+    for (let x = -54; x <= -6; x += 8) {
+      b.box("plain", x, 13.4, -1, 4.8, 3.7, 0.3, { color: 0xb5aea6, skip: "yY" });
+      b.solid(x, 13.4, -1, 4.8, 3.7, 0.3);
+    }
+    for (let k = 0; k < 22; k++) {
+      const x = -54 + k * 2.4;
+      shrub(b, x, 13.4, -2.6, 0.9 + rand(k, 3) * 0.7, 0x9aab72, k);
+      if (k % 4 === 1) {
+        b.bar("palmBark", V(x, 13.35, -3), V(x + 0.3, 15.5, -3), 0.08, 0xbfa98d, 5);
+        shrub(b, x + 0.3, 14.95, -3, 1.65, 0xb6c78c, k + 31);
+      }
+    }
+    // Feet and sill behind the freestanding One Fullerton lettering in logos.ts.
+    b.at(2.94, 0, -10.75, 2.355 - Math.atan2(sin, cos), () => {
+      b.box("plain", 0, 14, 0, 9, 0.1, 0.14, { color: 0xd5d4ce });
+      for (const x of [-4, 0, 4])
+        b.box("plain", x, 12.65, 0, 0.08, 1.35, 0.08, { color: 0xb4b5b1, skip: "yY" });
+    });
+    b.solid(-29, 6, 3, 58, 7.4, 23.6);
     for (let i = 0; i < 44; i += 1) {
       const x = -86 + i * 4;
       if (x > -58 && x < 0) continue;

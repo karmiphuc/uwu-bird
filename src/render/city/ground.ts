@@ -579,57 +579,89 @@ function steps(
   riser: number,
 ): void {
   const old = key === "stone";
-  const shore = old ? blocks(edge, 1.25) : edge;
-  const side = sideways(shore);
+  const stone = 1.75;
+  const shore = old
+    ? blocks(
+        edge.filter(([x, z], i) => {
+          const prev = edge[i - 1];
+          return !prev || Math.hypot(x - prev[0], z - prev[1]) >= 0.8;
+        }),
+        stone,
+      )
+    : edge;
+  // Look four stones each way at tight bends so the outer treads don't fold over.
+  const side = old
+    ? shore.map((_, i): Line[number] => {
+        const a = shore[Math.max(0, i - 4)] as Line[number];
+        const c = shore[Math.min(shore.length - 1, i + 4)] as Line[number];
+        const yaw = Math.atan2(a[1] - c[1], c[0] - a[0]);
+        return [Math.sin(yaw), Math.cos(yaw)];
+      })
+    : sideways(shore);
+  const courses = old ? 9 : count;
+  const tread = old ? 0.35 : wide;
   const at = (i: number, out: number, y: number): Vector3 => {
-    const [p, s] = [shore[i], side[i]] as [readonly [number, number], readonly [number, number]];
-    // Centuries of tides: no two old stones lie quite level or in line.
-    const [a, c] = old
-      ? [
-          out + (rand(i, Math.round(out * 7)) - 0.5) * 0.42,
-          (rand(i, Math.round(out * 5), 2) - 0.5) * 0.16,
-        ]
-      : [out, 0];
-    return V(p[0] - s[0] * a, y + (out > 0 ? c : 0), p[1] - s[1] * a);
+    const [p, s] = [shore[i], side[i]] as [Line[number], Line[number]];
+    return V(p[0] - s[0] * out, y, p[1] - s[1] * out);
   };
-  for (let k = 0; k < count; k += 1) {
-    const [y, near] = [-drop * (k + 1), k * wide];
+  for (let k = 0; k < courses; k += 1) {
+    const near = k * tread;
     let run = 0;
     for (let i = 0; i + 1 < shore.length; i += 1) {
       const [p, q] = [shore[i], shore[i + 1]] as [Line[number], Line[number]];
       const long = Math.hypot(q[0] - p[0], q[1] - p[1]);
       if (long < 0.01 || long > 110) continue;
-      // Pair the old treads into five courses, about one slab per 1.25 m block.
-      const course = Math.floor(k / 2);
-      const scale = old ? 5 : 3;
-      const [u0, u1] = [run / scale, (run + long) / scale];
+      const [u0, u1] = [run / 3, (run + long) / 3];
       run += long;
-      const v = old ? course / 8 : k * 0.37;
+      const v = k * 0.37;
       const uv = (h: number): [number, number][] => [
         [u1, v],
         [u0, v],
         [u0, v + h],
         [u1, v + h],
       ];
-      const [f, g] = [near + wide, i + 1];
-      const moss = old && y < -1.1 - rand(i, 7) * 0.38;
+      const g = i + 1;
+      // A single dark bed shows through the joints and the occasional missing block.
+      if (old && k === 0) {
+        const toe = courses * tread + 0.15;
+        b.quad(
+          "plain",
+          [at(g, toe, -2), at(i, toe, -2), at(i, 0, -0.34), at(g, 0, -0.34)],
+          uv(1),
+          0x302c29,
+        );
+      }
+      if (old && rand(i, k, 7) < 0.028) continue;
+      const y = -drop * (k + 1) + (old ? (rand(i, k, 1) - 0.5) * 0.04 : 0);
+      const f = near + tread + (old ? (rand(i, k, 2) - 0.5) * 0.24 : 0);
+      const back = old && k > 0 ? near - 0.13 : near;
+      // Stagger the ends, keeping both ends of each stone at one height.
+      const end = (j: number, d: number, h: number): Vector3 => {
+        const point = at(j, d, h);
+        if (!old) return point;
+        const gap = j === i ? 0.014 : -0.014;
+        const shift = (rand(j, k, 4) - 0.5) * 0.35;
+        const offset = (j === 0 || j === shore.length - 1 ? 0 : shift) + gap;
+        return point.lerp(at(j + (offset > 0 ? 1 : -1), d, h), Math.abs(offset) / stone);
+      };
+      const moss = old && y < -1.1 - rand(i, 7) * 0.35;
       const tone = !old
         ? top
         : moss
-          ? 0x50523a
-          : [0x847b6b, 0x6a6356, 0x928878, 0x787060][Math.floor(rand(i, course, 3) * 4)];
+          ? 0x51523e
+          : [0x86766e, 0x76665d, 0x96857a, 0x80716a][Math.floor(rand(i, k, 3) * 4)];
       b.quad(
         old ? "paving" : key,
-        [at(g, f, y), at(i, f, y), at(i, near, y), at(g, near, y)],
-        uv(old ? 0.125 : wide / 3),
+        [end(g, f, y), end(i, f, y), end(i, back, y), end(g, back, y)],
+        uv(tread / 3),
         tone,
       );
-      const foot = y - drop - 0.02;
+      const foot = y - drop + (old ? 0.02 : -0.02);
       b.quad(
-        key,
-        [at(g, f, foot), at(i, f, foot), at(i, f, y), at(g, f, y)],
-        uv(old ? 0.125 : drop / 3),
-        !old ? riser : moss ? 0x373a29 : k % 2 ? 0x423e36 : tone,
+        old ? "paving" : key,
+        [end(g, f, foot), end(i, f, foot), end(i, f, y), end(g, f, y)],
+        uv(drop / 3),
+        old ? (moss ? 0x3e4230 : 0x695952) : riser,
       );
     }
   }

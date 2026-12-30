@@ -196,11 +196,13 @@ export function createSurfaces(t: CityTextures) {
     vertexColors: true,
   });
   // Blended, not cut: letters a few pixels high must stay whole in the small mip levels.
-  const logos = new MeshStandardNodeMaterial({
+  const logos = new MeshPhysicalNodeMaterial({
     depthWrite: false,
     transparent: true,
     map: t["logos.png"],
-    roughness: 0.5,
+    // Black ink must not shine grey.
+    roughness: 1,
+    specularIntensity: 0,
     vertexColors: true,
   });
   // The small mip levels thin the strokes; a far sign still has to be as dark as a near one.
