@@ -484,8 +484,10 @@ function buildQuays(b: City): void {
         else {
           // The promenade before One Fullerton has a plain wall of stained concrete.
           const plain = p.x > -70 && p.x < 13 && p.z > 26 && p.z < 209;
-          const stone = farBank(p.x, p.z) ? 0x8f887c : plain ? 0x9b968b : 0x7f8080;
-          const key = plain ? "concrete" : "stone";
+          const far = farBank(p.x, p.z);
+          const old = nearBank(p.x, p.z);
+          const stone = far ? 0x7d7669 : old ? 0x787060 : plain ? 0x9b968b : 0x7f8080;
+          const key = plain ? "concrete" : old ? "paving" : "stone";
           b.face(key, V(r.x, BED, r.z), p.clone().sub(r), V(0, -BED, 0), stone);
           const [h, g] = [rise(r.x, r.z), rise(p.x, p.z)];
           if (h + g > 0)
@@ -494,12 +496,11 @@ function buildQuays(b: City): void {
               [r, p, V(p.x, g, p.z), V(r.x, h, r.z)].map((v) =>
                 v.clone().add(V(((bz - az) / long) * PROUD, 0, ((ax - bx) / long) * PROUD)),
               ) as [Vector3, Vector3, Vector3, Vector3],
-              [
-                [0, 0],
-                [r.distanceTo(p) / 3, 0],
-                [r.distanceTo(p) / 3, g / 3],
-                [0, h / 3],
-              ],
+              // Vary the joints along the raised walk instead of restarting each course.
+              [r, p, p, r].map((v, j): [number, number] => [
+                (v.x * WALK.dx + v.z * WALK.dz) / 3.7 + (j < 2 ? 0 : 0.035),
+                (j < 2 ? 0 : j === 2 ? g : h) / 4.5 + rand(v.x, v.z) * 0.16,
+              ]),
               stone,
             );
         }
@@ -536,9 +537,11 @@ function buildQuays(b: City): void {
           color,
         );
       const old = nearBank(...(line[i] as [number, number]));
-      lip(0.08, 0.05, -0.5, 0.05, old ? 0x6a6357 : 0x8f8b84);
-      lip(0.08, -0.42, 0.08, 0.05, 0x7b7771);
-      lip(-0.5, 0.05, -0.5, 0, 0x7b7771);
+      const far = farBank(...(line[i] as [number, number]));
+      const edge = far ? 0xc4bfb4 : old ? 0x787060 : 0x7b7771;
+      lip(0.08, 0.05, -0.5, 0.05, far ? 0xd2cec3 : old ? 0x6a6357 : 0x8f8b84);
+      lip(0.08, -0.42, 0.08, 0.05, edge);
+      lip(-0.5, 0.05, -0.5, 0, edge);
     }
   }
 }
@@ -596,21 +599,38 @@ function steps(
       const [p, q] = [shore[i], shore[i + 1]] as [Line[number], Line[number]];
       const long = Math.hypot(q[0] - p[0], q[1] - p[1]);
       if (long < 0.01 || long > 110) continue;
-      const [u0, u1] = [run / 3, (run + long) / 3];
+      // Pair the old treads into five courses, about one slab per 1.25 m block.
+      const course = Math.floor(k / 2);
+      const scale = old ? 5 : 3;
+      const [u0, u1] = [run / scale, (run + long) / scale];
       run += long;
+      const v = old ? course / 8 : k * 0.37;
       const uv = (h: number): [number, number][] => [
-        [u1, k * 0.37],
-        [u0, k * 0.37],
-        [u0, k * 0.37 + h],
-        [u1, k * 0.37 + h],
+        [u1, v],
+        [u0, v],
+        [u0, v + h],
+        [u1, v + h],
       ];
       const [f, g] = [near + wide, i + 1];
-      const tone = old
-        ? [top, 0x68645c, 0x948f86, 0x5c5952, 0x7a766c][Math.floor(rand(i, k, 3) * 5)]
-        : top;
-      b.quad(key, [at(g, f, y), at(i, f, y), at(i, near, y), at(g, near, y)], uv(wide / 3), tone);
+      const moss = old && y < -1.1 - rand(i, 7) * 0.38;
+      const tone = !old
+        ? top
+        : moss
+          ? 0x50523a
+          : [0x847b6b, 0x6a6356, 0x928878, 0x787060][Math.floor(rand(i, course, 3) * 4)];
+      b.quad(
+        old ? "paving" : key,
+        [at(g, f, y), at(i, f, y), at(i, near, y), at(g, near, y)],
+        uv(old ? 0.125 : wide / 3),
+        tone,
+      );
       const foot = y - drop - 0.02;
-      b.quad(key, [at(g, f, foot), at(i, f, foot), at(i, f, y), at(g, f, y)], uv(drop / 3), riser);
+      b.quad(
+        key,
+        [at(g, f, foot), at(i, f, foot), at(i, f, y), at(g, f, y)],
+        uv(old ? 0.125 : drop / 3),
+        !old ? riser : moss ? 0x373a29 : k % 2 ? 0x423e36 : tone,
+      );
     }
   }
 }
@@ -692,6 +712,167 @@ function buildSteps(b: City): void {
 
 /** Dashes between the lanes. */
 function buildPaint(b: City): void {
+  // The Padang bend is a filled junction on the land map, with no lane centre in PAINT.
+  // Trace its two kerbs and the gallery apron clockwise, leaving the side street open.
+  b.district = "near-padang";
+  const asphalt: Vector3[] = [];
+  for (const [kind, points] of [
+    [
+      "outer",
+      [
+        [-315, -282],
+        [-314.7, -272],
+        [-315, -260],
+        [-315.6, -249],
+        [-316.4, -240],
+        [-316, -235],
+        [-313, -231],
+        [-306, -226],
+      ],
+    ],
+    [
+      "inner",
+      [
+        [-326.8, -232],
+        [-324.1, -236],
+        [-323.9, -243],
+        [-324.9, -251],
+        [-327, -256],
+        [-332, -259],
+        [-338, -259.3],
+        [-347, -258.5],
+      ],
+    ],
+    [
+      "apron",
+      [
+        [-344.6, -261.6],
+        [-337, -265],
+        [-330, -269],
+        [-326.2, -272.2],
+        [-323.8, -277],
+        [-324.4, -282],
+      ],
+    ],
+    [
+      "lane",
+      [
+        [-319.5, -282],
+        [-319.6, -272],
+        [-319.9, -261],
+        [-320.1, -250],
+        [-320, -240],
+        [-318, -233],
+        [-315, -229],
+      ],
+    ],
+  ] as const) {
+    // Uniform Catmull-Rom, then sample by distance so the stones stay one metre long.
+    const knots = points.map(([x, z]) => V(x, 0.04, z));
+    let prev = knots[0] as Vector3;
+    const sampled = [prev];
+    let left = 1;
+    for (let i = 0; i < knots.length - 1; i += 1) {
+      const p = knots[i] as Vector3;
+      const q = knots[i + 1] as Vector3;
+      const a = knots[i - 1] ?? p;
+      const c = knots[i + 2] ?? q;
+      const start = q.clone().sub(a).multiplyScalar(0.5);
+      const end = c.clone().sub(p).multiplyScalar(0.5);
+      const delta = q.clone().sub(p);
+      const cubic = start.clone().add(end).addScaledVector(delta, -2);
+      const square = delta.multiplyScalar(3).addScaledVector(start, -2).sub(end);
+      for (let j = 1; j <= 32; j += 1) {
+        const t = j / 32;
+        const v = p
+          .clone()
+          .addScaledVector(start, t)
+          .addScaledVector(square, t * t)
+          .addScaledVector(cubic, t ** 3);
+        const step = prev.distanceTo(v);
+        if (step >= left) {
+          sampled.push(prev.clone().lerp(v, left / step));
+          left += 1;
+        }
+        left -= step;
+        prev = v;
+      }
+    }
+    if (left < 0.98) sampled.push(prev);
+    if (kind !== "lane") asphalt.push(...sampled);
+    // Hide the old flared entrances behind the new kerbs as well.
+    if (kind === "outer")
+      b.poly(
+        "paving",
+        [
+          ...sampled.filter((p) => p.z >= -251 && p.z <= -237),
+          V(-313.5, 0.04, -238),
+          V(-313.5, 0.04, -250),
+        ],
+        0xbdbbb6,
+      );
+    if (kind === "inner")
+      b.poly(
+        "plain",
+        [
+          ...sampled,
+          V(-346, 0.04, -255),
+          V(-337, 0.04, -254),
+          V(-336, 0.04, -245),
+          V(-331, 0.04, -242),
+          V(-328, 0.04, -234),
+        ],
+        0x6e784c,
+      );
+    const normals = sideways(sampled.map((v) => [v.x, v.z]));
+    for (let i = 0; i < sampled.length - 1; i += 1) {
+      const p = sampled[i] as Vector3;
+      const q = sampled[i + 1] as Vector3;
+      const [nx, nz] = normals[i] as readonly [number, number];
+      const [mx, mz] = normals[i + 1] as readonly [number, number];
+      if (kind === "lane") {
+        if (i % 6 === 1 && i + 2 < sampled.length) {
+          const d = (sampled[i + 2] as Vector3).clone().sub(p).setLength(2);
+          b.face(
+            "paint",
+            V(p.x + 0.05 * nx, 0.08, p.z + 0.05 * nz),
+            d,
+            V(d.z * 0.05, 0, -d.x * 0.05),
+            0xe4e1d6,
+          );
+        }
+        continue;
+      }
+      const stone = kind === "inner" && i % 2 === 0 ? 0x282929 : 0xd3d1c9;
+      b.quad(
+        "plain",
+        [
+          V(p.x - 0.2 * nx, 0.16, p.z - 0.2 * nz),
+          V(p.x, 0.16, p.z),
+          V(q.x, 0.16, q.z),
+          V(q.x - 0.2 * mx, 0.16, q.z - 0.2 * mz),
+        ],
+        [],
+        stone,
+      );
+      b.quad("plain", [p, q, V(q.x, 0.16, q.z), V(p.x, 0.16, p.z)], [], stone);
+      if (kind === "apron" || (kind === "inner" && p.x < -330)) continue;
+      for (const off of [0.25, 0.47])
+        b.quad(
+          "paint",
+          [
+            V(p.x + nx * off, 0.08, p.z + nz * off),
+            V(p.x + nx * (off + 0.1), 0.08, p.z + nz * (off + 0.1)),
+            V(q.x + mx * (off + 0.1), 0.08, q.z + mz * (off + 0.1)),
+            V(q.x + mx * off, 0.08, q.z + mz * off),
+          ],
+          [],
+          0xe9bb49,
+        );
+    }
+  }
+  // Cover the map's intermittent yellow paint only inside this junction.
+  b.poly("asphalt", asphalt, 0xf0f3f8);
   for (const way of PAINT) {
     const line = Array.from(
       { length: way.p.length / 2 },

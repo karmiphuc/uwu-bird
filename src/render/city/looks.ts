@@ -14,13 +14,14 @@ export const FINANCIAL = glaze(1.5, 4.2, 1, 0.87, 1, 0.03, 1, 0.84, 0x5c93b8);
 const financialDark = glaze(1.5, 4.2, 1, 0.87, 1, 0.03, 1, 0.8, 0x2c5876);
 const lattice = glaze(1.5, 2.1, 0.86, 0.8, 1, 0.06, 1, 0.7, 0x5f879c);
 const balconies = glaze(4.4, 3.5, 0.94, 0.66, 3, 0.05, 0.4, 0.5, 0x24475f);
-const sail = glaze(1.6, 3.4, 0.9, 0.7, 1, 0.07, 0.8, 0.7, 0x668894, 0.05);
+// The 3.5 m return at the join is less than half a bay, leaving a solid concrete rib.
+const sail = glaze(7.2, 3.4, 0.96, 0.76, 5, 0.035, 0.62, 0.45, 0x718294, 0.04);
 const sailHomes = glaze(1.8, 3.4, 0.9, 0.74, 1, 0.08, 0.6, 0.6, 0x4a6470, 0.12);
 const greenGlass = glaze(1.6, 4.1, 0.95, 0.86, 1, 0.05, 1, 0.9, 0x587f84);
 const seaGlass = glaze(1.6, 4.1, 1, 0.82, 1, 0.04, 0.85, 0.7, 0x486468);
 const paleGlass = glaze(1.6, 4.1, 0.95, 0.66, 1, 0.05, 1, 0.88, 0x6b8e98);
 const asia = glaze(1.5, 4.2, 0.96, 0.78, 1, 0.04, 1, 0.92, 0x3f6a94, 0.16);
-const ocean = glaze(1.5, 4.3, 1, 0.84, 1, 0.05, 0.5, 0.8, 0x5a7270);
+const ocean = glaze(1.5, 4.3, 1, 0.79, 1, 0.016, 0.46, 0.67, 0x50736c);
 /** The tall dark glass of a hall between thin pale bars. */
 export const HALL = glaze(4, 1.25, 0.985, 0.94, 1, 0.02, 1, 0.85, 0x3c5a68);
 export const SMOKE = glaze(1.5, 4, 0.94, 0.74, 1, 0.06, 1, 0.8, 0x3a4248);
@@ -28,10 +29,10 @@ export const uob = glaze(2.9, 4.05, 0.58, 0.52, 1, 0.08, 0, 0.35, 0x2f383c);
 const facet = glaze(3, 4.2, 1, 0.66, 2, 0.03, 0.8, 0.9, 0x66757e);
 const republic = glaze(3.1, 4.2, 0.94, 0.8, 2, 0.05, 0.8, 0.88, 0x5e809f);
 export const FINS = glaze(1.2, 4.2, 0.5, 0.96, 1, 0.02, 0.8, 0.8, 0x2f363c);
-/** Thin pale floors and mullions before deep dark rooms. */
-const verdant = glaze(2.4, 4.2, 0.92, 0.82, 1, 0.05, 0.3, 0.55, 0x2f3d3b, 0.06);
+/** Continuous pale slabs between ribbons of dark glass. */
+export const verdant = glaze(6, 4, 1, 0.84, 4, 0.012, 0.6, 0.46, 0x435452);
 /** Dark green glass between slender upright ribs. */
-const upright = glaze(1.5, 4.2, 0.86, 0.97, 1, 0.03, 0.9, 0.84, 0x4c6469);
+export const upright = glaze(1.5, 4.2, 0.95, 0.985, 1, 0.01, 0.48, 0.4, 0x30484a);
 const grille = glaze(2.6, 3.6, 0.94, 0.58, 2, 0.06, 0, 0.3, 0x2f353a);
 /** Silver louvres before pale glass. */
 const silvered = glaze(3, 4.2, 0.96, 0.62, 2, 0.05, 0.4, 0.75, 0x566469);
@@ -57,7 +58,7 @@ const pinstripe = glaze(3.2, 4, 0.42, 0.98, 1, 0.04, 0, 0.8, 0x39485a);
 const granite = glaze(4.4, 3.95, 0.92, 0.46, 3, 0.05, 0, 0.6, 0x4a5750);
 const whiteBand = glaze(6, 4, 1, 0.42, 4, 0.035, 0, 0.85, 0x3d5266);
 const reclad = glaze(1.6, 4, 0.94, 0.8, 1, 0.05, 1, 0.55, 0x566a7a);
-export const LINES = glaze(3, 4.4, 1, 0.9, 2, 0.03, 1, 0.85, 0x565b60);
+export const LINES = glaze(3, 4.4, 1, 0.94, 2, 0.005, 0.84, 0.48, 0x34363c);
 export const STAMFORD = glaze(5, 3, 0.85, 0.6, 3, 0.05, 0, 0.25, 0x263038);
 const gold = glaze(3.4, 3.5, 0.9, 0.66, 2, 0.05, 0, 0.85, 0x9a8a60);
 const silver = glaze(1.5, 4.1, 0.9, 0.76, 1, 0.05, 1, 0.9, 0x7d97a4);
@@ -86,6 +87,8 @@ export const LOUNGE = glaze(5, 4, 1, 0.97, 3, 0.065, 0, 0.2, 0x4a5262);
 export const BLUE_BANDS = glaze(6, 5.2, 1, 0.52, 4, 0.02, 0, 0.7, 0x325a72);
 const battery = glaze(6, 3.9, 0.84, 0.4, 4, 0.04, 0, 0.66, 0x2f403e);
 export const TRIPLES = glaze(4.2, 4.1, 0.68, 0.75, 3, 0.2, 0, 0.45, 0x30363b);
+const sailWest = glaze(3.2, 3.4, 0.9, 0.76, 2, 0.04, 0.58, 0.45, 0x55696e, 0.08);
+export const oceanSide = glaze(1.5, 4.3, 1, 0.79, 1, 0.016, 0.46, 0.58, 0x3e5856);
 
 /** The hotels round Marina Square share one outline on the map; where a part lies tells which it is. */
 const marinaSquare = (h: IBuilding): Patch => {
@@ -127,8 +130,8 @@ export const LOOKS: Readonly<Record<string, Look>> = {
   "Marina Bay Tower": (h) => ({
     r: 1,
     ...(h.t > 240
-      ? { c: 0x93a6b0, rd: 316, rh: 18, s: sail }
-      : { c: 0x7f929a, rd: 290, rh: 8, s: sailHomes }),
+      ? { c: 0xbac2c5, rd: 316, rh: 18, s: sail }
+      : { c: 0x879893, rd: 290, rh: 8, s: sailWest }),
   }),
   "Central Park Tower": { c: 0xb0aa9e, r: 1, rd: 20, rh: 8, s: sailHomes },
   "One Raffles Quay North Tower": { c: 0x3d4a4e, s: greenGlass },
@@ -139,10 +142,11 @@ export const LOOKS: Readonly<Record<string, Look>> = {
   "Marina One Residences - Park Tower": { c: 0x596a78, s: jungle },
   "Marina One Offices": { c: 0x596a78, s: jungle },
   "IOI Central Boulevard Towers": { c: 0x8aa0ae, s: silver },
-  "Ocean Financial Centre": { c: 0xa9b8b3, s: ocean },
+  "Ocean Financial Centre": (h) =>
+    h.t === 195 ? { c: 0x899f98, s: oceanSide } : { c: 0xbcd6cb, s: ocean },
   "OUE Bayfront": false,
   "OUE Tower": false,
-  "NTUC Centre": { c: 0x657c79, s: upright },
+  "NTUC Centre": (h) => (h.t > 100 ? false : { c: 0x859692, s: upright }),
   // Raffles Place.
   "UOB Plaza Tower 1": (h) => (h.b >= 260 ? false : { c: 0x9d9d99, s: uob }),
   "UOB Plaza Tower 2": (h) => (h.b >= 140 ? false : { c: 0x9d9d99, s: uob, t: Math.min(h.t, 148) }),
@@ -156,7 +160,7 @@ export const LOOKS: Readonly<Record<string, Look>> = {
       ? false
       : { c: 0x3b4952, rc: 0x47565f, s: h.t < 30 ? granite : republic, t: Math.min(h.t, 262) },
   CapitaSpring: (h) => (h.b > 30 ? false : { c: 0x6b7077, s: FINS }),
-  CapitaGreen: (h) => ({ c: 0x9caaa3, s: verdant, t: Math.min(h.t, 178) }),
+  CapitaGreen: (h) => (h.t > 200 ? false : { c: 0xb0c0b7, s: verdant }),
   "OCBC Bank": (h) => ({
     c: h.b > 10 ? 0xa09e99 : 0xbdb6aa,
     s: h.b > 10 ? grille : h.t > 100 ? BLANK : slots,
@@ -266,7 +270,14 @@ export const LOOKS: Readonly<Record<string, Look>> = {
   "Front Hall": { c: 0xe4e0d6, r: 3, rc: 0xb0564a, rh: 4.5, s: classic },
   Chamber: { c: 0xe4e0d6, r: 3, rc: 0xb0564a, rh: 5, s: classic },
   "Old Civil District Court": { c: 0xe6e2d8, r: 3, rc: 0xb0564a, rh: 4.5, s: classic },
-  "Asian Civilisations Museum": { c: 0xf0ece2, r: 3, rc: 0xb0604e, rh: 5, s: classic },
+  "Asian Civilisations Museum": {
+    c: 0xd8c49a,
+    t: 21,
+    r: 3,
+    rc: 0xb0604e,
+    rh: 4,
+    s: glaze(3.2, 8.5, 0.48, 0.45, 2, 0.08, 0, 0.25, 0x3a444a),
+  },
   "The Arts House": { c: 0xd6cfbd, r: 0, s: classic },
   "Central Fire Station": { c: 0xb4604c, s: classic },
   "The Fullerton Bay Hotel": false,

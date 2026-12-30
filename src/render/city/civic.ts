@@ -1396,10 +1396,49 @@ const HALLS: readonly P2[] = [
 function victoria(b: City): void {
   b.district = "hero-victoria";
   const plan = outward(outline("Victoria Theatre and Concert Hall"));
-  const [white, wall, glass, stone] = [0xdedbd3, 0xcfccc3, 0x2c3236, 0xa8a69f];
+  const [white, wall, glass, stone] = [0xd9d6cf, 0xcac7be, 0x2c3236, 0xb9b7af];
   const yaw = -0.607;
   // The street storey: grey stone in courses, tall arched doors, a white string course on top.
-  fronts(b, plan, 0, 6.4, ARCHED, 3.4, 6.4, stone);
+  plan.forEach((p, i) => {
+    const q = plan[(i + 1) % plan.length] as P2;
+    const angle = Math.atan2(p[1] - q[1], q[0] - p[0]);
+    const side = Math.sin(angle - yaw) < -0.95;
+    front(b, p, q, 0, 6.4, side ? BLANK : ARCHED, 3.4, 6.4, stone);
+    if (!side) return;
+    const long = Math.hypot(q[0] - p[0], q[1] - p[1]);
+    const bays = Math.round(long / 3.4);
+    b.at(p[0], 0, p[1], angle, () => {
+      for (let k = 0; k < bays; k += 1) {
+        const x = ((k + 0.5) * long) / bays;
+        skin(
+          b,
+          "plain",
+          (u, v) =>
+            V(
+              x - 0.85 * Math.cos(Math.PI * u),
+              0.64 + v * (3.8 + 0.85 * Math.sin(Math.PI * u)),
+              0.11,
+            ),
+          8,
+          1,
+          { color: glass },
+        );
+        b.tube(
+          "concrete",
+          Array.from({ length: 9 }, (_, j) =>
+            V(
+              x - 0.9 * Math.cos((j * Math.PI) / 8),
+              4.44 + 0.9 * Math.sin((j * Math.PI) / 8),
+              0.16,
+            ),
+          ),
+          0.1,
+          4,
+          white,
+        );
+      }
+    });
+  });
   for (let y = 0.6; y < 6; y += 0.6) band(b, grow(plan, 0.04), y, y + 0.07, 0x85837c, false);
   band(b, grow(plan, 0.14), 0, 0.6, 0x9d9b95, false);
   band(b, grow(plan, 0.35), 6.2, 6.7, white, false);
@@ -1427,7 +1466,8 @@ function victoria(b: City): void {
     );
   };
   b.at(-319, 0, -178.5, yaw, () => {
-    const ring = outward(HALLS);
+    // The upper wall spans the recessed glass, just behind the paired columns.
+    const ring = outward(HALLS.map(([x, z]): P2 => [x, z === -16 ? -20.4 : z]));
     walls(b, "plaster", ring, 6.7, 15, wall);
     band(b, grow(ring, 0.68), 14.2, 14.5, white, false);
     band(b, grow(ring, 1.05), 14.7, 15.3, white, false);
@@ -1439,7 +1479,7 @@ function victoria(b: City): void {
       const long = Math.hypot(q[0] - p[0], q[1] - p[1]);
       const ends = Math.abs(p[0]) > 29 && Math.abs(q[0]) > 29;
       const bay = p[1] < -22 && q[1] < -22;
-      const hall = p[1] === -16 && q[1] === -16;
+      const hall = p[1] === -20.4 && q[1] === -20.4;
       b.at(p[0], 0, p[1], Math.atan2(p[1] - q[1], q[0] - p[0]), () => {
         // Teeth under the cornice.
         for (let k = 0, n = Math.round(long / 0.55); k < n; k += 1)
@@ -1447,35 +1487,130 @@ function victoria(b: City): void {
             color: white,
             skip: "zY",
           });
-        if (ends) {
-          // The front of a temple: four tall pairs, and a round window over each niche between them.
-          for (let k = 0; k < 4; k += 1) pair(0.75 + (k * (long - 1.5)) / 3, 6.7, 14.2, 0.24, 0.32);
-          for (let k = 0; k < 3; k += 1) {
-            const x = 0.75 + ((k + 0.5) * (long - 1.5)) / 3;
-            eye(x, 12.4, 0.62);
-            b.at(x, 0, 0.04, 0, () => casement(b, 7.4, 1.35, 3.4, 1, 2, glass));
-            for (const y of [7.15, 10.8])
-              b.box("concrete", x, y, 0.26, 1.65, 0.25, 0.6, { color: white });
+        if (hall) {
+          for (let k = 0; k <= 10; k += 1) {
+            const x = (long * k) / 10;
+            b.box("plaster", x, 12.1, 0.11, 0.34, 2.1, 0.22, { color: white, skip: "zyY" });
+            if (k < 10)
+              b.face(
+                "plaster",
+                V(x + 0.34, 12.3, 0.05),
+                V(long / 10 - 0.68, 0, 0),
+                V(0, 1.7, 0),
+                0xb5b2ab,
+              );
+            if (k % 2 === 0)
+              b.lathe(
+                "concrete",
+                x,
+                0.46,
+                [
+                  [0.19, 16.55],
+                  [0.12, 16.72],
+                  [0.27, 17.02],
+                  [0.17, 17.27],
+                  [0, 17.32],
+                ],
+                8,
+                white,
+              );
           }
-        } else if (long > 2.2) {
-          // Five lights beneath each round pediment. The terrace already has a glazed lower floor.
-          const n = bay ? 5 : hall ? 7 : Math.max(1, Math.round(long / 4.4));
-          const pier = bay ? 0.55 : 0.94;
+        } else if (bay) {
+          const w = (long - 1.6) / 3;
+          b.face("plaster", V(0, 6.7, 0.04), V(long, 0, 0), V(0, 7.5, 0), 0x9a9a96);
+          for (const x of [0.45, long - 0.45])
+            b.box("plaster", x, 6.7, 0.12, 0.9, 7.5, 0.24, { color: white, skip: "zyY" });
+          for (let k = 0; k < 3; k += 1) {
+            const x = 0.8 + (k + 0.5) * w;
+            b.face(
+              "plaster",
+              V(x - w * 0.34, 11, 0.09),
+              V(w * 0.68, 0, 0),
+              V(0, 2.75, 0),
+              0x868680,
+            );
+            for (const s of [-1, 1])
+              b.box("plaster", x + s * w * 0.35, 10.9, 0.15, 0.2, 3, 0.16, {
+                color: white,
+                skip: "z",
+              });
+            for (const y of [10.85, 11.55, 13.85])
+              b.box("concrete", x, y, 0.18, w * 0.84, 0.16, 0.28, { color: white, skip: "z" });
+            for (let j = -2; j <= 2; j += 1)
+              b.box("plaster", x + j * w * 0.11, 11.01, 0.19, 0.13, 0.54, 0.12, {
+                color: white,
+                skip: "yYz",
+              });
+          }
+          const mid = long / 2;
+          skin(
+            b,
+            "gloss",
+            (u, v) =>
+              V(mid - 1.15 * Math.cos(Math.PI * u), 8.25 + v * 1.15 * Math.sin(Math.PI * u), 0.12),
+            12,
+            1,
+            { color: glass },
+          );
+          b.tube(
+            "concrete",
+            Array.from({ length: 13 }, (_, k) =>
+              V(
+                mid - 1.2 * Math.cos((k * Math.PI) / 12),
+                8.25 + 1.2 * Math.sin((k * Math.PI) / 12),
+                0.16,
+              ),
+            ),
+            0.14,
+            5,
+            white,
+          );
+          b.box("concrete", mid, 8.04, 0.14, 2.9, 0.21, 0.28, { color: white, skip: "z" });
+        } else if (ends) {
+          const step = (long - 1.2) / 3;
+          for (let k = 0; k <= 3; k += 1) {
+            const x = 0.6 + k * step;
+            for (const s of [-0.21, 0.21])
+              b.box("plaster", x + s, 6.7, 0.1, 0.27, 7.5, 0.2, { color: white, skip: "zyY" });
+            for (const y of [6.8, 13.76])
+              b.box("concrete", x, y, 0.13, 1, 0.32, 0.26, { color: white, skip: "z" });
+            if (k === 3) break;
+            const mid = x + step / 2;
+            b.face("plaster", V(mid - 0.85, 7.2, 0.04), V(1.7, 0, 0), V(0, 6.4, 0), 0xb6b3ac);
+            b.tube(
+              "concrete",
+              Array.from({ length: 13 }, (_, j) =>
+                V(
+                  mid + 0.6 * Math.cos((j * TAU) / 12),
+                  12.48 + 0.6 * Math.sin((j * TAU) / 12),
+                  0.14,
+                ),
+              ),
+              0.11,
+              5,
+              white,
+            );
+            for (const y of [7.05, 11.3])
+              b.box("concrete", mid, y, 0.13, 1.94, 0.17, 0.22, { color: white, skip: "z" });
+          }
+        } else if (long > 2.25 && (p[0] > -21 || q[0] > -21)) {
+          const n = Math.max(1, Math.round(long / 4.4));
+          const pier = 0.94;
           const step = (long - pier) / n;
-          const base = hall ? 11.25 : 6.75;
+          const base = 6.75;
           for (let k = 0; k <= n; k += 1) {
             const x = pier / 2 + k * step;
             b.box("plaster", x, base, 0.24, pier, 14.2 - base, 0.6, { color: white, skip: "zY" });
             b.box("concrete", x, 13.8, 0.34, pier + 0.28, 0.36, 0.76, { color: white });
           }
-          for (const y of hall ? [11.1] : [6.85, 10.25])
+          for (const y of [6.85, 10.25])
             b.box("concrete", long / 2, y, 0.32, long, 0.36, 0.72, { color: white });
           for (let k = 0; k < n; k += 1) {
             const x = pier / 2 + (k + 0.5) * step;
             const w = step - pier - 0.12;
             b.at(x, 0, 0.04, 0, () => {
-              if (!hall) casement(b, 7.2, w, 3.1, 1, 1, glass);
-              casement(b, hall ? 11.45 : 10.6, w, hall ? 2.4 : 3.25, 1, 1, glass);
+              casement(b, 7.2, w, 3.1, 1, 1, glass);
+              casement(b, 10.6, w, 3.25, 1, 1, glass);
             });
           }
         }
@@ -1499,33 +1634,59 @@ function victoria(b: City): void {
       const out = cx < 0 ? -1 : 1;
       b.at(out < 0 ? x0 : x1, 0, cz, out * HALF, () => {
         for (const s of [-1, 1]) pair(s * (d / 2 - 0.65), 6.7, 10.5, 0.18, 0.26);
-        b.box("concrete", 0, 7.2, 0.04, 1.1, 2.6, 0.1, { color: glass });
+        b.box("concrete", 0, 7.2, 0.04, 1.1, 2.6, 0.1, { color: cx < 0 ? 0xb3b0aa : glass });
         b.box("concrete", 0, 9.8, 0.1, 1.4, 0.25, 0.28, { color: white });
       });
       if (z0 === -16.4 || z1 > 43)
         b.at(cx, 0, z1 > 43 ? z1 : z0, z1 > 43 ? 0 : Math.PI, () => {
           for (const s of [-1, 1]) pair(s * (w / 2 - 0.65), 6.7, 10.5, 0.18, 0.26);
-          b.box("concrete", 0, 7.2, 0.04, 1.3, 2.6, 0.1, { color: glass });
+          b.box("concrete", 0, 7.2, 0.04, 1.3, 2.6, 0.1, { color: cx < 0 ? 0xb3b0aa : glass });
         });
     }
-    // The glazed terrace between the two bays: rusticated double pillars, dark glass, plain cloths.
-    b.box("plain", 2.4, 0, -18.4, 28.6, 10, 4.8, { color: glass });
-    b.box("concrete", 2.4, 5.9, -18.9, 28.6, 0.8, 6, { color: white });
-    b.box("concrete", 2.4, 9.8, -18.9, 28.6, 0.9, 6, { color: white });
-    b.box("concrete", 2.4, 10.7, -19.1, 28.6, 0.25, 6.6, { color: white });
-    b.box("plaster", 2.4, 10.95, -18.8, 28.6, 0.35, 5.8, { color: white });
-    b.solid(2.4, 0, -18.9, 28.6, 11.3, 6);
-    for (let k = 0; k < 8; k += 1) {
-      const x = -11.4 + (k * 27.6) / 7;
-      for (const s of [-0.42, 0.42]) {
-        b.box("concrete", x + s, 0, -21.4, 0.5, 9.8, 0.5, { color: white });
-        for (let y = 1; y < 9.6; y += 1.1)
-          b.box("concrete", x + s, y, -21.4, 0.68, 0.55, 0.68, { color: white });
+    // Low roof terrace between the temple fronts, with blind arches facing the river.
+    b.box("plaster", -22.85, 6.7, 13.95, 3.7, 5, 21.5, { color: 0xb0ada6, skip: "yXzZ" });
+    b.solid(-22.85, 6.7, 13.95, 3.7, 5, 21.5);
+    b.at(-24.7, 0, 3.2, -HALF, () => {
+      arcade(b, [0, 0.09], [21.5, 0.09], 7, 11.6, 2.7, white);
+      for (let i = 0; i <= 8; i += 1)
+        b.box("plaster", (i * 21.5) / 8, 6.7, 0.12, 0.27, 4.75, 0.24, {
+          color: white,
+          skip: "zyY",
+        });
+      b.box("concrete", 10.75, 11.45, 0, 21.5, 0.32, 0.86, { color: white });
+      front(b, [0, 0.14], [21.5, 0.14], 11.77, 12.54, FRET, 0.85, 0.77, white);
+      b.box("concrete", 10.75, 12.54, 0, 21.5, 0.16, 0.5, { color: white });
+    });
+    // Five bays of recessed glass under the projecting cornice.
+    b.face("plaster", V(16.7, 0, -20.5), V(-28.6, 0, 0), V(0, 6.2, 0), stone);
+    for (let y = 0.6; y < 6; y += 0.6)
+      b.face("plain", V(16.7, y, -20.55), V(-28.6, 0, 0), V(0, 0.07, 0), 0x85837c);
+    b.box("concrete", 2.4, 6.2, -20.05, 28.6, 0.5, 3.7, { color: white, skip: "xX" });
+    b.face("gloss", V(16.7, 6.7, -20.56), V(-28.6, 0, 0), V(0, 5, 0), glass);
+    b.box("concrete", 2.4, 11.7, -20.7, 28.6, 0.44, 2.5, { color: white });
+    b.box("plaster", 2.4, 12.14, -20.7, 28.6, 0.13, 2.82, { color: white });
+    b.solid(2.4, 0, -18.9, 28.6, 12.27, 6);
+    b.at(16.1, 0, -21.0, Math.PI, () => {
+      const step = 27.4 / 5;
+      for (let k = 0; k <= 5; k += 1) {
+        pair(k * step, 6.7, 11.7, 0.21, 0.34);
+        const hue = [0, 0x74172b, 0xac2230, 0xb68934][k];
+        if (hue)
+          skin(
+            b,
+            "plain",
+            (u, v) =>
+              V(
+                (k + 0.5) * step + (u - 0.5) * 2.48,
+                7.25 + 4.45 * v,
+                0.36 + 0.07 * Math.sin(u * TAU * 2),
+              ),
+            8,
+            1,
+            { color: hue },
+          );
       }
-      if (k < 7) b.at(x + 1.97, 0, -20.84, Math.PI, () => casement(b, 6.75, 2.55, 3, 1, 1, glass));
-      const hue = [0, 0, 0xc9a51f, 0xa81d2a, 0xa81d2a][k];
-      if (hue) b.box("plain", x + 1.97, 6.8, -21.5, 1.9, 2.95, 0.06, { color: hue });
-    }
+    });
     // Two halls side by side: a high roof over each, a pointed front at every end, and round
     // fronts over the two bays that step out toward the Padang.
     for (const [x, z, long, wide, rise] of [
@@ -1535,13 +1696,18 @@ function victoria(b: City): void {
       [1.3, 33.9, 63, 10.6, 4.1],
     ] as const)
       gable(b, x, z, 0, long, wide, 15.3, rise, ROOF, white);
-    for (const x of [-31.3, 32.4])
-      for (const z of [-6.6, 33.9]) {
-        const s = Math.sign(x);
-        b.at(x - s * 1.4 + s * 1.5, 0, z, s * HALF, () => eye(0, 16.9, 0.5));
-      }
+    for (const [x, z] of [
+      [1.6, -6.6],
+      [1.3, 33.9],
+    ] as const)
+      for (const s of [-1, 1])
+        b.at(x + s * 31.5, 0, z, s * HALF, () => {
+          b.at(0, 0, 0.05, 0, () => eye(0, 16.9, 0.5));
+          for (const side of [-1, 1])
+            b.bar("concrete", V(side * 4.45, 15.55, 0.16), V(0, 18.95, 0.16), 0.12, white, 4);
+        });
     for (const x of [-18, 21]) {
-      gable(b, x, -21.6, HALF, 2.6, x < 0 ? 12 : 9.6, 15.3, 4.2, white, white, true);
+      gable(b, x, -21.6, HALF, 2.6, x < 0 ? 12 : 9.6, 15.3, 4.2, white, 0xc3c0ba, true);
       gable(b, x, -15, HALF, 11, 7.6, 15.3, 3, ROOF, white);
       // Scrolls in low relief inside the round front.
       b.at(x, 0, -22.95, Math.PI, () => {
@@ -1937,7 +2103,7 @@ function cliffordPier(b: City): void {
 function cricketClub(b: City): void {
   b.district = "hero-cricket";
   const cream = 0xe6dfcf;
-  const green = 0x315649;
+  const green = 0x2f4a44;
   const tile = 0xaa8b78;
   b.at(-264, 0, -234, -0.518, () => {
     const block = (x0: number, z0: number, x1: number, z1: number, top: number): Outline => {
@@ -1954,9 +2120,9 @@ function cricketClub(b: City): void {
     /** The grey stone and white plaster of the annexe by the bowling green. */
     const annexe = (): Outline => {
       const [stone, plaster] = [0x9b9a96, 0xe6e4de];
-      const bend = Array.from({ length: 9 }, (_, k): P2 => {
-        const a = (k / 8) * HALF;
-        return [-41.1 - Math.sin(a) * 2.9, -4.7 - Math.cos(a) * 2.9];
+      const bend = Array.from({ length: 6 }, (_, k): P2 => {
+        const a = mix(Math.asin(2.1 / 5), HALF, k / 5);
+        return [-39 - Math.sin(a) * 5, -2.6 - Math.cos(a) * 5];
       });
       const ring = outward([
         [-18, -6],
@@ -2011,6 +2177,11 @@ function cricketClub(b: City): void {
           return;
         }
         front(b, p, q, 0, 5.4, BLANK, 3, 5.4, long < 1.2 ? 0xb9b8b3 : plaster);
+        if (p === bend[2] && q === bend[3]) {
+          b.at(m[0], 0, m[1], Math.atan2(p[1] - q[1], q[0] - p[0]), () =>
+            casement(b, 1, long - 0.08, 3.65, 2, 5),
+          );
+        }
         if (long < 3) return;
         b.at(p[0], 0, p[1], Math.atan2(p[1] - q[1], q[0] - p[0]), () => {
           for (let x = 2.6; x < long - 1; x += 4.4) {
@@ -2039,20 +2210,33 @@ function cricketClub(b: City): void {
     ] as const) {
       const ring = x0 < 0 ? annexe() : block(x0, -11.5, x1, 6.6, 5.4);
       if (x0 > 0) band(b, grow(ring, 0.5), 5.2, 5.6, 0xd6d0c2, false);
-      const parapet = x0 < 0 ? 0xb3b2ad : 0xd6d0c2;
+      const parapet = 0xb5b3ad;
       band(b, grow(ring, 0.15), 5.6, 6.3, parapet);
       lid(b, "concrete", inset(ring as P2[], 0.4), 6.33, 0x9c9083);
+      // Continuous caps follow the curve, with small openings in the parapet below.
+      const outside = grow(ring, 0.07);
+      const inside = inset(ring as P2[], 0.27);
+      for (const y of [6.3, 7.05]) {
+        walls(b, "concrete", outside, y, y + 0.2, parapet);
+        walls(b, "concrete", [...inside].reverse(), y, y + 0.2, parapet);
+        b.poly(
+          "concrete",
+          outside.map(([x, z]) => V(x, y + 0.2, z)),
+          parapet,
+          [inside.map(([x, z]) => V(x, y + 0.2, z))],
+        );
+      }
       inset(ring as P2[], 0.1).forEach((p, i, all) => {
         const q = all[(i + 1) % all.length] as P2;
         const long = Math.hypot(q[0] - p[0], q[1] - p[1]);
-        const n = Math.ceil(long / 0.55);
         b.at(p[0], 0, p[1], Math.atan2(p[1] - q[1], q[0] - p[0]), () => {
-          b.box("plaster", 0, 6.3, 0, 0.38, 1.22, 0.38, { color: cream, skip: "y" });
-          for (const y of [6.3, 7.25])
-            b.box("plaster", long / 2, y, 0, long - 0.32, 0.18, 0.3, { color: cream, skip: "xX" });
-          for (let k = 1; k < n; k += 1) {
-            const w = k % 6 ? 0.13 : 0.26;
-            b.box("plaster", (k * long) / n, 6.48, 0, w, 0.77, w, { color: cream, skip: "yY" });
+          const n = Math.max(1, Math.round(long / 3.6));
+          for (let k = 0; k < n; k += 1) {
+            const w = long / n;
+            b.box("plaster", (k + 0.5) * w, 6.5, 0, w - (n > 1 ? 0.48 : 0), 0.55, 0.26, {
+              color: parapet,
+              skip: "yY",
+            });
           }
           if (long < 4) return;
           for (let x = 1.1; x < long - 0.6; x += 2.4) {
@@ -2074,32 +2258,44 @@ function cricketClub(b: City): void {
           b.box("wood", tx + side * 1.2, 6.78, tz, 0.08, 0.46, 0.48, { color: 0xa18465 });
         }
       }
-      // Short green blinds leave the tables visible under the awning.
+      // Standing seams follow the shallow fall of the metal roof to the blind.
       const [m, long, on] = x0 < 0 ? [-28.7, 15, 5.5] : [(x0 + x1) / 2, x1 - x0 - 4, 0];
-      b.face("plain", V(m + long / 2, 4.1, on - 16.4), V(-long, 0, 0), V(0, 1.1, 4.9), green);
+      const edge = on - 16.4;
+      b.face("metal", V(m + long / 2, 4.85, edge), V(-long, 0, 0), V(0, 0.35, 4.9), 0xa8a8a2);
+      for (let x = m - long / 2 + 0.3; x < m + long / 2; x += 0.6)
+        b.bar("metal", V(x, 4.89, edge), V(x, 5.24, edge + 4.9), 0.04, 0x82837f, 4);
+      b.box("metal", m, 4.69, edge, long, 0.16, 0.13, { color: 0xa8a8a2 });
+      b.box("plain", m, 2.49, edge + 0.06, long, 2.2, 0.09, { color: green });
       b.box("plain", m, 0, on - 12.1, long, 5.1, 0.3, { color: 0x182521 });
       b.box("concrete", m, 0, on - 13.8, long, 1, 4.4, { color: 0x4a504d });
       const n = Math.round(long / 3);
       for (let k = 0; k <= n; k += 1) {
         const post = m - long / 2 + (long * k) / n;
-        b.box("plaster", post, 0, on - 16.1, 0.18, 4.18, 0.18, { color: cream });
+        b.box("wood", post, 0, on - 16.1, 0.14, 4.85, 0.14, { color: green });
         if (k === n) break;
         const x = post + long / (2 * n);
-        const drop = 0.65 + rand(k, x0) * 0.45;
-        b.box("plain", x, 4.1 - drop, on - 16.35, long / n - 0.06, drop, 0.12, { color: green });
         b.box("wood", x, 1.73, on - 14.5, 1.3, 0.09, 1, { color: 0xb29476 });
         b.box("wood", x, 1, on - 14.5, 0.14, 0.73, 0.14, { color: 0x786451 });
-        shrub(b, x, 1.35, on - 16.28, 0.92, 0xc6d296, k + 40);
+        b.box("wood", x, 1.45, edge - 0.14, 1.8, 0.28, 0.42, { color: green });
+        for (const s of [-0.55, 0, 0.55]) {
+          shrub(b, x + s, 1.7, edge - 0.14, 0.58, 0x92a378, k + s);
+          blossoms(b, x + s, 1.7, edge - 0.14, 0.58, k % 2 ? 0xe4cab8 : 0xce8390, k + s, 6, 0.045);
+        }
       }
-      b.box("plain", m, 0.9, on - 16.3, long, 0.5, 0.36, { color: green });
+      for (const y of [1, 1.86])
+        b.box("wood", m, y, edge + 0.18, long, 0.12, 0.15, { color: green });
+      for (let k = 0; k < n * 8; k += 1)
+        b.box("wood", m + ((k + 0.5) / (n * 8) - 0.5) * long, 1.12, edge + 0.18, 0.09, 0.74, 0.09, {
+          color: green,
+          skip: "yY",
+        });
     }
     block(-19.2, -1.5, 12, 18, 10);
     // The cream pavilion over the terrace: two bay windows under a pediment, white stones at its corners.
     // It stands askew on the corner, as on the map.
     b.at(-21.6, 0, -1.1, -2.47, () => {
       block(-4.4, -10, 4.4, 0, 10);
-      gable(b, 0, -3.6, HALF, 9, 10.4, 10, 2.7, tile, 0xd9d3c3);
-      const trim = 0xe4dfd1;
+      const trim = 0xc9c4b6;
       b.box("plaster", 0, 6.3, 0.05, 8.4, 3.7, 0.1, { color: 0xcfc7b4 });
       for (const x of [-1.95, 1.95]) {
         const bow = Array.from({ length: 7 }, (_, k): P2 => {
@@ -2125,22 +2321,21 @@ function cricketClub(b: City): void {
           b.box("concrete", x, 6.35 + k * 0.5, 0.1, k % 2 ? 0.45 : 0.75, 0.42, 0.22, {
             color: trim,
           });
-      b.box("concrete", 0, 9.75, 0.2, 9.6, 0.35, 0.8, { color: trim });
-      b.at(0, 11.1, 1.15, 0, () =>
+      b.box("concrete", 0, 9.7, 0.51, 8.8, 0.3, 1.14, { color: trim });
+      b.at(0, 10.87, 1.14, 0, () =>
         b.tube(
           "concrete",
           Array.from({ length: 19 }, (_, k) =>
-            V(Math.sin((k / 18) * TAU) * 0.62, Math.cos((k / 18) * TAU) * 0.62, 0),
+            V(Math.sin((k / 18) * TAU) * 0.46, Math.cos((k / 18) * TAU) * 0.46, 0),
           ),
-          0.16,
+          0.1,
           6,
           trim,
         ),
       );
     });
-    // The pitch side is open on both levels, with green blinds behind the white posts.
-    b.box("plain", -4.4, 0, -1.65, 27.6, 9.6, 0.18, { color: 0x15251f });
-    b.box("plain", -4.4, 8.2, -3, 27.6, 1.4, 0.12, { color: green });
+    // Dark glazing behind the open veranda.
+    b.box("gloss", -4.4, 0, -1.65, 27.6, 9.6, 0.18, { color: 0x15251f });
     b.box("concrete", -4.4, 5.85, -2.7, 27.6, 0.45, 2.8, { color: cream });
     b.solid(-4.4, 5.85, -2.7, 27.6, 0.45, 2.8);
     b.face("roof", V(-18.4, 4.9, -10.4), V(0, 1.4, 6.6), V(28, 0, 0), tile, true);
@@ -2152,17 +2347,17 @@ function cricketClub(b: City): void {
     ] as const) {
       for (let k = 0; k <= 9; k += 1) {
         const x = -17.9 + k * 3;
-        b.box("plaster", x, y, z, 0.25, h, 0.25, { color: cream });
+        b.box("wood", x, y, z, 0.13, h, 0.13, { color: green });
         if (y === 0 && k < 9) {
           b.box("wood", x + 1.5, 0.8, -8.4, 1.4, 0.08, 1, { color: 0xb29476 });
           b.box("wood", x + 1.5, 0, -8.4, 0.15, 0.8, 0.15, { color: 0x786451 });
           shrub(b, x + 1.5, 0, -10.65, 1.35, 0xb8c68a, 80 + k);
         }
       }
-      b.box("plaster", -4.4, y + 1, z, 27, 0.15, 0.19, { color: cream });
+      b.box("wood", -4.4, y + 1, z, 27, 0.12, 0.19, { color: green });
       for (let k = 1; k < 54; k += 1)
         if (k % 6)
-          b.box("plaster", -17.9 + k * 0.5, y, z, 0.1, 1, 0.1, { color: cream, skip: "yY" });
+          b.box("wood", -17.9 + k * 0.5, y, z, 0.08, 1, 0.08, { color: green, skip: "yY" });
     }
     hipped(b, -3.7, 7.5, 0, 34.4, 24, 10, 3.2, tile);
     // A dark row of openings lifts the long top roof off the lower one; its gables are boarded.
@@ -2170,21 +2365,52 @@ function cricketClub(b: City): void {
     for (const z of [3.5, 11.5])
       for (let k = 0; k <= 7; k += 1)
         b.box("plaster", -15 + 3 * k, 11.1, z, 0.18, 2, 0.18, { color: cream });
-    gable(b, -4.5, 7.5, 0, 24, 8.8, 13.1, 2.8, tile, 0xcdc6b6);
-    for (const s of [-1, 1])
-      for (let k = -8; k <= 8; k += 1)
-        b.box(
-          "plain",
-          s * 12.05 - 4.5,
-          13.1,
-          7.5 + k * 0.45,
-          0.08,
-          2.5 * (1 - Math.abs(k) / 9.4),
-          0.08,
-          {
-            color: 0xa79f8e,
-          },
-        );
+    // Both gables have much thinner bargeboards than the masonry gables in town.
+    for (const [x, z, yaw, centre, depth, w, y, h, edge, color] of [
+      [-21.6, -1.1, -2.47, -3.5, 4.55, 4.4, 10, 2.12, 0.25, 0xc9c4b6],
+      [-4.5, 7.5, HALF, 0, 12, 4.4, 13.1, 2.8, 0.2, 0xe0ded6],
+    ] as const)
+      b.at(x, 0, z, yaw, () => {
+        for (const s of [-1, 1]) {
+          b.face(
+            "roof",
+            V(s * w, y, centre - s * depth),
+            V(-s * w, h, 0),
+            V(0, 0, s * 2 * depth),
+            tile,
+          );
+          b.at(0, y, centre + s * depth, s < 0 ? Math.PI : 0, () => {
+            b.quad(
+              "plaster",
+              [V(-w, 0, 0), V(w, 0, 0), V(0, h, 0), V(0, h, 0)],
+              [
+                [0, 0],
+                [3, 0],
+                [1.5, 1],
+                [1.5, 1],
+              ],
+              color,
+            );
+            for (const side of [-1, 1])
+              b.bar("plain", V(side * w, 0, 0.07), V(0, h, 0.07), edge / 2, color, 5);
+            b.box("plain", 0, -edge / 2, 0.06, 2 * w, edge, 0.16, { color });
+            if (y > 13)
+              for (let k = -8; k <= 8; k += 1)
+                b.box(
+                  "plaster",
+                  k * 0.46,
+                  0.1,
+                  0.04,
+                  0.34,
+                  h * (1 - (Math.abs(k) * 0.46) / w) - 0.22,
+                  0.08,
+                  { color: 0xe9e7e0, skip: "zyY" },
+                );
+          });
+        }
+        for (let k = 0; k < 3; k += 1)
+          b.solid(0, y + (k * h) / 3, centre, 2 * w * (1 - (k + 0.4) / 3.2), h / 3, 2 * depth);
+      });
     // The eaves stand far out on brackets.
     band(
       b,

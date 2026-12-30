@@ -27,7 +27,10 @@ import {
   SMOKE,
   STAMFORD,
   STRIPES,
+  oceanSide,
   uob,
+  upright,
+  verdant,
   TRIPLES,
 } from "./looks.js";
 import {
@@ -138,15 +141,46 @@ function pilaster(
 /** Glass cage round a roof garden, and the red and white petals that catch the wind. */
 function capitaGreen(b: City): void {
   const ring = part("CapitaGreen", (h) => h.t > 200);
-  // Sixteen storeys of open glass grid round the floors of the garden.
-  frame(b, inset(ring, 0.3) as Outline, 178, () => 226, 2.4, 12, 0.15, 0xc2d2cf);
-  block(b, inset(ring, 4.5) as Outline, 178, 206, SMOKE, 0x6b7a78);
+  const cage = 202;
+  const steel = 0x9fb0aa;
+  block(b, ring, 0, cage, verdant, 0xa4b4ab);
+  for (const [p, q, l] of edges(inset(ring, -0.35))) {
+    b.at(p[0], 0, p[1], Math.atan2(p[1] - q[1], q[0] - p[0]), () => {
+      // Low outer panes leave the dark rooms and intermittent planting visible above them.
+      const floors = Math.round(cage / 4);
+      for (let i = 1; i < floors; i += 1) {
+        const y = (i * cage) / floors + 0.42;
+        b.face("glass", V(0, y, 0), V(l, 0, 0), V(0, 0.85, 0), 0xcde1d7);
+        if (rand(i, p[0]) > 0.18) continue;
+        const w = l * (0.24 + 0.36 * rand(i, p[1]));
+        const x0 = (l - w) * rand(i, l);
+        b.box("plain", x0 + w / 2, y + 0.65, -0.16, w, 0.55, 0.24, { color: 0x445640 });
+        for (let dx = 1; dx < w; dx += 2.2)
+          b.panel("broadLeaf", x0 + dx, y + 1.6, -0.1, 2.1, 1.4 + rand(dx, i), [0, 0, 1024, 1024], {
+            color: 0x9eaf78,
+          });
+      }
+      const bays = Math.round(l / 4);
+      for (let i = 0; i < bays; i += 1)
+        b.box("metal", (i * l) / bays, cage, 0, 0.35, 23.95, 0.35, { color: steel });
+      // The glass material is opaque. Glaze the lower part of each bay and let sky through.
+      for (let i = 0; i < 6; i += 1) {
+        const y = cage + 4 * i;
+        b.face("glass", V(0, y, -0.07), V(l, 0, 0), V(0, 1.15, 0), 0xe4ffef);
+        b.box("metal", l / 2, y + 3.65, 0, l, 0.35, 0.24, { color: steel, skip: "xX" });
+      }
+    });
+  }
+  const garden = inset(ring, 4.5);
+  fronts(b, garden, cage, 210, verdant, 6, 4, 0x95aaa2);
+  lid(b, "concrete", garden, 210, 0x88968a);
+  b.prism(garden, cage, 210);
   const [x, z] = middle(ring);
   for (const { p, k } of round(inset(ring, 6.5) as Outline, 4.2))
-    shrub(b, p[0], 206, p[1], 3.2 + rand(k) * 2.6, k % 3 ? 0xc6d6a0 : 0xaec088, k);
+    shrub(b, p[0], 210, p[1], 3.2 + rand(k) * 2.6, k % 3 ? 0xc6d6a0 : 0xaec088, k);
   for (let k = 0; k < 9; k += 1) {
     const a = (k / 9) * TAU;
-    shrub(b, x + Math.sin(a) * 10, 206, z + Math.cos(a) * 10, 5 + rand(k) * 3, 0xbccd96, k);
+    shrub(b, x + Math.sin(a) * 10, 210, z + Math.cos(a) * 10, 5 + rand(k) * 3, 0xbccd96, k);
   }
   for (let k = 0; k < 4; k += 1) {
     const from = (k / 4) * TAU + 0.35;
@@ -154,7 +188,7 @@ function capitaGreen(b: City): void {
       const a = from + u * (TAU / 4) * 0.94;
       const r = 3.5 + 12.5 * v ** 1.6;
       // Each petal ends in two horns with a hollow between them.
-      const h = 206 + v * (37 - 9 * Math.sin(Math.PI * u));
+      const h = 210 + v * (33 - 9 * Math.sin(Math.PI * u));
       return V(x + Math.sin(a) * r, h, z + Math.cos(a) * r);
     };
     const [outer, inner] = k % 2 === 0 ? [0xb23a44, 0xe9e4e2] : [0xe9e4e2, 0xb23a44];
@@ -1095,7 +1129,7 @@ function stamford(b: City): void {
 /** The dark box by the pier: it stands on legs, with a loggia cut into its corner and a terrace on top. */
 function oueBayfront(b: City): void {
   const ring = part("OUE Bayfront");
-  const [foot, low, high, deck, lintel, top] = [10, 27, 44, 88, 96, 100];
+  const [foot, low, high, deck, lintel, top] = [10, 27, 44, 90, 97, 100];
   const back = inset(ring, 6) as Outline;
   for (const [y0, y1] of [
     [0, foot],
@@ -1106,9 +1140,13 @@ function oueBayfront(b: City): void {
     if (y0 > 0) lid(b, "concrete", ring, y0, 0x6d6f70);
     lid(b, "metal", ring, y1, 0x5a5e62, true);
   }
-  lid(b, "metal", ring, top, 0x83888c);
+  const plate = inset(ring, -0.45);
+  walls(b, "metal", plate, top - 1, top, 0x36383c);
+  lid(b, "concrete", plate, top, 0xc4c5c2);
+  lid(b, "metal", plate, top - 1, 0x555659, true);
   b.prism(back, 0, foot);
-  b.prism(ring, foot, top);
+  b.prism(ring, foot, top - 1);
+  b.prism(plate, top - 1, top);
   for (const [p, q, l] of edges(ring)) {
     const at = (t: number): P2 => [mix(p[0], q[0], t), mix(p[1], q[1], t)];
     const bay = (p[0] + q[0]) / 2 > -165;
@@ -1116,7 +1154,7 @@ function oueBayfront(b: City): void {
     /** Wall from `t0` to `t1`, counted from the north end. */
     const wall = (t0: number, t1: number, y0: number, y1: number): void => {
       const [a, c] = p[1] < q[1] ? [t0, t1] : [1 - t1, 1 - t0];
-      front(b, at(a), at(c), y0, y1, LINES, 3, 4.4, 0xa4abb1);
+      front(b, at(a), at(c), y0, y1, LINES, 3, 4.4, 0x949799);
     };
     const posts = (t0: number, t1: number, y0: number, y1: number, n: number): void => {
       for (let k = 0; k < n; k += 1) {
@@ -1132,19 +1170,26 @@ function oueBayfront(b: City): void {
     wall(0, bay ? 0.55 : 1, low, high);
     if (bay) posts(0.55, 1, low, high, 4);
     wall(0, 1, high, deck);
-    if (bay) wall(0.66, 1, deck, lintel);
-    else if (!north) wall(0, 1, deck, lintel);
-    if (bay || north) posts(0, bay ? 0.66 : 1, deck, lintel, bay ? 6 : 4);
-    front(b, p, q, lintel, top, LINES, 3, 4, 0x3a3e43);
+    if (bay || north) {
+      // Seven full bays along the water. The short return has only 28.8 m to share.
+      const width = Math.min(l, 7 * 6.6 + 0.6);
+      const pitch = (width - 0.6) / 7;
+      b.at(p[0], deck, p[1], Math.atan2(p[1] - q[1], q[0] - p[0]), () => {
+        if (l > width) b.face("plain", V(0, 0, 0), V(l - width, 0, 0), V(0, 7, 0), 0x34363c);
+        for (let i = 0; i <= 7; i += 1) {
+          const x = l - width + 0.3 + pitch * i;
+          b.box("plain", x, 0, -0.35, 0.6, 7, 0.6, { color: 0xdadddb, skip: "yY" });
+          if (i < 7) shrub(b, x + pitch / 2, 0, -2.4, 2.2 + rand(i, l), 0xadbb86, i);
+        }
+      });
+    } else wall(0, 1, deck, lintel);
+    b.face("plain", V(p[0], lintel, p[1]), V(q[0] - p[0], 0, q[1] - p[1]), V(0, 2, 0), 0x34363c);
     if (bay)
       for (const t of [0.08, 0.36, 0.64, 0.92]) {
         const [x, z] = at(t);
         for (const s of [-1, 1])
           b.bar("metal", V(x - 3, 0, z + s * 1), V(x - 1, foot, z + s * 5), 0.7, 0xc2c6c9, 10);
       }
-    if (l > 60)
-      for (const [k, { p: s }] of round(inset(ring, 3) as Outline, 7).entries())
-        shrub(b, s[0], deck, s[1], 1.8 + rand(k), 0x9fb07a, k);
   }
 }
 
@@ -1180,15 +1225,98 @@ function skyGarden(
         );
   }
 }
-/** Green glass with a garden behind four columns, and a copper niche high in the notch. */
+/** The curved wall and short return share a map part, but the return has darker glass. */
+function oceanFront(b: City): void {
+  const ring = part("Ocean Financial Centre", (h) => h.t > 240);
+  for (const [i, [p, q, l]] of edges(ring).entries()) {
+    if (i < 6 || i > 15) continue;
+    b.at(p[0], 0, p[1], Math.atan2(p[1] - q[1], q[0] - p[0]), () => {
+      if (i === 15) {
+        front(b, [0, 0.1], [l, 0.1], 0, 244.94, oceanSide, 1.5, 4.3, 0x91a59e, true);
+        b.box("metal", 0, 0, 0.15, 0.78, 245, 0.65, { color: 0xb9cec4 });
+        return;
+      }
+      // A few dark runs of windows between the continuous sunshades.
+      for (let floor = 2; floor < 50; floor += 1) {
+        if (rand(i, floor) > 0.46) continue;
+        const w = rand(floor, i) < 0.5 ? 1.45 : 2.95;
+        const x = rand(floor, p[0]) * (l - w);
+        b.face("plain", V(x, floor * 4.3 + 0.7, 0.08), V(w, 0, 0), V(0, 1.25, 0), 0x293e3e);
+      }
+    });
+  }
+}
+/** Two green slabs linked by a recessed bronze niche facing north. */
 function ntuc(b: City): void {
-  const all = edges(part("NTUC Centre", (h) => h.t > 100));
-  const bay = all.filter(([a, c]) => (a[0] + c[0]) / 2 > -190).sort((a, c) => c[2] - a[2])[0];
-  const niche = all.find(
-    ([a, c]) => Math.hypot((a[0] + c[0]) / 2 + 202.6, (a[1] + c[1]) / 2 - 497) < 2,
-  );
-  if (bay !== undefined) skyGarden(b, bay, 0.5, 58, 76, 24, 0x0c1517);
-  if (niche !== undefined) skyGarden(b, niche, 0.5, 116, 146, 13, 0x7d6248);
+  // The ocean corner is in the same waterfront tile.
+  oceanFront(b);
+  const ring = [...part("NTUC Centre", (h) => h.t > 100)];
+  const [terrace, roof] = [144, 158];
+  // Corners 11–12 are the back of the notch. Bring it to 3 m behind the lower wing.
+  const [a, c, d] = ring.slice(11, 14) as [P2, P2, P2];
+  const t = 1 - 3 / Math.hypot(d[0] - c[0], d[1] - c[1]);
+  ring[11] = [a[0] + (d[0] - c[0]) * t, a[1] + (d[1] - c[1]) * t];
+  ring[12] = [mix(c[0], d[0], t), mix(c[1], d[1], t)];
+  const wide = ring.slice(1, 13);
+  const narrow = [...ring.slice(12), ...ring.slice(0, 2)];
+  for (const [outline, top] of [
+    [wide, roof],
+    [narrow, terrace],
+  ] as const) {
+    lid(b, "concrete", outline, top, 0x97a29c);
+    b.prism(outline, 0, top);
+  }
+  // Only the upper 14 m of the wall between the slabs is exposed.
+  front(b, ring[12], ring[1] as P2, terrace, roof, upright, 1.5, 4.2, 0x83938f);
+  for (const [i, [p, q, l]] of edges(ring).entries()) {
+    const top = i >= 1 && i < 12 ? roof : terrace;
+    const base = i <= 2 ? 30.4 : 0;
+    front(b, p, q, base, top, upright, 1.5, 4.2, 0x83938f, base === 0);
+    if (i !== 4 && i !== 11 && i !== 13) continue;
+    b.at(p[0], 0, p[1], Math.atan2(p[1] - q[1], q[0] - p[0]), () => {
+      if (i === 4) {
+        b.box("gloss", l / 4, roof - 26, 0.14, 3, 26, 0.28, { color: 0xb7cec6, skip: "z" });
+        const mid = l / 2;
+        const grey = 0x9aa5a2;
+        b.box("plain", mid, 61.5, 0.75, 14, 14, 1.7, { color: grey, skip: "zZ" });
+        b.wall(
+          "plain",
+          mid - 7,
+          mid + 7,
+          61.5,
+          75.5,
+          1.6,
+          [{ x: mid, y: 62, w: 13, h: 13, depth: 1.5 }],
+          grey,
+        );
+        b.face("plain", V(mid - 6.5, 62, 0.1), V(13, 0, 0), V(0, 13, 0), 0x3a4444);
+        for (const s of [-1, 1])
+          b.box("plain", mid + s * 2.25, 62, 1.25, 0.5, 13, 0.5, { color: grey, skip: "yY" });
+        for (let k = 0; k < 6; k += 1)
+          shrub(b, mid + (k - 2.5) * 2.1, 62, 0.86, 1.6 + rand(k), 0xb4c18d, k);
+      } else if (i === 11) {
+        const x = l / 2 - 4.5;
+        b.face("plain", V(x, roof - 16, 0.1), V(9, 0, 0), V(0, 16, 0), 0x8a6a45);
+        b.face("plain", V(x, roof - 24, 0.1), V(9, 0, 0), V(0, 8, 0), 0x34403b);
+        b.box("plain", l / 2, roof - 24.5, 0.9, 9, 0.5, 2, { color: 0x56645b });
+        for (let k = 0; k < 4; k += 1)
+          shrub(b, x + 1.1 + 2.25 * k, roof - 24, 1, 2.8 + rand(k), 0x92a570, k);
+      } else {
+        b.cylinder("metal", 10, terrace, -13, 3.2, 4.5, 16, 0xa2aaa7);
+        b.pillar(10, terrace, -13, 3.2, 4.5);
+        for (const x of [3, 9, 16, 20]) {
+          const h = 3 + rand(x) * 1.6;
+          b.cylinder("palmBark", x, terrace, -3, 0.14, h, 6, 0xa69378);
+          for (let k = 0; k < 4; k += 1)
+            b.panel("broadLeaf", x, terrace + h, -3, 4.4, 2.7, [0, 0, 1024, 1024], {
+              yaw: x + k * 0.8,
+            });
+        }
+      }
+    });
+  }
+  for (const { p, k } of round(inset(narrow, 1.6), 3))
+    shrub(b, p[0], terrace, p[1], 2 + rand(k), 0xabba80, k);
 }
 /** The garden cut into the corner of One George Street that looks to the river and the bay. */
 function georgeStreet(b: City): void {
