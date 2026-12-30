@@ -267,8 +267,8 @@ function capitaGreen(b: City): void {
 function capitaSpring(b: City): void {
   const ring = part("CapitaSpring", (h) => h.t > 200);
   const [low, high] = [86, 108];
-  block(b, ring, 32, low, FINS, 0x92918e);
-  block(b, ring, high, 276, FINS, 0x92918e);
+  block(b, ring, 32, low, FINS, 0x8c9096);
+  block(b, ring, high, 276, FINS, 0x8c9096);
   const core = inset(ring, 6);
   fronts(b, core, low, high, OFFICE, 3, 5.5, 0x44494d);
   b.prism(core, low, high);
@@ -284,7 +284,7 @@ function capitaSpring(b: City): void {
       V(p[0] + along[0] * lean, low - 0.1, p[1] + along[1] * lean),
       V(p[0], high + 0.1, p[1]),
       0.38,
-      0xb8b7b1,
+      0x7c7d7e,
       6,
     );
   }

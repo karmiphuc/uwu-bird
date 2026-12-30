@@ -595,6 +595,7 @@ const jobs = {
       ascott: await draw(word("ASCOTT", "#2d6fc4", "Avenir Next", 'font-weight="600" letter-spacing="16"'), 90),
       commercial: await draw(`<text x="60" y="280" font-size="260" font-family="${sans}" font-weight="700" fill="#1397c4" stroke="#1397c4" stroke-width="12" letter-spacing="2">CapitaCommercial</text><path d="M80 372Q420 268 900 330 460 306 80 372Z" fill="#4aa63c" stroke="#4aa63c" stroke-width="12"/><text x="900" y="440" font-size="140" font-family="${sans}" font-weight="700" fill="#dfe6e8">Trust</text>`, 230),
       capita: await draw(`<text x="60" y="280" font-size="260" font-family="${sans}" font-weight="700" fill="#2f8fc4" letter-spacing="-6">CapitaLand</text><path d="M80 372Q420 268 1150 330 460 306 80 372Z" fill="#4aa63c" stroke="#4aa63c" stroke-width="12"/>`, 170),
+      spring: await draw(word("CapitaLand", "#dfe4e8", sans, 'font-weight="700"'), 170),
       fullerton: await draw('<g fill="#94651a" font-family="Avenir Next" font-weight="700" stroke="#94651a" stroke-width="9"><text x="40" y="330" letter-spacing="8"><tspan font-size="260">T</tspan><tspan font-size="205">HE</tspan><tspan font-size="260" dx="70">F</tspan><tspan font-size="205">ULLERTON</tspan><tspan font-size="260" dx="70">H</tspan><tspan font-size="205">OTEL</tspan></text></g>', 104),
       onefullerton: await draw(word("ONE FULLERTON", "#e8e9e4", "Avenir Next Condensed", 'font-weight="600" letter-spacing="16"'), 96),
       singtel: await join([[dots, 80], [word("Singtel", "#2b2d31", sans, 'font-weight="700"'), 160]], 4, true),

@@ -266,7 +266,7 @@ const CROWNS: Record<"rain" | "angsana" | "loose" | "lime", ICrown> = {
     cards: 4,
     // Here and there a spray in yellow flower.
     colors: [0xd4ccff, 0xc4beff, 0xb6b2ff, 0xced2ff, 0xbcb8ff, 0xdadeff, 0xf4e0a8],
-    glow: 2.9,
+    glow: 3.6,
     fork: 0.16,
     leader: true,
     limbs: 9,

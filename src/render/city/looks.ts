@@ -30,7 +30,7 @@ export const SMOKE = glaze(1.5, 4, 0.94, 0.74, 1, 0.06, 1, 0.8, 0x3a4248);
 export const uob = glaze(2.9, 4.05, 0.58, 0.52, 1, 0.08, 0, 0.35, 0x2f383c);
 const facet = glaze(3, 4.2, 1, 0.66, 2, 0.03, 0.8, 0.9, 0x66757e);
 const republic = glaze(3.1, 4.2, 0.94, 0.8, 2, 0.05, 0.8, 0.88, 0x5e809f);
-export const FINS = glaze(1.2, 4.2, 0.78, 0.985, 1, 0.01, 0.35, 0.38, 0x555553);
+export const FINS = glaze(1.2, 4.2, 0.78, 0.985, 1, 0.01, 0.35, 0.38, 0x51555a);
 /** Continuous pale slabs between ribbons of dark glass. */
 export const verdant = glaze(4.8, 4, 1, 0.9, 1, 0, 0.25, 0.54, 0x344e4e);
 /** Dark green glass between slender upright ribs. */
@@ -51,7 +51,7 @@ export const METAL_GRID = glaze(5.2, 4, 0.83, 0.55, 2, 0.18, 0.2, 0.6, 0x363e44)
 export const GRID = glaze(2.6, 4.1, 0.66, 0.52, 1, 0.06, 0, 0.75, 0x46525c);
 export const OFFICE = glaze(3, 5.5, 0.9, 0.7, 2, 0.05, 0.3, 0.8, 0x39464c);
 export const QUAY_GRID = glaze(1.4, 1.3, 1, 0.96, 1, 0.04, 0.45, 0.5, 0x233846);
-export const QUAY_BOW = glaze(1.4, 3.8, 1, 0.985, 1, 0.04, 0.95, 0.56, 0x47656f, 0.015);
+export const QUAY_BOW = glaze(1.4, 3.8, 1, 0.985, 1, 0.04, 0.95, 0.56, 0x47656f, 0);
 /** Bare wall. */
 export const BLANK = glaze(6, 4, 0.01, 0.01, 1, 0.01, 0, 0.1);
 export const SINGTEL = glaze(1.45, 3.9, 0.94, 0.16, 1, 0, 0.2, 0.1, 0x74736f);
