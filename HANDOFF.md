@@ -1,6 +1,6 @@
 # Where the uwu bird stands, and what comes next
 
-Milestone 3, 30 December 2026: the skyline drawn again from photographs, with its real names and logos. The invented town is gone: the game now plays in the real Marina Bay and business
+Milestone 4, 30 December 2026: towers, bridges and quays nearer to their photographs, new leaves, no more freeze, far cheaper shadows. The game plays in the real Marina Bay and business
 district, from OpenStreetMap and at true scale. It can be played from title to ending. If there is a `HANDOFF.local.md` beside this
 file, read it too: it holds what belongs to one computer only and is not in git.
 
@@ -18,7 +18,7 @@ They must match real life to at least 95 in 100, and the famous buildings carry 
 |---|---|
 | All eleven jobs and the ending | `tools/all-jobs.mjs`: carried from place to place, but every act by real click or key and by the game's own rules |
 | Title, flying, singing, pause, "Start again" | `tools/real.mjs` on the start page of the finished web build |
-| 60 pictures a second at 1920x1080 on an M4, "high" quality | `tools/gpu.mjs`, asks the graphics chip itself; `tools/tour.mjs` and `tools/route.mjs` for flying over the whole map |
+| Speed at 1920x1080 on an M4, "high" quality | Standing: 10 to 12 ms a picture (`tools/cost.mjs`). Flying the whole map at 94 km/h: 97 in 100 pictures on time (`tools/route.mjs`) |
 | Every resting place and seat against the drawing | `tools/textures/check.mjs` on `src/stage/city.html`: PASS |
 | Rules | `node --test tests/*.test.mjs`: 22 tests |
 | Type check, lint, format, web build | clean; the build is 65 MB |
@@ -28,6 +28,11 @@ They must match real life to at least 95 in 100, and the famous buildings carry 
   `LOST` means that plain Three.js drew the picture.
 - **Shadow maps have a fixed size** (`SHADOW_DETAIL` in `src/scenes/stage.ts`). Left to itself the shadow node drew up to
   230 million triangles in one frame and flight stuttered at 32 pictures a second.
+- **A caster is drawn once for every page of the shadow map it touches.** One wide mesh with many triangles costs up to 256
+  times itself. So the city's solid pieces cast through patches cut by place (`src/render/city/shade.ts`), and the still
+  crowd through 10 m patches. More than a few hundred extra meshes cost the processor more than they save.
+- **The engine is patched** (`patches/create-threenative@0.2.49.patch`, `inSlices`): without it the game stood still for about
+  two seconds whenever the browser cleared away tens of thousands of the engine's small objects in one go. The fault has not been reported to the engine's makers yet.
 - **Quality is judged by pictures shown** (`src/render/shownFrames.ts`), not by the engine's graphics meter. That one read
   132 ms while the chip finished 60 a second, and dropped every game to "low", without shadows, after 15 seconds.
 - **The map is data** (`src/world/data/city.json`, `assets/city/land.webp`, `farland.webp`), made by `tools/osm/build.mjs`.
@@ -54,23 +59,24 @@ They must match real life to at least 95 in 100, and the famous buildings carry 
 - A real, visible window; other browsers; screens sharper than full HD (at 3840x2160 it ran at about 17 before the last speed-up).
 
 ## Known faults
-- **The likeness is not at 95 yet.** An independent judge with eight photographs beside the game's own pictures gave 59 in 100
-  before the last three rounds of work (new facades, logos, roads, trees). It has not been judged again since.
-- The speed has not been measured again since the skyline was redrawn. Once a session there was a halt of about two seconds.
-- Known gaps against the photographs: rain trees too dense and too domed, One Fullerton's roof line, some tower colours,
-  the far shore. Clifford Centre and the Float stand as they were before their rebuilding; two towers still being built are shown finished.
+- **The likeness is not at 95 yet.** Strict judges with eight photographs beside the game's own pictures gave 55 to 71 in 100,
+  each by their own yardstick; compare two states with one judge, never two judges' numbers. The last one gave this state 64
+  and the one of the same afternoon 61. Worst, by that judge: the wall under Esplanade Drive (it should be an open underpass), the
+  Fullerton's window rows, One Raffles Place's window field, Maybank's too blue bands, the light trees beside the Merlion.
+- Clifford Centre and the Float stand as they were before their rebuilding; two towers still being built are shown finished.
+  Singapore Land Tower wears its new blue glass, older photographs show it with white bands. Signs come from photographs of different years.
 - Behind the famous towers, buildings have the right outline and height, but a facade picked from patterns, not their own.
 - Some small park buildings and kiosks look like little white offices.
 - A bridge's deck climbs by rule, since the map holds no heights for it.
-- At 94 km/h along the whole map the graphics chip finishes about 4 in 100 pictures late (was 15); the game itself is late
-  10 times in 11,000. Cause: redrawing the shadow map as the bird moves.
+- At 94 km/h about 3 in 100 pictures are shown late, most of them where over 1,000 things are drawn (Boat Quay, the gardens). Shadows
+  are half of that: the maps are drawn again as the bird moves.
 - Bird: a pale sheen on the nape against the sun; wing edges stand a little proud from straight ahead.
 - People: smooth skin close up. The kiss misses by a few centimetres for the older couples.
 - The starter's `playtests/` and `native-playtests/` are gone; `AGENTS.md` still mentions them. `pnpm test:native` is the starter's and has never been run here.
 
 ## Next, in this order
 1. Let a person play it and listen. Tune the beat, the mouse and the slippers by what they say.
-2. Judge the likeness again, view by view, and mend the worst first. Measure the speed on a quiet computer.
+2. Mend the faults of likeness, the worst view first. Measure the speed only on a quiet computer: other work spoils it.
 3. Ideas not asked for by the user, so only on their yes: the crow's nest and the egg.
 
 ## Commands

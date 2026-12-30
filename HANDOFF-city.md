@@ -10,6 +10,7 @@
 | `ground.ts`, `water.ts` | Asphalt, paving, lawn and shores from the distance map; quay walls, lane paint, bridges; mirror water, the Merlion's jet |
 | `towers.ts`, `looks.ts` | All other buildings: outline and height from the map, colour and facade by name in `LOOKS`, else by kind; the far town |
 | `skyline.ts` | What no outline can say: crowns, sky gardens, slanted tops, bridges. `looks.ts` leaves out the parts rebuilt here (`false`, `t`, `cut`) |
+| `shade.ts` | The shadow shapes of all solid pieces, cut by place |
 | `logos.ts` | The real names on the towers: name, place, direction, width. Drawn by `node tools/textures/make.mjs logos` |
 | `visitors.ts` | The crowds, posed on the graphics chip |
 | `civic.ts` | Merlion, Fullerton Hotel with the sleepers' real rooms, One Fullerton, Waterboat House, Esplanade, both courts, Victoria Theatre, cathedral, Clifford Pier |
@@ -38,7 +39,9 @@ The stage page takes `?sun=azimuth,height` (the light of a photograph) and `?nea
 - Logos are blended (`transparent`), not cut by `alphaTest`: cut letters broke up a few hundred metres away.
 - Moving things must not cast shadows: each would have the shadow map redrawn in every picture (31 ms). So leaves cast through
   still twins (`leafshade:*`), and traffic casts none.
-- Small districts, not big ones: one mesh over all the parks was drawn into every window of the shadow map.
+- Small districts, not big ones: a mesh is drawn into every page of the shadow map it touches (`shade.ts`).
+- Leaf pictures have heads of light and shade and gaps between them: made tiny, evenly lit leaves become one flat green.
+- The water stands at -2.3, the streets at 0. A far crown fades by `opacity`, so its leaves must stay cut-outs.
 - Quads are one-sided, and a deck that faces down is invisible from above: all bridges once were. A landmark seen from below can hide an inside-out roof: look from above too.
 - Nothing tall may stand in front of `FULLERTON.fronts`: the bird flies in through those windows.
 - Two real lights serve all six rooms; other lamps only glow.
