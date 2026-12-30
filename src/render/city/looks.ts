@@ -36,12 +36,28 @@ const lines = glaze(3, 4.4, 1, 0.84, 2, 0.03, 0.4, 0.85, 0x2c3238);
 const gold = glaze(3.4, 3.5, 0.9, 0.66, 2, 0.05, 0, 0.85, 0x9a8a60);
 const silver = glaze(1.5, 4.1, 0.9, 0.76, 1, 0.05, 1, 0.9, 0x7d97a4);
 const drum = glaze(3.05, 3.25, 0.66, 0.5, 1, 0.06, 0, 0.6, 0x333c42);
+const slab = glaze(6, 3.9, 1, 0.4, 4, 0.03, 0, 0.8, 0x363f46);
 const slots = glaze(3.6, 3.9, 0.6, 0.52, 2, 0.05, 0, 0.6, 0x464b50);
 const stoneGrid = glaze(3, 4, 0.72, 0.5, 1, 0.05, 0, 0.85, 0x4f6a80);
 const louvres = glaze(1.5, 3.8, 0.8, 0.6, 1, 0.05, 0, 0.7, 0x4c5a60);
 const suntec = glaze(3, 4, 0.8, 0.52, 2, 0.05, 0, 0.8, 0x4d6b78);
 const hotelFront = glaze(4.2, 3.2, 0.76, 0.6, 2, 0.05, 0, 0.6, 0x4a5458);
 const jungle = glaze(3, 3.6, 0.96, 0.6, 2, 0.04, 0.4, 0.8, 0x4c6266);
+
+const loggia = glaze(4.3, 3.2, 0.9, 0.62, 1, 0.05, 0, 0.35, 0x35393a);
+const mallFront = glaze(5, 5.6, 0.92, 0.3, 3, 0.03, 0, 0.8, 0x4c5a62);
+const classic = glaze(3.2, 4.4, 0.42, 0.58, 2, 0.08, 0, 0.5, 0x3a444a);
+const mullions = glaze(1.6, 4.4, 0.82, 0.94, 1, 0.05, 0.4, 0.8, 0x46545a);
+const officeGlass = glaze(1.5, 4, 0.94, 0.7, 1, 0.05, 1, 0.88, 0x5b7484);
+
+/** The hotels round Marina Square share one outline on the map; where a part lies tells which it is. */
+const marinaSquare = (h: IBuilding): Patch => {
+  const [x, z] = [(h.p[0] as number) / 10, (h.p[1] as number) / 10];
+  // Mandarin Oriental: a fan of white galleries. Parkroyal: grey loggias between blank wings.
+  if (x > 375 && x < 455 && z > -450 && z < -400 && h.t > 20) return { c: 0xdcdad2, s: loggia };
+  if (x > 240 && x < 320 && z < -490 && h.t > 15) return { c: 0xbfb9b0, s: loggia };
+  return { c: 0xd6d1c6, s: mallFront };
+};
 
 /** By the name of the part, else by the building it belongs to. */
 export const LOOKS: Readonly<Record<string, Look>> = {
@@ -118,6 +134,7 @@ export const LOOKS: Readonly<Record<string, Look>> = {
   "Unity Tower One": { c: 0xb9bfc2, s: silver },
   "Unity Tower Two": { c: 0xb9bfc2, s: silver },
   "Fraser Tower": { c: 0x86a5bc, s: facet },
+  "UIC Building , Shenton Way": { c: 0x7f939e, s: officeGlass },
   "V on Shenton": { c: 0xb8c0c4, s: jungle },
   "W Singapore - Marina View": { c: 0xb8c0c4, s: jungle },
   w1431662719: { c: 0xb8c0c4, s: jungle },
@@ -127,16 +144,65 @@ export const LOOKS: Readonly<Record<string, Look>> = {
   // City Hall and Marina Centre.
   "Esplanade Theatres on the Bay": { c: 0xb48f80, s: 2 },
   "Swissôtel The Stamford": { c: 0xd8dada, s: drum },
-  "Raffles City Tower": { c: 0xb9bfc4, s: ribbon },
+  "Raffles City Tower": { c: 0xcbcbc6, s: slab },
   "Fairmont Singapore": { c: 0xd8dada, s: drum },
   "Millenia Tower": { c: 0xb59c90, r: 0, s: GRID, t: 188 },
   "Centennial Tower": { c: 0xb59c90, s: GRID },
   "Conrad Centennial": { c: 0xc7b49a, s: hotelFront },
-  "Pan Pacific": { c: 0xd9d3c8, s: hotelFront },
-  "Mandarin Oriental Hotel": { c: 0xe2ddd2, s: hotelFront },
-  "Parkroyal Collection Marina Bay": { c: 0xe2ddd2, s: hotelFront },
+  "Pan Pacific": (h) => ({ c: 0xe0d8c6, s: h.t < 20 ? mallFront : loggia }),
   "Suntec Tower 4": { c: 0xc9cfcd, s: suntec },
   "Suntec Tower 5": { c: 0xc9cfcd, s: suntec },
+  "Marina Square": marinaSquare,
+  w9964358: { c: 0xd3cdc2, s: hotelFront },
+  "Suntec Singapore Convention & Exhibition Centre": { c: 0xcdd3d2, s: officeGlass },
+  "Suntec City": { c: 0xcdd0cc, s: mallFront },
+  "Millenia Walk": { c: 0xc3aea0, s: mallFront },
+  "NS Square": { c: 0xd2d5d6, s: mallFront },
+  "One Raffles Link": { c: 0xa9b6ba, s: paleGlass },
+  "Raffles City Shopping Centre": { c: 0xd3d4d0, s: mallFront },
+  "South Beach Residences": { c: 0x7d8f98, s: officeGlass },
+  "South Beach Avenue": { c: 0x7d8f98, s: officeGlass },
+  "Singapore Recreation Club": { c: 0xc9cbc8, s: mullions },
+  "Singapore Cricket Club": { c: 0xe9e3d4, r: 3, rc: 0xb8593a, rh: 5, s: classic, t: 14 },
+  "The Adelphi": { c: 0xb9b6ae, s: ribbon },
+  Funan: { c: 0xd4d7d8, s: officeGlass },
+  "lyf Funan Singapore": { c: 0xc3c8cb, s: hotelFront },
+  w172368145: { c: 0xb9c0c4, s: officeGlass },
+  w699168479: { c: 0x39485c, s: SMOKE },
+  "High Street Centre": { c: 0xc9bfae, s: slab },
+  "High Street Plaza": { c: 0xc4bcb0, s: slab },
+  "Peninsula Shopping Centre": { c: 0xd2cabb, s: slab },
+  "Peninsula Hotel": { c: 0xd8d5cc, s: hotelFront },
+  "Excelsior Hotel": { c: 0xd8d5cc, s: hotelFront },
+  "Capitol Singapore": { c: 0x7e929c, s: officeGlass },
+  "Capitol Building": { c: 0xe6dfcd, s: classic },
+  "Capitol Theatre": { c: 0xe6dfcd, s: classic },
+  "The Capitol Kempinski Hotel": { c: 0xe9e4d6, s: classic },
+  "Parliament Secretariat's Office": { c: 0xcfc6b4, s: classic },
+  "Front Hall": { c: 0xcfc6b4, s: classic },
+  Chamber: { c: 0xcfc6b4, s: classic },
+  "The Arts House": { c: 0xefeade, r: 3, rc: 0xb8593a, rh: 4, s: classic },
+  "Central Fire Station": { c: 0xb4604c, s: classic },
+  "The Fullerton Bay Hotel": { c: 0x8d877b, s: mullions },
+  "F1 Pit Building": { c: 0xd0d3d4, s: mallFront },
+  "Singapore Conference Hall": { c: 0xc8bba4, s: mullions },
+  "SGX Centre": { c: 0xb4babc, s: officeGlass },
+  "The Riverwalk": { c: 0xd3cbb8, s: slab },
+  "City House": { c: 0xa9a49c, s: GRID },
+  "GSH Plaza": { c: 0x5a504a, s: officeGlass },
+  "Shenton House": { c: 0xc9c4b8, s: slab },
+  "Bank of East Asia": { c: 0x55646a, s: SMOKE },
+  "Robinson Point": { c: 0x8b8f92, s: GRID },
+  "TAHIR Building": { c: 0x7f929c, s: officeGlass },
+  "The Octagon": { c: 0xb8b2a6, s: slab },
+  "Royal Group Building": { c: 0x7c7a76, s: officeGlass },
+  "Bank of Singapore Centre": { c: 0x9aa4a8, s: ribbon },
+  "RB Capita Building": { c: 0x8e8d8a, s: GRID },
+  "Malacca Centre": { c: 0x6f7f86, s: officeGlass },
+  "One Finlayson Green": { c: 0x6d7f88, s: officeGlass },
+  "Tokio Marine Centre": { c: 0x7e8f98, s: officeGlass },
+  "Oxley Tower": { c: 0x8a98a0, s: officeGlass },
+  "Grace Global Raffles": { c: 0x7c8c94, s: officeGlass },
   "Peninsula Plaza": { c: 0xc9c2b4, s: slots },
 };
 

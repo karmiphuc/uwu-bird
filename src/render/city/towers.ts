@@ -308,7 +308,8 @@ function building(b: City, raw: IBuilding): void {
   const [x, z] = [(raw.p[0] as number) / 10, (raw.p[1] as number) / 10];
   const mall = x > 480 && x < 690 && z > 60 && z < 620 && raw.t > 6;
   // The map paints a glass tower in the colour it has from afar; its frames are darker.
-  const frames = raw.s === 0 || raw.s === 1 || raw.s === 14 ? 0.55 : 1;
+  const known = raw.s > 15;
+  const frames = raw.s === 0 || raw.s === 1 || raw.s === 14 ? 0.55 : raw.old === 1 ? 1 : 0.86;
   const h: IBuilding = {
     ...raw,
     ...(mall ? { s: 14 } : {}),

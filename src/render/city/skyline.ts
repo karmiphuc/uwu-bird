@@ -336,6 +336,14 @@ function rafflesPlace(b: City): void {
   }
 }
 
+/** The dark sky lounge under the rim of the round hotel tower. */
+function stamford(b: City): void {
+  const ring = part("Swissôtel The Stamford");
+  const [x, z] = middle(ring);
+  const wide = ring.map(([px, pz]): P2 => [x + (px - x) * 1.006, z + (pz - z) * 1.006]);
+  fronts(b, wide, 208, 217, SMOKE, 2.4, 9, 0x4a5054);
+}
+
 /** The dark box by the pier: its top storey is an open terrace under a thin roof. */
 function oueBayfront(b: City): void {
   const ring = part("OUE Bayfront");
@@ -365,4 +373,5 @@ export function buildSkyline(b: City): void {
   place(-253, 122, bankOfChina);
   place(-385, 240, rafflesPlace);
   place(-190, 430, oueBayfront);
+  place(-125, -712, stamford);
 }
