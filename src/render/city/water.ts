@@ -43,6 +43,7 @@ import { rand } from "./builder.js";
 import { waterGeometry } from "./ground.js";
 
 const MIRROR_LAYER = 3;
+type Look = ReturnType<WaterSurface3D["reflectionAt"]>;
 /** The statue's mouth, and how far out the jet falls into the bay. */
 export const JET = { from: new Vector3(MERLION.x + 1.7, 8.03, MERLION.z), reach: 15 } as const;
 export function mirrored(object: Object3D): void {
@@ -181,15 +182,14 @@ export function createWater(
   // Out in the straits the haze lies bright on the sea; the mirror only knows the blue above it.
   const straits = smoothstep(900, 2100, away).mul(0.75);
   const shine = vec3(0.3, 0.32, 0.325);
-  if (mirror !== undefined)
-    material.emissiveNode = mix(
-      mirror
-        .reflectionAt(tilt.mul(0.3))
-        .mul(vec3(1.06, 1.02, 0.92))
-        .mul(fresnel),
-      shine,
-      straits,
+  if (mirror !== undefined) {
+    // One point of rough water mirrors a tall strip of the view, not a spot: so four looks up that strip.
+    const strip = [0.0, 0.05, 0.12, 0.22].map((up, i) =>
+      mirror.reflectionAt(tilt.mul(0.3 + i * 0.16).add(vec2(0, up))),
     );
+    const seen = (strip as [Look, Look, Look, Look]).reduce((a, b) => a.add(b) as Look).mul(0.25);
+    material.emissiveNode = mix(seen.mul(vec3(1.06, 1.02, 0.92)).mul(fresnel), shine, straits);
+  }
   const surface = new Mesh(waterGeometry(), material);
   surface.position.y = WATER.level;
   surface.receiveShadow = true;

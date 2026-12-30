@@ -414,8 +414,11 @@ function buildQuays(b: City): void {
         const r = V(ax + (bx - ax) * t, 0, az + (bz - az) * t);
         if (onDeck(p, r)) deck(b, p, r);
         else {
-          const stone = farBank(p.x, p.z) ? 0x5b564d : 0x7f8080;
-          b.face("stone", V(r.x, BED, r.z), p.clone().sub(r), V(0, -BED, 0), stone);
+          // The promenade before One Fullerton has a plain wall of stained concrete.
+          const plain = p.x > -70 && p.x < 13 && p.z > 26 && p.z < 209;
+          const stone = farBank(p.x, p.z) ? 0x5b564d : plain ? 0x9b968b : 0x7f8080;
+          const key = plain ? "concrete" : "stone";
+          b.face(key, V(r.x, BED, r.z), p.clone().sub(r), V(0, -BED, 0), stone);
         }
       }
     }

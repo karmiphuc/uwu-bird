@@ -251,16 +251,16 @@ const CROWNS: Record<"rain" | "angsana" | "loose" | "lime", ICrown> = {
     under: 0.28,
   },
   loose: {
-    boughs: 6,
+    boughs: 5,
     cards: 5,
     // Here and there a spray in yellow flower.
     colors: [0xe8baff, 0xd8b4ff, 0xc8a8ff, 0xe4c4ff, 0xd0b0ff, 0xf0d4ff, 0xffd890],
     glow: 1.5,
     fork: 0.16,
     leader: true,
-    limbs: 11,
+    limbs: 9,
     size: 1.05,
-    twigs: 3,
+    twigs: 2,
     under: 0.12,
   },
   lime: {

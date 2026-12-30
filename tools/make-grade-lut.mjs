@@ -14,53 +14,37 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-/**
- * Table edge length. 9 keeps the shipped table a readable 729 lines, and the cost of a coarse grid
- * is measured rather than assumed: the hardware's trilinear interpolation of this grade departs
- * from the curve it was written from by at most 7.5 of 255 steps, all of it in the top interval of
- * a channel whose gain above one has to clip (`__tests__/grade.spec.ts` measures both numbers, and
- * re-reads the constants below from this file, so raising SIZE cannot pass unnoticed). A grade that
- * needs its top of the range followed exactly wants 17 or 33; a gentler curve wants neither.
- */
-const SIZE = 9;
+/** Table edge length: 17 follows the tone curve below closely, and the file stays small. */
+const SIZE = 17;
 
+/**
+ * Tones after a camera: [ours, theirs] of 255. Eight views of this city were set beside photographs from
+ * the same spots; their darkest hundredth lies at 14 where ours lay at 36, their lightest at 242, not 226.
+ */
+const TONES = [
+  [0, 0],
+  [20, 5],
+  [36, 16],
+  [56, 36],
+  [80, 63],
+  [110, 98],
+  [140, 135],
+  [175, 180],
+  [197, 206],
+  [214, 225],
+  [230, 240],
+  [255, 255],
+];
 /** The grade itself, in display-referred [0, 1] — which is what a `.cube` is written against. */
-// Stronger than the starter's 1.06: beside photographs of the real bay the town looked washed out.
-const CONTRAST = 1.16;
-
-/**
- * The pivot is mid-grey, and that is most of what makes this a default rather than a look. A pivot
- * at 0.18 — where this table started — leaves everything above it brighter, because a contrast
- * curve anchored low down lifts the whole middle of the range: measured on the frame, it moved
- * mid-grey up 8 of 255 steps and the sky up 12, which is what "washed toward cream" and "muddy"
- * read like on screen. Anchored at 0.5 it darkens below the middle, brightens above it, and keeps
- * the blacks where they were.
- *
- * This game's curve is steeper, so its pivot sits higher (0.62): the sunlit walls keep their place
- * and only the shade deepens.
- */
-const PIVOT = 0.62;
-
-/**
- * The channel mixer, and deliberately the smallest one that is still a grade.
- *
- * This started at `{ b: 0.94, g: 1, r: 1.07 }` — a 13% warm spread. A blind judge compared the
- * starter with that table against the starter without one and preferred **no table**: grey
- * concrete read as sandstone, the sky as cream, and the whole frame as mud. A default that makes
- * the picture worse is not a default, so the spread is now about 1/26 of that — one 8-bit step or
- * less on concrete and on sky alike, which is what `__tests__/grade.spec.ts` pins. A game that
- * wants the warm look names its own gain here.
- */
-const GAIN = { b: 0.995, g: 1, r: 0.985 };
-
-/**
- * Contrast about a pivot: a power function that leaves the pivot alone and darkens below it. This
- * is the one operation a grading tool would call a curve; the gain above is its channel mixer, and
- * it is why the top of the warm channel clips — a gain above one cannot brighten a pixel that is
- * already white, which is what the table above says about highlights.
- */
-const grade = (value, channel) =>
-  Math.min(1, PIVOT ** (1 - CONTRAST) * value ** CONTRAST * GAIN[channel]);
+const grade = (value) => {
+  const v = value * 255;
+  const i = Math.max(
+    1,
+    TONES.findIndex(([x]) => x >= v),
+  );
+  const [[x0, y0], [x1, y1]] = [TONES[i - 1], TONES[i]];
+  return (y0 + ((v - x0) / (x1 - x0)) * (y1 - y0)) / 255;
+};
 
 function flag(name) {
   return process.argv.includes(`--${name}`);
@@ -81,23 +65,27 @@ const lines = [
   "# Written by tools/make-grade-lut.mjs — edit that, not this file.",
   `# ${identity ? "Identity table: this game ungraded, to check the round trip." : "This game's grade."}`,
   "# Red varies fastest, which is the Cube LUT order and the x axis of the uploaded 3D texture.",
-  `TITLE "starter ${identity ? "identity" : "neutral-warm"}"`,
+  `TITLE "${identity ? "identity" : "camera tones"}"`,
   `LUT_3D_SIZE ${SIZE}`,
   "",
 ];
 
 // `LUTCubeLoader` copies each line's three numbers into x, y then z, so the loop below walks x
 // fastest and an identity table is a straight ramp along every axis.
+/** The curve makes colours stronger than any photograph has them, so a part goes back to grey. */
+const MUTE = 0.2;
 for (let texel = 0; texel < SIZE ** 3; texel += 1) {
   const r = (texel % SIZE) / (SIZE - 1);
   const g = (Math.floor(texel / SIZE) % SIZE) / (SIZE - 1);
   const b = (Math.floor(texel / SIZE ** 2) % SIZE) / (SIZE - 1);
   const graded = [
-    identity ? r : grade(r, "r"),
-    identity ? g : grade(g, "g"),
-    identity ? b : grade(b, "b"),
+    identity ? r : grade(r),
+    identity ? g : grade(g),
+    identity ? b : grade(b),
   ];
-  lines.push(graded.map((value) => value.toFixed(6)).join(" "));
+  const grey = graded[0] * 0.2126 + graded[1] * 0.7152 + graded[2] * 0.0722;
+  const mute = identity ? 0 : MUTE;
+  lines.push(graded.map((value) => (value + (grey - value) * mute).toFixed(6)).join(" "));
 }
 
 mkdirSync(path.dirname(target), { recursive: true });

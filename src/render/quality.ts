@@ -36,15 +36,14 @@ import type { QualityTier } from "@threenative/core";
 export const resolveQualityTier = qualityTiers.resolve;
 
 /**
- * This game's colour grade and grain, per tier (`grade.ts`, `public/grade.cube`). **Both are off, as in
- * a fresh Unreal project** (Scene.cpp: neutral grade, `FilmGrainIntensity` 0). A zero refuses its stage
- * and `TN_RENDER_CHAIN` says why. Turn them on with `gradeIntensity: 1` and a `grainIntensity` from
- * 0.0039 (under one 8-bit step on mid grey) to 0.12 (a visible film grain).
+ * This game's colour grade and grain, per tier (`grade.ts`, `public/grade.cube`). The grade gives the picture
+ * a camera's depth of tone, measured on photographs of the real city (`tools/make-grade-lut.mjs`). No grain:
+ * a zero refuses its stage and `TN_RENDER_CHAIN` says why.
  */
 const GRADE_PRESETS: Record<QualityTier, IGradeSettings> = {
-  high: { gradeIntensity: 0, grainAnimated: true, grainIntensity: 0, tier: "high" },
-  medium: { gradeIntensity: 0, grainAnimated: false, grainIntensity: 0, tier: "medium" },
-  low: { gradeIntensity: 0, grainAnimated: false, grainIntensity: 0, tier: "low" },
+  high: { gradeIntensity: 1, grainAnimated: true, grainIntensity: 0, tier: "high" },
+  medium: { gradeIntensity: 1, grainAnimated: false, grainIntensity: 0, tier: "medium" },
+  low: { gradeIntensity: 1, grainAnimated: false, grainIntensity: 0, tier: "low" },
 };
 
 /** The stages and strengths a tier turns on. Throws on a name that is not a tier. */

@@ -684,7 +684,7 @@ function bumboat(b: City, x: number, z: number, yaw: number, paint: number, stre
           if (at > 1) b.ball("gloss", s * (beam(0.86) + 0.02), 1.05, 0.86 * long, r, color);
       }
     if (cabin) {
-      // The bay's boats: dark timber to the sill, a white awning's edge, orange rings on the side.
+      // The bay's boats: dark timber to the sill, orange rings on the side.
       for (const s of [-1, 1]) {
         b.box("wood", s * 1.52, 0.85, -0.6, 0.08, 0.7, 8.9 * g, { color: 0x3a1a14 });
         b.box("wood", s * 1.52, 2.05, -0.6, 0.08, 0.34, 8.9 * g, { color: 0x3a1a14 });
@@ -701,7 +701,7 @@ function bumboat(b: City, x: number, z: number, yaw: number, paint: number, stre
             );
           }
       }
-      b.box("plain", 0, 2.79, -0.6, 3.1, 0.07, 9 * g, { color: 0xb9aea0 });
+      b.box("wood", 0, 2.79, -0.6, 3.1, 0.07, 9 * g, { color: 0x4a231b });
     }
     b.solid(0, 0, 0, 3.4, 2.8, 12 * g);
   });
@@ -709,21 +709,21 @@ function bumboat(b: City, x: number, z: number, yaw: number, paint: number, stre
 /** The landing beside the Merlion: a white kiosk and the boats that wait there; others lie at Boat Quay. */
 function landings(b: City): void {
   b.district = "near-landing";
-  b.at(-6, 0, 46, Math.atan2(-0.9, -0.44), () => {
-    b.box("plaster", 0, 0, 0, 8.4, 3, 3, { color: 0xe9e8e2 });
-    b.box("metal", 0, 3, 0, 9, 0.22, 3.6, { color: 0xd9dad6 });
-    b.box("plain", -2.4, 3.22, -1.2, 3, 0.7, 0.16, { color: 0xc22f33 });
-    for (let k = 0; k < 6; k += 1)
+  b.at(-10.6, 0, 58.6, Math.atan2(-0.94, -0.34), () => {
+    b.box("plaster", 0, 0, 0, 13, 3.4, 3, { color: 0xc9c6bc });
+    b.box("metal", 0, 3.4, 0, 14, 0.22, 3.6, { color: 0xc4c4be });
+    b.box("plain", 4.6, 3.62, -1.2, 3.4, 0.5, 0.16, { color: 0xb02a2e });
+    for (let k = 0; k < 9; k += 1)
       for (const s of [-1, 1])
-        b.box("metal", -3.5 + k * 1.4, 0.4, s * 1.52, 1.1, 2.1, 0.06, {
+        b.box("metal", -5.6 + k * 1.4, 0.4, s * 1.52, 1.1, 2.1, 0.06, {
           color: k % 3 ? 0xb9bcba : 0x3b464b,
         });
-    b.solid(0, 0, 0, 8.6, 3.3, 3.2);
-    b.perch("kiosk", 0, 3.24, 0.4, 0);
+    b.solid(0, 0, 0, 13.2, 3.7, 3.2);
+    b.perch("kiosk", 0, 3.64, 0.4, 0);
   });
   const yaw = Math.atan2(-0.337, 0.941);
-  bumboat(b, -15.4, 87, yaw, 0x2a1210, 1.05);
-  bumboat(b, -21.6, 104.4, yaw, 0x2a1210, 1.6);
+  bumboat(b, -10.3, 73.4, yaw, 0x2a1210, 1.15);
+  bumboat(b, -18.8, 97, yaw, 0x2a1210, 1.9);
 }
 
 export function buildQuayside(b: City): void {

@@ -641,27 +641,27 @@ function through(points: readonly P2[]): (x: number) => number {
 function oneFullerton(b: City): void {
   b.district = "hero-one-fullerton";
   const ring = outward(outline("One Fullerton"));
-  fronts(b, ring, 0, 4.4, SMOKE, 4, 4.4, 0x3f3b37, true);
+  fronts(b, ring, 0, 4.4, SMOKE, 4, 4.4, 0x1c1a19, true);
   band(b, grow(ring, 1.6), 4.4, 4.75, 0xd8d9d4, false);
   b.prism(ring, 0, 6);
   // Local +X runs south along the promenade, -Z looks over the bay.
   const [cx, cz, sin, cos] = [-60.8, 118, -0.9425, -0.3342];
   const edge = through([
-    [-90, 13.5],
-    [-83, 13.2],
-    [-74, 12.4],
-    [-55, 11.3],
-    [-43, 9.9],
-    [-34, 7.9],
-    [-22, 6.5],
-    [-12, 6.8],
-    [-1, 8.3],
-    [7, 10],
-    [15, 11.6],
-    [30, 13.4],
-    [45, 13.8],
-    [60, 12.4],
-    [90, 7.6],
+    [-90, 14.2],
+    [-80, 14.7],
+    [-73, 14.2],
+    [-60, 13.5],
+    [-47, 11.6],
+    [-41, 10.6],
+    [-33, 9.6],
+    [-22, 9],
+    [-12, 9.3],
+    [-3, 10.7],
+    [10, 12.8],
+    [27, 15.2],
+    [45, 15.8],
+    [60, 14.2],
+    [90, 8.6],
   ]);
   const roof = (x: number, z: number): number =>
     edge(x) +
@@ -679,11 +679,11 @@ function oneFullerton(b: City): void {
         return V(x, roof(x, z) + lift, z);
       };
       const n = Math.ceil((x1 - x0) / 2);
-      skin(b, "metal", (u, v) => at(u, v, 0.45), n, 8, { color: 0x9b9f9f });
+      skin(b, "plaster", (u, v) => at(u, v, 0.6), n, 8, { color: 0x9d978d });
       skin(b, "metal", (u, v) => at(u, v, 0), n, 8, { color: 0x4a4e50, flip: true });
       for (const v of [0, 1])
-        skin(b, "metal", (u, k) => at(v ? u : 1 - u, v, k * 0.45), n, 1, {
-          color: 0xc9cccb,
+        skin(b, "plaster", (u, k) => at(v ? u : 1 - u, v, k * 0.6), n, 1, {
+          color: 0xa9a59d,
           flip: v === 1,
         });
     };
@@ -705,7 +705,7 @@ function oneFullerton(b: City): void {
           (t): P2 => [mix(p[0], q[0], t), mix(p[1], q[1], t)],
         ) as [P2, P2];
         const dip = (x: P2): boolean => x[0] > -58 && x[0] < -8 && x[1] > -8;
-        const high = (x: P2): number => (dip(x) ? 10.2 : roof(x[0], x[1]) - 0.02);
+        const high = (x: P2): number => (dip(x) ? 12.2 : roof(x[0], x[1]) - 0.02);
         const lean = (x: P2, y: number): Vector3 =>
           V(x[0] + out[0] * (y - 4.7) * 0.07, y, x[1] + out[1] * (y - 4.7) * 0.07);
         const [ha, hc] = [high(a), high(c)];
@@ -762,31 +762,38 @@ function oneFullerton(b: City): void {
             mix(p[1], q[1], (k + t) / n) + out[1] * off,
           );
         for (const flip of [false, true])
-          skin(b, "plain", (u, v) => at(mix(0.1, 0.9, u), mix(3.6, 0, v), mix(2.7, 4.1, v)), 1, 1, {
-            color: 0x1d1c1e,
-            flip,
-          });
+          skin(
+            b,
+            "concrete",
+            (u, v) => at(mix(0.1, 0.9, u), mix(3.6, 0, v), mix(2.7, 4.1, v)),
+            1,
+            1,
+            {
+              color: 0x100f11,
+              flip,
+            },
+          );
         for (const t of [0.12, 0.88])
           b.bar("metal", at(t, 3.5, 0), at(t, 3.5, 2.7), 0.05, 0x2b2b2d, 5);
       }
     });
     // The terrace in the dip: a band of teal glass, planters, and a canopy on thin posts.
-    b.box("paving", -33, 9.9, 3, 50, 0.3, 23.6, { color: 0xb9b5ab });
-    front(b, [-58, -8.8], [-8, -8.8], 6.3, 10.6, HALL, 4, 1.25, 0x567a80);
-    front(b, [-58, 14.6], [-58, -8.8], 10, 11.6, HALL, 4, 1.25, 0xb9c4c4);
-    b.box("metal", -33, 13.9, 1.5, 54, 0.28, 19, { color: 0xc9cac5 });
-    b.box("plaster", -30, 10.2, 5, 40, 3.7, 9, { color: 0xb7b1a5 });
+    b.box("paving", -33, 11.9, 3, 50, 0.3, 23.6, { color: 0xb9b5ab });
+    front(b, [-58, -8.8], [-8, -8.8], 8.3, 13, HALL, 4, 1.25, 0x567a80);
+    front(b, [-58, 14.6], [-58, -8.8], 12, 13, HALL, 4, 1.25, 0xb9c4c4);
+    b.box("plaster", -37, 16.1, -0.5, 68, 0.4, 21, { color: 0xa5a199 });
+    b.box("plaster", -30, 12.2, 5, 40, 3.9, 9, { color: 0xb7b1a5 });
     for (let x = -57; x <= -9; x += 6)
-      b.bar("metal", V(x, 10.2, -7.6), V(x, 13.9, -7.6), 0.11, 0xc9cac5, 6);
+      b.bar("metal", V(x, 12.2, -7.6), V(x, 16.1, -7.6), 0.14, 0xc9cac5, 6);
     for (let k = 0; k < 22; k += 1)
-      shrub(b, -57 + k * 2.2, 10.2, -7.9, 1.3 + rand(k, 3) * 0.7, 0x9aab72, k);
-    b.solid(-33, 6, 2, 50, 8.2, 21);
+      shrub(b, -57 + k * 2.2, 12.2, -7.9, 1.3 + rand(k, 3) * 0.7, 0x9aab72, k);
+    b.solid(-33, 6, 2, 50, 10.4, 21);
     for (let i = 0; i < 44; i += 1) {
       const x = -86 + i * 4;
       if (x > -58 && x < -8) continue;
       b.solid(x, 5.5, 0, 4, roof(x, 0) - 5.1, half(x) * 1.9);
     }
-    b.perch("one-fullerton", -82, roof(-82, 0) + 0.45, 0, 0);
+    b.perch("one-fullerton", -82, roof(-82, 0) + 0.6, 0, 0);
   });
 }
 
@@ -1196,7 +1203,7 @@ const HALLS: readonly P2[] = [
 function victoria(b: City): void {
   b.district = "hero-victoria";
   const plan = outward(outline("Victoria Theatre and Concert Hall"));
-  const [white, wall, grey, stone] = [0xf6f4ee, 0xe6e4dd, 0xa3a29d, 0xb3b1aa];
+  const [white, wall, grey, stone] = [0xdedbd3, 0xcfccc3, 0x9a9994, 0xa8a69f];
   const yaw = -0.607;
   // The street storey: grey stone in courses, tall arched doors, a white string course on top.
   fronts(b, plan, 0, 6.4, ARCHED, 3.4, 6.4, stone);

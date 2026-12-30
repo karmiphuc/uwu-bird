@@ -153,12 +153,12 @@ export function leafMaterial(map: Texture, through: number, cut = 0.4): MeshPhys
   const material = new MeshPhysicalNodeMaterial({
     alphaTest: cut,
     // Tropical leaves in the sun are deep olive; the pictures are brighter than that.
-    color: 0xa28ca0,
+    color: 0xb8a2b4,
     map,
     roughness: 1,
     side: DoubleSide,
     // Against the low sun a full mirror edge burned the leaves white.
-    specularIntensity: 0.08,
+    specularIntensity: 0.22,
     vertexColors: true,
   });
   material.shadowSide = DoubleSide;

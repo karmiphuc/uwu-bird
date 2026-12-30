@@ -176,12 +176,7 @@ export const TREES: readonly ITree[] = [
   { x: -4, z: 19.5, height: 9.4, crown: 2.6, fan: true, kind: "palm" },
   { x: -10.8, z: 16.8, height: 10.8, crown: 2.6, fan: true, kind: "palm" },
   { x: -32, z: 1.5, height: 6.8, crown: 5, kind: "lime" },
-  { x: -13, z: 31, height: 12.5, crown: 4.4, kind: "loose" },
   { x: -16, z: -4, height: 8.4, crown: 4.2, kind: "lime" },
-  { x: -13.5, z: 50.5, height: 9.5, crown: 3.6, kind: "loose" },
-  { x: -20.5, z: 70.5, height: 14.5, crown: 6, kind: "loose" },
-  { x: -32, z: 101, height: 12, crown: 5.2, kind: "loose" },
-  { x: -43, z: 132, height: 10.5, crown: 4.8, kind: "loose" },
   // Esplanade Park.
   { x: -132, z: -239, height: 15, crown: 11, kind: "rain" },
   { x: -152, z: -205, height: 14, crown: 10, kind: "rain" },
@@ -199,16 +194,23 @@ export const TREES: readonly ITree[] = [
   // Behind the dining sheds of Boat Quay.
   { x: -573, z: -121, height: 8.5, crown: 4.2, kind: "lime" },
   { x: -572.5, z: -103, height: 8, crown: 4, kind: "angsana" },
-  // The row before One Fullerton, closed since the palms went.
-  { x: -18, z: 58.5, height: 14, crown: 5.4, kind: "loose" },
-  { x: -28.5, z: 91, height: 13, crown: 5, kind: "loose" },
-  { x: -22, z: 34, height: 14.5, crown: 5, kind: "loose" },
+  // The row before One Fullerton, each where a photograph from across the bay shows it.
+  { x: -45, z: 137.5, height: 13.5, crown: 4.2, kind: "loose" },
+  { x: -33.6, z: 106, height: 11.5, crown: 4.2, kind: "loose" },
+  { x: -28.1, z: 90.5, height: 12.4, crown: 3.9, kind: "loose" },
+  { x: -20.1, z: 68.5, height: 14.5, crown: 4.6, kind: "loose" },
+  { x: -15.8, z: 56, height: 13, crown: 4.2, kind: "loose" },
+  { x: -14.7, z: 39.5, height: 11.4, crown: 3.7, kind: "loose" },
+  { x: -20.5, z: 35, height: 14.3, crown: 4, kind: "loose" },
+  { x: -17, z: 23, height: 14, crown: 3.8, kind: "loose" },
+  { x: -38.6, z: 120, height: 6.8, crown: 2.6, kind: "loose" },
+  { x: -29.5, z: 98.5, height: 7, crown: 3.2, kind: "loose" },
+  { x: -73, z: 15.5, height: 12.5, crown: 4.6, kind: "loose" },
   // On the road before the Fullerton.
   { x: -75, z: 53, height: 10.5, crown: 2.8, kind: "palm" },
   { x: -75, z: 45, height: 11.5, crown: 2.8, kind: "palm" },
   { x: -75, z: 38, height: 11, crown: 2.8, kind: "palm" },
   { x: -75, z: 30, height: 12, crown: 2.8, kind: "palm" },
-  { x: -73, z: 15.5, height: 12.5, crown: 4.6, kind: "loose" },
 ];
 /** The house crow's nest is in a crown of Esplanade Park; the koel's own roost looks at the Merlion. */
 export const CROW_NEST = { x: -152, y: 11.6, z: -205 } as const;
