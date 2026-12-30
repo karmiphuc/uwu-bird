@@ -19,7 +19,7 @@ import {
   CREAM,
   FAIRMONT,
   FINANCIAL,
-  financialDark,
+  FINANCIAL_DEEP,
   FINS,
   GRID,
   LINES,
@@ -493,7 +493,7 @@ function mypGardens(b: City): void {
     [top, 104, 113, 1, 2],
   ] as const) {
     // Keep the fins in shadow at the back of the terrace, clear of the white columns.
-    openFloors(b, inset(ring, 3.3), y0, y1, 1.4, 0x1c2734, 0x273544, 7.2);
+    openFloors(b, inset(ring, 3.3), y0, y1, 1.4, 0x2c3a48, 0x6d6f71, 7.2);
     band(b, inset(ring, -0.35), y0 - 0.36, y0, 0x536575, false);
     // Three columns across the bay front and two around the corner towards the Fullerton.
     for (const [i, [p, q, l]] of edges(ring).entries()) {
@@ -920,7 +920,7 @@ function financialTerrace(b: City): void {
   }
   // The west end of the second tower looks at its neighbours and is dark up to their roofs.
   b.at(-83.9, 0, 749, Math.atan2(-20.4, -18.7), () => {
-    front(b, [0, 0.5], [27.67, 0.5], 0, 172.2, financialDark, 1.5, 4.2, 0x24405c);
+    front(b, [0, 0.5], [27.67, 0.5], 0, 172.2, FINANCIAL_DEEP, 1.5, 4.2, 0x12263a);
   });
   // Short silver louvres cluster at the left of Tower 2's lower front.
   const lower = part("Marina Bay Financial Centre Tower 2", (h) => h.t === 163);
@@ -1460,7 +1460,7 @@ function stamford(b: City): void {
             [u + bays, v + floors],
             [u, v + floors],
           ],
-          0x99998e,
+          tall ? 0x99998e : 0x7f7f76,
         );
         if (tall) {
           front(b, [0, 0], [l, 0], top, 215.4, PANELS, l, 3.6, stone);
@@ -1483,7 +1483,7 @@ function stamford(b: City): void {
           for (let j = 0; j < floors; j += 1) {
             const y = mix(podium, top, j / floors);
             b.box("plain", (k + 0.5) * span, y, 0.4 + bow / 2, span * 0.76, 0.9, 0.8 + bow, {
-              color: 0xb6b6af,
+              color: tall ? 0xadada5 : 0x95958c,
               skip: "z",
             });
           }
@@ -1611,8 +1611,7 @@ function oceanFront(b: City): void {
     const yaw = Math.atan2(p[1] - q[1], q[0] - p[0]);
     if (i === 15) {
       b.at(p[0], 0, p[1], yaw, () => {
-        front(b, [0, 0.1], [l, 0.1], 0, 120.4, oceanSide, 1.5, 4.3, 0xa0b2ad, true);
-        b.face("gloss", V(0, 120.4, 0.1), V(l, 0, 0), V(0, 124.5, 0), 0x45636a);
+        front(b, [0, 0.1], [l, 0.1], 0, 244.94, oceanSide, 1.5, 4.3, 0xa0b2ad, true);
         b.box("metal", 0, 0, 0.15, 0.78, 245, 0.65, { color: 0xb9cec4 });
         // The blue figure sits above the left of the white ANZ lettering.
         const blue = 0x0077b7;
@@ -2763,39 +2762,6 @@ export function buildSkyline(b: City): void {
   place(-385, 240, rafflesPlace);
   place(-190, 430, oueBayfront);
   place(-208, 500, ntuc);
-  // The Sail. Follow each long elevation across the facets of its bow.
-  place(-170, 640, (b) => {
-    for (const [name, top, rise, direction, start, end] of [
-      ["Marina Bay Tower", 245, 18, 316, 0, 3],
-      ["Marina Bay Tower", 229, 8, 290, 0, 4],
-      ["Marina Bay Tower", 229, 8, 290, 9, 10],
-      ["Central Park Tower", 215, 8, 20, 0, 4],
-      ["Central Park Tower", 215, 8, 20, 9, 13],
-    ] as const) {
-      const ring = part(name, (h) => h.t === top);
-      const angle = (direction * Math.PI) / 180;
-      const run = ring.map(([x, z]) => x * Math.sin(angle) - z * Math.cos(angle));
-      const lo = Math.min(...run);
-      const slope = rise / (Math.max(...run) - lo);
-      const side = edges(ring).slice(start, end);
-      const length = side.reduce((sum, edge) => sum + edge[2], 0);
-      const count = Math.min(5, Math.round(length / 6.6) - 1);
-      let mid = length / 2;
-      for (const [i, [p, q, l]] of side.entries()) {
-        const a = top - slope * ((run[start + i] as number) - lo);
-        const c = top - slope * ((run[start + i + 1] as number) - lo);
-        b.at(p[0], 0, p[1], Math.atan2(p[1] - q[1], q[0] - p[0]), () => {
-          for (let k = 0; k < count; k++) {
-            const x = mid + (k - (count - 1) / 2) * 6.4;
-            if (x < 0 || x >= l) continue;
-            const h = mix(a, c, x / l) - 0.2;
-            b.face("plain", V(x - 0.25, 0, 0.16), V(0.5, 0, 0), V(0, h, 0), 0x33505c);
-          }
-        });
-        mid -= l;
-      }
-    }
-  });
   place(-350, 560, rafflesQuay);
   place(-106, 405, harbourHotel);
   place(-119, 477, () => {

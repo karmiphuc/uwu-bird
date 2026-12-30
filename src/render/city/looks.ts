@@ -11,7 +11,9 @@ type Look = Patch | false | ((h: IBuilding) => Patch | false);
 
 //                          bay storey  w     h   panes frame gloss mirror glass    dash
 export const FINANCIAL = glaze(1.5, 4.2, 1, 0.87, 1, 0.03, 1, 0.84, 0x4a8fc0);
-export const financialDark = glaze(1.5, 4.2, 1, 0.87, 1, 0.03, 1, 0.8, 0x2c5876);
+const financialDark = glaze(1.5, 4.2, 1, 0.87, 1, 0.03, 1, 0.8, 0x2c5876);
+/** The same where it faces its neighbours and not the sky. */
+export const FINANCIAL_DEEP = glaze(1.5, 4.2, 1, 0.87, 1, 0.03, 1, 0.6, 0x1d4263);
 const lattice = glaze(1.5, 2.1, 0.86, 0.8, 1, 0.06, 1, 0.7, 0x5f879c);
 const balconies = glaze(4.4, 3.5, 0.97, 0.76, 3, 0.04, 0.7, 0.7, 0x2c5876, 0.05);
 // The 3.5 m return at the join is less than half a bay, leaving a solid concrete rib.
@@ -53,7 +55,7 @@ export const QUAY_BOW = glaze(1.4, 3.8, 1, 0.985, 1, 0.04, 0.55, 0.56, 0x47656f,
 /** Bare wall. */
 export const BLANK = glaze(6, 4, 0.01, 0.01, 1, 0.01, 0, 0.1);
 export const SINGTEL = glaze(1.45, 3.9, 0.94, 0.16, 1, 0, 0.2, 0.1, 0x74736f);
-export const BANK = glaze(1.5, 3.9, 1, 0.54, 1, 0.035, 0.2, 0.42, 0x3a5052, 0.03);
+export const BANK = glaze(1.5, 3.9, 1, 0.54, 1, 0.035, 0.2, 0.42, 0x43595d);
 const pinstripe = glaze(3.2, 4, 0.42, 0.98, 1, 0.04, 0, 0.8, 0x39485a);
 const granite = glaze(4.4, 3.95, 0.92, 0.46, 3, 0.05, 0, 0.6, 0x4a5750);
 const whiteBand = glaze(6, 4, 1, 0.42, 4, 0.035, 0, 0.85, 0x3d5266);
@@ -87,7 +89,7 @@ export const LOUNGE = glaze(5, 4, 1, 0.97, 3, 0.065, 0, 0.2, 0x4a5262);
 export const BLUE_BANDS = glaze(6, 5.2, 1, 0.52, 4, 0.02, 0, 0.7, 0x356488);
 const battery = glaze(6, 3.9, 0.84, 0.4, 4, 0.04, 0, 0.66, 0x55706c);
 export const TRIPLES = glaze(4.2, 4.1, 0.68, 0.75, 3, 0.2, 0, 0.45, 0x30363b);
-const sailWest = glaze(3.2, 3.4, 0.95, 0.86, 2, 0.06, 0.7, 0.72, 0x56797a, 0.08);
+const sailWest = glaze(3.2, 3.4, 0.95, 0.86, 2, 0.06, 0.7, 0.72, 0x6a8686, 0.08);
 export const oceanSide = glaze(1.5, 4.3, 1, 0.79, 1, 0.012, 0.15, 0.58, 0x36504c);
 
 export const NOTCHES = glaze(2.2, 3.9, 1, 1.6 / 3.9, 1, 0, 0.2, 0.1, 0x2b2d30);
@@ -117,8 +119,8 @@ export const LOOKS: Readonly<Record<string, Look>> = {
     ...(h.b > 100 ? { cut: [154, 160] as const, r: 1, rd: 170, rh: 26 } : { r: 1, rh: 0.4 }),
   }),
   "Marina Bay Financial Centre Tower 2": (h) => ({
-    c: h.t > 170 ? 0x587c9b : 0x24405c,
-    s: h.t > 170 ? FINANCIAL : financialDark,
+    c: h.t > 170 ? 0x587c9b : 0x12263a,
+    s: h.t > 170 ? FINANCIAL : FINANCIAL_DEEP,
     r: 1,
     ...(h.t > 230 ? { rd: 258, rh: 10 } : { rh: 0.4 }),
   }),

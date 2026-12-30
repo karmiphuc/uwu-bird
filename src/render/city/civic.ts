@@ -905,7 +905,7 @@ function oneFullerton(b: City): void {
       };
       const n = Math.round((x1 - x0) / 1.2);
       const across = z1 < 0 ? 2 : 8;
-      skin(b, "plain", (u, v) => at(u, v, 0.6), n, across, { color: 0x898888 });
+      skin(b, "plain", (u, v) => at(u, v, 0.6), n, across, { color: 0xa39f9b });
       // Fold each join up along the same curve as the sheet.
       for (let k = 0; k < n; k++)
         skin(
@@ -914,7 +914,7 @@ function oneFullerton(b: City): void {
           (u, v) => at((k + u * 0.04) / n, v, 0.7 - Math.abs(u - 0.5) * 0.22),
           2,
           across,
-          { color: 0x606164 },
+          { color: 0x7d7b79 },
         );
       skin(b, "metal", (u, v) => at(u, v, 0), n, across, { color: 0x4a4e50, flip: true });
       for (const v of [0, 1]) {
@@ -2216,7 +2216,7 @@ function cliffordPier(b: City): void {
   b.district = "hero-clifford";
   const ring = outward(outline("Clifford Pier"));
   const white = 0xf7f6f1;
-  const salmon = 0xcc735f;
+  const salmon = 0xc0705d;
   fronts(b, inset(ring as P2[], 0.9), 0, 6.6, SMOKE, 1.6, 6.6, 0x4a5052, true);
   ring.forEach((p, i) => {
     const q = ring[(i + 1) % ring.length] as P2;
