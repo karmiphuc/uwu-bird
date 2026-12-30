@@ -254,7 +254,7 @@ const CROWNS: Record<"rain" | "angsana" | "loose" | "lime", ICrown> = {
     boughs: 5,
     cards: 11,
     colors: [0xcfb0ff, 0xc0a8d8, 0xb09cc4],
-    glow: 1.9,
+    glow: 2.6,
     fork: 0.22,
     limbs: 5,
     size: 1.05,

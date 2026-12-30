@@ -32,6 +32,7 @@ import {
   PIER,
   PLAZA,
   QUAY_BOW,
+  QUAY_DARK,
   QUAY_GRID,
   RAFFLES,
   RAFFLES_CROWN,
@@ -1019,7 +1020,7 @@ function collyerQuay(b: City): void {
     if (i === 2 || i === 3) {
       b.face("gloss", V(p[0], 24, p[1]), V(q[0] - p[0], 0, q[1] - p[1]), V(0, 71, 0), 0x13242c);
     } else if (i < 2 || i === tower.length - 1)
-      front(b, p, q, 24, 95, QUAY_BOW, 1.4, 3.8, 0x263b43);
+      front(b, p, q, 24, 95, QUAY_DARK, 1.4, 3.8, 0x1b2c36);
     else if (i === 7) front(b, p, q, 24, 95, QUAY_GRID, 1.4, 3.8, 0x344a53);
     else front(b, p, q, 24, 95, QUAY_BOW, 1.4, 3.8, 0x34505f);
   }

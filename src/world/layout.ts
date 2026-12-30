@@ -217,6 +217,14 @@ export const TREES: readonly ITree[] = [
   { x: -105.2, z: 81, height: 16, crown: 4.2, kind: "loose" },
   { x: -102.8, z: 59.6, height: 15.6, crown: 3.2, kind: "loose" },
   { x: -97, z: 35, height: 16.8, crown: 4.2, kind: "loose" },
+  // Round the Waterboat House and along the quay to Anderson Bridge.
+  { x: -128, z: -3, height: 23, crown: 9, kind: "rain" },
+  { x: -131, z: -27, height: 22, crown: 7.5, kind: "rain" },
+  { x: -91, z: -9, height: 10, crown: 3.4, kind: "loose" },
+  { x: -90, z: -40, height: 12, crown: 4, kind: "loose" },
+  { x: -105, z: -47, height: 15, crown: 5, kind: "rain" },
+  { x: -115, z: -56, height: 15, crown: 5, kind: "rain" },
+  { x: -120, z: -66, height: 13, crown: 4.6, kind: "rain" },
 ];
 /** The house crow's nest is in a crown of Esplanade Park; the koel's own roost looks at the Merlion. */
 export const CROW_NEST = { x: -152, y: 11.6, z: -205 } as const;

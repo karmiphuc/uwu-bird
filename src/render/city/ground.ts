@@ -734,7 +734,7 @@ function steps(
       // The last course just breaks the water at -2.3 m.
       const y = old ? -0.1 - height * k : -drop * (k + 1);
       const tilt = old && rand(i, k, 1) < 0.08 ? 0.018 : 0;
-      const lip = (j: number): number => 0.05 + rand(j, k, 2) * 0.09;
+      const lip = (j: number): number => 0.03 + rand(j, k, 2) * 0.16;
       const f = near + tread + (old ? lip(i) : 0);
       const back = near;
       // Neighbours share the stagger of the joint, leaving a narrow gap.
@@ -760,7 +760,9 @@ function steps(
         ? top
         : (wet
             ? [0x313122, 0x393923, 0x40402c, 0x48462e, 0x494a32]
-            : [0x6e655c, 0x786e61, 0x7e7567, 0x877c6d, 0x948874])[Math.floor(rand(i, k, 3) * 5)];
+            : [0x665d53, 0x71675b, 0x786e60, 0x807667, 0x9c9180])[
+            Math.floor((0.5 * rand(k, i >> 2, 3) + 0.5 * rand(i, k, 3)) * 5)
+          ];
       b.quad(
         "concrete",
         [end(g, f, y), end(i, f, y), end(i, back, y), end(g, back, y)],
@@ -772,7 +774,7 @@ function steps(
         "concrete",
         [end(g, f, foot), end(i, f, foot), end(i, f, y), end(g, f, y)],
         uv(height / 3),
-        old ? tone : riser,
+        old ? 0x575046 : riser,
       );
       if (old) {
         // Only the projecting stone needs an end face at each joint.

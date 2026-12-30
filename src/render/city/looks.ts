@@ -13,7 +13,7 @@ type Look = Patch | false | ((h: IBuilding) => Patch | false);
 export const FINANCIAL = glaze(1.5, 4.2, 1, 0.87, 1, 0.03, 1, 0.84, 0x4a8fc0);
 const financialDark = glaze(1.5, 4.2, 1, 0.87, 1, 0.03, 1, 0.8, 0x2c5876);
 /** The same where it faces its neighbours and not the sky. */
-export const FINANCIAL_DEEP = glaze(1.5, 4.2, 1, 0.87, 1, 0.03, 1, 0.52, 0x18406a);
+export const FINANCIAL_DEEP = glaze(3, 4.2, 1, 0.87, 2, 0.06, 1, 0.6, 0x07395c);
 const lattice = glaze(1.5, 2.1, 0.86, 0.8, 1, 0.06, 1, 0.7, 0x5f879c);
 const balconies = glaze(4.4, 3.5, 0.97, 0.76, 3, 0.04, 0.7, 0.7, 0x2c5876, 0.05);
 // The 3.5 m return at the join is less than half a bay, leaving a solid concrete rib.
@@ -51,6 +51,7 @@ export const METAL_GRID = glaze(5.2, 4, 0.83, 0.55, 2, 0.18, 0.2, 0.6, 0x363e44)
 export const GRID = glaze(2.6, 4.1, 0.66, 0.52, 1, 0.06, 0, 0.75, 0x46525c);
 export const OFFICE = glaze(3, 5.5, 0.9, 0.7, 2, 0.05, 0.3, 0.8, 0x39464c);
 export const QUAY_GRID = glaze(1.4, 1.3, 1, 0.96, 1, 0.04, 0.45, 0.5, 0x233846);
+export const QUAY_DARK = glaze(1.4, 3.8, 1, 0.985, 1, 0.06, 0.95, 0.5, 0x223946);
 export const QUAY_BOW = glaze(1.4, 3.8, 1, 0.985, 1, 0.04, 0.95, 0.56, 0x47656f, 0);
 /** Bare wall. */
 export const BLANK = glaze(6, 4, 0.01, 0.01, 1, 0.01, 0, 0.1);
@@ -120,7 +121,7 @@ export const LOOKS: Readonly<Record<string, Look>> = {
     ...(h.b > 100 ? { cut: [154, 160] as const, r: 1, rd: 170, rh: 26 } : { r: 1, rh: 0.4 }),
   }),
   "Marina Bay Financial Centre Tower 2": (h) => ({
-    c: h.t > 170 ? 0x587c9b : 0x12263a,
+    c: h.t > 170 ? 0x587c9b : 0x0c2a3a,
     s: h.t > 170 ? FINANCIAL : FINANCIAL_DEEP,
     r: 1,
     ...(h.t > 230 ? { rd: 258, rh: 10 } : { rh: 0.4 }),
@@ -187,7 +188,7 @@ export const LOOKS: Readonly<Record<string, Look>> = {
   Maybank: (h) => (h.b === 0 ? { c: 0xcfc9bc, s: slots } : false),
   BOC: (h) => ({ c: 0xf1f0ec, s: BLANK, t: h.t === 22.8 ? 39 : Math.min(h.t, 168) }),
   "Six Battery Road": (h) =>
-    h.t < 20 ? { c: 0x4a433f, s: granite, t: 12 } : { c: 0x695c52, s: battery },
+    h.t < 20 ? { c: 0x4a433f, s: granite, t: 12 } : { c: 0x4f4a46, s: battery },
   // Reclad in blue glass in 2024.
   "Singapore Land Tower": { c: 0x8c98a2, s: reclad },
   "Chevron House": { c: 0xc9cdcf, s: whiteBand },
