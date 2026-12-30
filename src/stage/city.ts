@@ -2,6 +2,7 @@
 //   ?at=x,y,z&to=x,y,z   where the camera stands and looks (default: over the green)
 //   &perches=1           a red ball on every perch    &solids=1   colliders drawn as wire boxes
 //   &sun=az,el           the sun of another hour, for setting a photograph beside the game
+//   &near=200            nothing nearer than this: a photograph's own spot may be built over today
 //   &lamps=1             all bedroom lamps on     &mirror=0   the bay without its mirror pass
 // In the page, `cityStage.view(x, y, z, tx, ty, tz)` moves the camera and `cityStage.ready` tells
 // when the first picture is up; tools/textures/look.mjs drives it.
@@ -50,6 +51,7 @@ const FLAGS = [
   "only",
   "without",
   "sun",
+  "near",
 ] as const;
 const query = new Map(
   FLAGS.flatMap((name) => {
@@ -216,7 +218,7 @@ class CityStage extends Scene<StageState> {
     if (query.has("lamps")) for (const w of SLEEPER_WINDOWS) city.setLamp(w.id, true);
     const camera = ctx.camera as PerspectiveCamera;
     camera.fov = 55;
-    camera.near = query.has("near") ? 0.08 : 0.4;
+    camera.near = Number(query.get("near") ?? 0.4);
     camera.far = 4000;
     camera.updateProjectionMatrix();
     ctx.add(camera);
