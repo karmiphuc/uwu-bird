@@ -37,7 +37,8 @@ function roads(): IRoad[] {
       ),
       lanes: w.l,
     })),
-    ...BRIDGES.filter((w) => w.f !== 1).map((w) => ({
+    // Not over the turning lane on Esplanade Drive: planters close it.
+    ...BRIDGES.filter((w) => w.f !== 1 && !(w.n === "Esplanade Drive" && w.w < 5)).map((w) => ({
       at: Array.from({ length: w.p.length / 3 }, (_, i) =>
         V(w.p[i * 3] as number, w.p[i * 3 + 1] as number, w.p[i * 3 + 2] as number),
       ),

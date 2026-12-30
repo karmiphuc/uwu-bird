@@ -1090,6 +1090,12 @@ function buildBridges(b: City): void {
     const pts = Array.from({ length: way.p.length / 3 }, (_, i) =>
       V(way.p[i * 3] as number, way.p[i * 3 + 1] as number, way.p[i * 3 + 2] as number),
     );
+    // The turning lane between the two carriageways starts at their kerbs, not at their middles.
+    if (way.n === "Esplanade Drive" && way.w < 5) {
+      const [a, c] = [pts[0] as Vector3, pts.at(-1) as Vector3];
+      const cut = 7.2 / a.distanceTo(c);
+      pts.splice(0, pts.length, a.clone().lerp(c, cut), c.clone().lerp(a, cut));
+    }
     const line = pts.map((p) => [p.x, p.z] as const);
     const side = sideways(line);
     const half = way.w / 2;
@@ -1154,7 +1160,7 @@ function buildBridges(b: City): void {
         y,
         half,
         y,
-        way.f === 1 ? 0xc9c9c6 : stone ? 0x74777b : 0xaeb2b8,
+        way.f === 1 ? 0xc9c9c6 : stone ? 0x9a9ea3 : 0xaeb2b8,
       );
       if (stone) {
         const line = (off: number, wide: number): void =>

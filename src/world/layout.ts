@@ -209,14 +209,14 @@ export const TREES: readonly ITree[] = [
   { x: -29.5, z: 98.5, height: 7, crown: 3.2, kind: "loose" },
   { x: -98, z: 23.2, height: 13.4, crown: 4.4, kind: "loose" },
   // On the road before the Fullerton.
-  { x: -75, z: 58.5, height: 15.4, crown: 2.8, kind: "palm" },
-  { x: -75, z: 47, height: 14, crown: 2.8, kind: "palm" },
-  { x: -75, z: 35, height: 15, crown: 2.8, kind: "palm" },
-  { x: -75, z: 30, height: 14.8, crown: 2.8, kind: "palm" },
-  { x: -73, z: 54, height: 15.5, crown: 4.2, kind: "loose" },
-  { x: -73, z: 42.5, height: 13.6, crown: 2.6, kind: "loose" },
-  { x: -73, z: 37.5, height: 15.2, crown: 3.2, kind: "loose" },
-  { x: -73, z: 18, height: 16.4, crown: 4.2, kind: "loose" },
+  { x: -82, z: 63.5, height: 15.4, crown: 2.8, kind: "palm" },
+  { x: -78.7, z: 49.7, height: 14, crown: 2.8, kind: "palm" },
+  { x: -76.7, z: 36.3, height: 15, crown: 2.8, kind: "palm" },
+  { x: -76, z: 30.8, height: 14.8, crown: 2.8, kind: "palm" },
+  { x: -102.8, z: 64.8, height: 14, crown: 2.6, kind: "loose" },
+  { x: -105.2, z: 81, height: 16, crown: 4.2, kind: "loose" },
+  { x: -102.8, z: 59.6, height: 15.6, crown: 3.2, kind: "loose" },
+  { x: -97, z: 35, height: 16.8, crown: 4.2, kind: "loose" },
 ];
 /** The house crow's nest is in a crown of Esplanade Park; the koel's own roost looks at the Merlion. */
 export const CROW_NEST = { x: -152, y: 11.6, z: -205 } as const;

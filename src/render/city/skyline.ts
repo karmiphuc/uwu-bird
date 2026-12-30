@@ -1145,11 +1145,11 @@ function rafflesPlace(b: City): void {
     const ridge = V(-20, 148, 21.2);
     const eave = V(20, 152, 20);
     sheet(b, [V(-20, 0, 20), V(20, 0, 20), left, left], RAFFLES, silver);
-    sheet(b, [left, V(20, 0, 20), right, right], RAFFLES, 0x5d6262);
-    sheet(b, [left, right, mid, mid], RAFFLES, 0x686a68);
+    sheet(b, [left, V(20, 0, 20), right, right], RAFFLES, 0x616564);
+    sheet(b, [left, right, mid, mid], RAFFLES, 0x646766);
     sheet(b, [mid, right, high, high], RAFFLES, silver);
-    sheet(b, [mid, high, ridge, ridge], RAFFLES, 0x5e6363);
-    sheet(b, [ridge, high, eave, eave], RAFFLES, 0x6a6b69);
+    sheet(b, [mid, high, ridge, ridge], RAFFLES, 0x626564);
+    sheet(b, [ridge, high, eave, eave], RAFFLES, 0x656866);
     sheet(b, [ridge, eave, a, a], RAFFLES, silver);
     // Dark return with projecting horizontal blades and a corner post closing the folded edge.
     b.face("plain", V(-20, 0, -20), V(0, 0, 40), V(0, 152, 0), 0x172533);
@@ -2541,7 +2541,7 @@ function esplanadeBridge(b: City): void {
     ["Jubilee Bridge", 44, 1.3, 3.7, 400, [333, 227]],
   ] as const) {
     // How far each piece lies along the crossing, so that the piers stand in rows.
-    for (const way of BRIDGES.filter((w) => w.n === name)) {
+    for (const way of BRIDGES.filter((w) => w.n === name && (w.f === 1 || w.w > 5))) {
       const from = (way.p[2] as number) + phase;
       const { at, long } = deckOf(way);
       const south = (way.p[way.p.length - 1] as number) > (way.p[2] as number) ? 1 : -1;
