@@ -237,6 +237,9 @@ for (const p of parts) if (!p.of?.hero && !(p.t["building:part"] === "roof" && n
 // ---- the ground ---------------------------------------------------------------------------------
 const LANE = { motorway: 3, trunk: 3, primary: 3, secondary: 2, tertiary: 2, residential: 2, unclassified: 2, living_street: 1.6, service: 1.3, motorway_link: 1.6, trunk_link: 1.6, primary_link: 1.6, secondary_link: 1.6 };
 const under = (t) => t.tunnel !== undefined && t.tunnel !== "no" || num(t.layer) < 0 || t.covered === "yes" && t.highway === "footway" || t.location === "underground" || t.indoor === "yes";
+// Before the Fullerton the road already runs at the bridge's height, as two photographs with solved cameras show.
+const RAISED = new Set([22919331, 35037537, 173779730, 173779732, 528539591, 634751407, 1124074831, 1215229386]);
+for (const e of things) if (RAISED.has(e.id)) e.tags = { ...e.tags, bridge: "yes", name: "Esplanade Drive" };
 const bridge = (t) => t.bridge !== undefined && t.bridge !== "no";
 const widthOf = (t) => num(t.width) || (t.lanes ? num(t.lanes) * 3.3 + 0.6 : (LANE[t.highway] ?? 0) * 3.3) || { footway: 2.6, cycleway: 2.6, pedestrian: 6, steps: 2.6 }[t.highway] || 0;
 const ways = things.filter((e) => e.type === "way" && e.tags?.highway && !under(e.tags) && (e.geometry?.length ?? 0) > 1);
@@ -416,7 +419,8 @@ const quays = contour(maps.water.real, half, 0.5, LAND).filter((l) => l.length >
 const decks = ways.filter((e) => bridge(e.tags) && !closed(e) && widthOf(e.tags) > 0 && e.tags.name !== "OCBC Skyway" && !/Helix/.test(e.tags.name ?? "") && e.tags.highway !== "steps" && e.tags.highway !== "service");
 const wet = (x, z) => { const [i, j] = [Math.floor((x - LAND.x) * 2), Math.floor((z - LAND.z) * 2)]; return i >= 0 && j >= 0 && i < half && j < half && maps.water.real[j * half + i] > 0; };
 const nodeKey = (p) => `${p[0].toFixed(1)},${p[1].toFixed(1)}`;
-const grounded = new Set(ways.filter((e) => !bridge(e.tags)).flatMap((e) => line(e).map(nodeKey)));
+// (The crossings before the Fullerton lie on the raised road and do not bring it down.)
+const grounded = new Set(ways.filter((e) => !bridge(e.tags)).flatMap((e) => line(e).filter(([x, z]) => !(x > -101 && x < -60 && z > 10 && z < 100)).map(nodeKey)));
 const dense = decks.map((e) => {
   const pts = line(e); const out = [pts[0]];
   for (let i = 1; i < pts.length; i += 1) { const [a, b] = [pts[i - 1], pts[i]]; const n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 6); for (let k = 1; k <= n; k += 1) out.push([a[0] + ((b[0] - a[0]) * k) / n, a[1] + ((b[1] - a[1]) * k) / n]); }
@@ -434,10 +438,10 @@ const bridges = dense.map(({ e, foot, pts }) => {
   if (foot && !overWater) { return pts.length > 3 ? { f: 1, n: e.tags.name ?? "", w: 3, p: pts.flatMap(([x, z]) => [r1(x), 5.6, r1(z)]) } : undefined; }
   // Esplanade Drive leaves the bank high: the walk by the bay passes under it.
   const steep = e.tags.name === "Esplanade Drive";
-  // The Jubilee Bridge climbs to well over five metres in the middle, measured on a photograph.
+  // The Jubilee Bridge climbs to five metres in the middle, measured on two photographs.
   const jubilee = e.tags.name === "Jubilee Bridge";
-  const cap = steep ? 5.6 : jubilee ? 7.5 : (CAP[e.tags.highway] ?? 4.5);
-  return { ...(foot ? { f: 1 } : {}), n: e.tags.name ?? "", w: r1(widthOf(e.tags)), p: pts.flatMap((p) => { const far = reach.get(nodeKey(p)) ?? 400; const h = far * (steep ? 0.115 : jubilee ? 0.075 : 0.045); return [r1(p[0]), Math.round(100 * cap * Math.tanh(h / cap)) / 100, r1(p[1])]; }) };
+  const cap = steep ? 5.1 : jubilee ? 5.5 : (CAP[e.tags.highway] ?? 4.5);
+  return { ...(foot ? { f: 1 } : {}), n: e.tags.name ?? "", w: r1(widthOf(e.tags)), p: pts.flatMap((p) => { const far = reach.get(nodeKey(p)) ?? 400; const h = far * (steep ? 0.115 : jubilee ? 0.085 : 0.045); return [r1(p[0]), Math.round(100 * cap * Math.tanh(h / cap)) / 100, r1(p[1])]; }) };
 }).filter(Boolean);
 
 // ---- road paint: a centre line for every two-way street, lane lines for the wide ones ------------------
@@ -449,6 +453,7 @@ const blocked = (x, z) => { const [i, j] = [Math.floor((x - LAND.x) * 4), Math.f
 const trees = [];
 const PADANG = [[-312.6, -256.4], [-346.2, -231.4], [-333.4, -220.8], [-303.4, -230.6], [-287, -204], [-289, -189], [-352, -221], [-318, -207]];
 const near = new Map();
+const raised = dense.filter(({ e }) => e.tags.name === "Esplanade Drive").flatMap(({ pts }) => pts);
 const plant = (x, z, kind, gap) => {
   if (x > -180 && x < -85 && z > 185 && z < 310) kind = 2; // the great dark crowns behind Clifford Square
   if (x > -30 && x < -4 && z > -8 && z < 52 && hash(z, x) < 0.55) kind = 1; // palms flank the Merlion
@@ -456,6 +461,7 @@ const plant = (x, z, kind, gap) => {
   if (x > -372 && x < -235 && z > -338 && z < -192 && !PADANG.some(([a, b]) => Math.hypot(a - x, b - z) < 0.5)) return;
   if (x > 380 && x < 575 && z > -190 && z < -90) return; // the Float's stage is a football pitch
   if (Math.hypot(x + 584, z - 62.5) < 1) return; // an awning hangs there
+  if (z > 5 && z < 150 && raised.some(([a, b]) => Math.hypot(a - x, b - z) < 9.5)) return;
   if (cell(maps.water, x, z) > -1.6 || cell(maps.road, x, z) > -0.9 || blocked(x, z)) return;
   const [i, j] = [Math.floor(x / 10), Math.floor(z / 10)];
   for (let a = -1; a <= 1; a += 1) for (let b = -1; b <= 1; b += 1) for (const o of near.get(`${i + a},${j + b}`) ?? []) if (Math.hypot(o[0] - x, o[1] - z) < gap) return;

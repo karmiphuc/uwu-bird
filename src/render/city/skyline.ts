@@ -374,7 +374,7 @@ function openFloors(
 function mypGardens(b: City): void {
   const ring = part("MYP Centre", (h) => h.t === 69);
   for (const [y0, y1] of [
-    [54, 62],
+    [63.6, 70.9],
     [104, 112],
   ] as const) {
     openFloors(b, inset(ring, 0.85) as Outline, y0, y1, 5, 0x343c3e, 0x93928d, 8);
@@ -1462,14 +1462,21 @@ function haunches(
   deep: number,
   from: number,
   heading: 1 | -1,
+  // Where the piers stand along the crossing: every `span`, or at these places.
+  piers?: readonly number[],
 ): void {
   const { at, long } = deckOf(way);
   const half = way.w / 2 + 0.3;
   const n = Math.max(2, Math.round(long / 3));
   // A little past both ends, so that no crack shows where two pieces of the road meet.
   const past = 0.5 / long;
-  const depth = (t: number): number =>
-    mid + (deep - mid) * Math.abs(Math.cos(((from + heading * t * long) / span) * Math.PI)) ** 4;
+  const depth = (t: number): number => {
+    const d = from + heading * t * long;
+    const near = piers
+      ? Math.max(0, ...piers.map((p) => 1 - Math.abs(d - p) / span)) ** 1.6
+      : Math.abs(Math.cos((d / span) * Math.PI)) ** 4;
+    return mid + (deep - mid) * near;
+  };
   skin(
     b,
     "concrete",
@@ -1487,8 +1494,10 @@ function haunches(
     Math.min(from, from + heading * long),
     Math.max(from, from + heading * long),
   ];
-  for (let k = Math.ceil(low / span); k * span < high; k += 1) {
-    const t = ((k * span - from) * heading) / long;
+  const every = Array.from({ length: 20 }, (_, k) => k * span);
+  for (const place of piers ?? every) {
+    if (place < low || place >= high) continue;
+    const t = ((place - from) * heading) / long;
     const c = at(t, 0, 0);
     if (!isWater(c.x, c.z)) continue;
     const q = at(Math.min(1, t + 0.02), 0, 0);
@@ -1506,20 +1515,41 @@ function haunches(
 }
 /** Esplanade Drive and the footbridge beside it: haunches, leaning rails, flowers and bowed lamps. */
 function esplanadeBridge(b: City): void {
-  // The footbridge stands on piers at z -21, -97 and -173, found in photographs with solved cameras.
-  for (const [name, span, mid, deep, phase] of [
-    ["Esplanade Drive", 38, 1.3, 4.2, 400],
-    ["Jubilee Bridge", 76, 1.5, 4.2, 477],
+  // The footbridge stands on piers at z -67 and -173, found in photographs with solved cameras.
+  for (const [name, span, mid, deep, phase, piers] of [
+    ["Esplanade Drive", 38, 1.3, 4.2, 400, undefined],
+    ["Jubilee Bridge", 44, 1, 2.7, 400, [333, 227]],
   ] as const) {
     // How far each piece lies along the crossing, so that the piers stand in rows.
     for (const way of BRIDGES.filter((w) => w.n === name)) {
       const from = (way.p[2] as number) + phase;
       const { at, long } = deckOf(way);
       const south = (way.p[way.p.length - 1] as number) > (way.p[2] as number) ? 1 : -1;
-      haunches(b, way, span, mid, deep, from, south);
       const half = way.w / 2;
       const foot = way.f === 1;
       const n = Math.round(long / (foot ? 1.5 : 3.2));
+      const spot = at(0.5, 0, 0);
+      if (foot || spot.z < 9) haunches(b, way, span, mid, deep, from, south, piers);
+      // Before the hotel the road runs on at the bridge's height, between walls.
+      else
+        for (let k = 0; k < n; k += 1)
+          for (const s of [-1, 1]) {
+            const [p, q] = [at(k / n, s * half, -0.4), at((k + 1) / n, s * half, -0.4)];
+            const [f, g] = [V(p.x, -0.2, p.z), V(q.x, -0.2, q.z)];
+            b.poly("concrete", s > 0 ? [f, g, q, p] : [g, f, p, q], 0x9c988d);
+          }
+      // It lands on a long pale pier with a round nose.
+      if (foot && from > 380)
+        b.at(
+          ...at(9.5 / long, 0, 0)
+            .setY(-4)
+            .toArray(),
+          Math.atan2(at(1, 0, 0).x - at(0, 0, 0).x, at(1, 0, 0).z - at(0, 0, 0).z),
+          () => {
+            b.box("plaster", 0, 0, -1.5, 5.4, 4.1, 9, { color: 0xc4c4bb });
+            b.cylinder("plaster", 0, 0, 3, 2.7, 4.1, 20, 0xc4c4bb);
+          },
+        );
       for (let k = 0; k < n; k += 1) {
         const [t, u] = [k / n, (k + 1) / n];
         for (const s of [-1, 1]) {

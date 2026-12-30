@@ -182,8 +182,8 @@ export const LOOKS: Readonly<Record<string, Look>> = {
   "MYP Centre": (h) => {
     const look = { c: 0x34494c, s: seaGlass };
     if (h.t === 22) return look;
-    if (h.t === 43) return { ...look, t: 54 };
-    if (h.t === 69) return { ...look, b: 62, t: 104 };
+    if (h.t === 43) return { ...look, t: 63.6 };
+    if (h.t === 69) return { ...look, b: 70.9, t: 104 };
     return h.t === 148 && { ...look, b: 112, r: 1, rc: 0x3d6066, rd: 180, rh: 14, t: 158 };
   },
   HSBC: { c: 0x93a8a2, s: bank },
