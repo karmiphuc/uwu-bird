@@ -763,42 +763,114 @@ function fullertonHotel(b: City): void {
           b.panel("windows", k * 1.5, y, out, 0.95, 1.4, windowCell(k + 7), { color: 0xa9b0ae });
       b.solid(0, 0, 0, 9.4, 9.4, 9.4);
     });
-  // Two glazed storeys with straight white slab edges.
+  // Square lantern south of the terrace, with pierced lights just below the cornice.
+  b.at(-155.2, 45.6, 77.9, 0, () => {
+    b.solid(0, 0, 0, 7.6, 10.2, 7.6);
+    for (let i = 0; i < 4; i += 1)
+      b.at(0, 0, 0, i * HALF, () => {
+        for (const [bottom, top, y, h, spacing] of [
+          [0, 3.1, 0.4, 1.85, 1.05],
+          [3.1, 6.2, 3.55, 1.8, 0.9],
+          [6.2, 9.6, 6.9, 1.5, 1.2],
+        ] as const) {
+          const holes = [-1, 0, 1].map((k) => ({
+            x: k * spacing,
+            y,
+            w: y > 6 ? 0.94 : 0.62,
+            h,
+            depth: 0.36,
+          }));
+          b.wall("plaster", -3.8, 3.8, bottom, top, 3.8, holes, snow);
+          for (const { x, w } of holes) {
+            b.face("gloss", V(x - w / 2, y, 3.44), V(w, 0, 0), V(0, h, 0), 0x363638);
+            if (y > 6)
+              for (const s of [-1, 1])
+                b.bar(
+                  "plaster",
+                  V(x - s * 0.47, y, 3.65 + s * 0.05),
+                  V(x + s * 0.47, y + h, 3.65 + s * 0.05),
+                  0.06,
+                  snow,
+                  4,
+                );
+          }
+        }
+        for (const x of [-3.38, 3.38])
+          b.box("plaster", x, 0, 3.96, 0.7, 9.6, 0.4, { color: snow, skip: "zyY" });
+      });
+    b.box("concrete", 0, 2.9, 0, 8.5, 0.24, 8.5, { color: snow });
+    b.box("concrete", 0, 9, 0, 8.6, 0.23, 8.6, { color: snow });
+    b.box("concrete", 0, 9.6, 0, 9, 0.6, 9, { color: snow });
+  });
+
+  // The two glass storeys bow out towards the bay over the hotel lettering.
   const lookout = outward([
-    [-158.6, 58.2],
-    [-149.8, 58.2],
-    [-149.8, 72.6],
-    [-158.6, 72.6],
+    [-159.2, 58.4],
+    [-159.2, 72.4],
+    ...Array.from({ length: 13 }, (_, i): P2 => {
+      const a = (i * Math.PI) / 12;
+      return [-154.2 + 7 * Math.sin(a), 65.4 + 7 * Math.cos(a)];
+    }),
   ]);
-  fronts(b, lookout, 45.6, 51, PANES, 1.7, 2.7, snow);
+  fronts(b, lookout, 45.6, 51, PANES, 1.8, 2.7, snow);
   b.prism(lookout, 45.6, 51);
-  for (const [x, z] of lookout)
-    b.box("plaster", x, 45.6, z, 0.28, 5.4, 0.28, { color: snow, skip: "yY" });
-  band(b, grow(lookout, 0.36), 48.18, 48.42, snow);
-  band(b, grow(lookout, 0.4), 51, 51.32, snow);
-  const edge = grow(lookout, 0.26);
-  rail(b, [...edge, edge[0] as P2], 51.32, snow);
-  b.district = "hero-fullerton";
-  // Separate tent roofs. The first peak carries the lookout perch.
+  const slab = grow(lookout, 1.08);
+  const edge = grow(lookout, 0.92);
+  for (const y of [45.88, 48.46, 51.32]) {
+    band(b, slab, y - 0.32, y, snow);
+    const loop = [...edge, edge[0] as P2];
+    if (y > 51) {
+      rail(b, loop, y, snow);
+      b.district = "hero-fullerton";
+    } else {
+      for (const h of [0.46, 0.92])
+        b.tube(
+          "steel",
+          loop.map(([x, z]) => V(x, y + h, z)),
+          0.04,
+          4,
+          snow,
+        );
+      const at = around(edge);
+      for (let k = 0; k < 24; k += 1) {
+        const [x, z] = at(k / 24);
+        b.box("steel", x, y, z, 0.06, 0.92, 0.06, { color: snow, skip: "yY" });
+      }
+    }
+    for (let i = 0; i <= 16; i += 1) {
+      const a = (i * Math.PI) / 16;
+      const x = -154.2 + 7.56 * Math.sin(a);
+      const z = 65.4 + 7.56 * Math.cos(a);
+      if (y < 51 && i % 4 !== 0) continue;
+      shrub(b, x, y, z, 0.8, 0x88945c, i + y);
+      if (y > 51) blossoms(b, x, y + 0.08, z, 0.8, 0xc55371, i, 10, 0.09);
+    }
+  }
+  // A single tensioned sheet. The higher outer tips share a low saddle with the broad middle peak.
+  for (const flip of [false, true])
+    skin(
+      b,
+      "plaster",
+      (u, v) => {
+        const dz = 16 * u - 8;
+        const t = 2 * v - 1;
+        const x = -154.2 + t * (t < 0 ? 6.5 : Math.sqrt(8.5 ** 2 - dz ** 2));
+        const middle = 1.6 - 0.28 * Math.abs(dz);
+        const tip = 2.2 * Math.max(0, 1 - Math.abs(Math.abs(dz) - 5) / 3) ** 2;
+        const y = 53 + Math.max(middle, tip) * (1 - Math.abs(t)) ** 1.6;
+        return V(x, flip ? y - 0.06 : y, 65.4 + dz);
+      },
+      32,
+      8,
+      { color: flip ? snow : 0xf4f2ec, flip },
+    );
+  for (const [i, [x, z]] of grow(lookout, 0.65).entries())
+    if (i < 2 || i % 2 === 0) b.bar("metal", V(x, 51.32, z), V(x, 53.04, z), 0.055, snow, 5);
+  b.prism(slab, 52.94, 53.25);
   for (const z of [60.4, 65.4, 70.4]) {
-    const [from, to, high] = [z - 2.1, z + 2.1, 55.2];
-    const peak = V(-154.2, high, z);
-    const hem = [V(-157, 53, from), V(-157, 53, to), V(-151.4, 53, to), V(-151.4, 53, from)];
-    hem.forEach((p, i) => {
-      const q = hem[(i + 1) % 4] as Vector3;
-      b.bar("metal", p.clone().setY(51.32), p, 0.065, snow, 6);
-      b.poly("plaster", [p, q, peak], 0xf4f2ec);
-      b.poly(
-        "plaster",
-        [p.clone().setY(52.94), q.clone().setY(52.94), peak.clone().setY(high - 0.06)],
-        snow,
-        [],
-        true,
-      );
-    });
-    b.solid(-154.2, 52.94, z, 5.6, 0.38, to - from);
-    b.solid(-154.2, 53.32, z, 3, (high - 53.32) * 0.6, (to - from) * 0.55);
-    b.solid(-154.2, 53.32, z, 1, high - 53.32, 0.8);
+    const high = z === 65.4 ? 54.6 : 55.2;
+    b.solid(-154.2, 53.25, z, 5, 0.6, 3.6);
+    b.solid(-154.2, 53.85, z, 1, high - 53.85, 0.8);
   }
   b.perch("fullerton-tower", -154.2, 55.2, 60.4, HALF, "Lookout on the Fullerton's roof");
   b.perch("fullerton-ledge", -139, base - 0.3, 27.4, HALF);
@@ -1576,11 +1648,10 @@ function victoria(b: City): void {
     );
   };
   b.at(-319, 0, -178.5, yaw, () => {
-    // Equal projecting bays on the Padang. The near temple front stands on the
-    // first 9.6 m of the street plinth, where the low porch used to be.
+    // The street plinth starts with a 10 m flat-roofed wing, then the first temple front.
     const ring = outward(
       HALLS.map(([x, z]): P2 => {
-        if (x < -22 && (z === -11.4 || z === -1.8)) return [x, z - 5];
+        if (x < -22 && (z === -11.4 || z === -1.8)) return [x, z + 5];
         return [x === -11.9 ? -15.4 : x, z === -16 ? -20.4 : z];
       }),
     );
@@ -1735,7 +1806,7 @@ function victoria(b: City): void {
     });
     // Lower wings beside the temple fronts, with paired columns and a plain parapet.
     for (const [x0, x1, z0, z1] of [
-      [-29.4, -23, -6.85, 3.2],
+      [-29.2, -23.95, -16.4, -6.4],
       [-29.6, -23.7, 24.7, 29.1],
       [-29.6, -22.5, 38.7, 43.2],
       [25.2, 32.6, -14.3, -11.4],
@@ -1743,11 +1814,21 @@ function victoria(b: City): void {
       [25.5, 32.3, 38.7, 43.6],
     ] as const) {
       const [cx, cz, w, d] = [(x0 + x1) / 2, (z0 + z1) / 2, x1 - x0, z1 - z0];
-      b.box("plaster", cx, 6.7, cz, w, 5.3, d, { color: wall });
+      b.box("plaster", cx, 6.7, cz, w, 5.3, d, { color: wall, skip: d > 9 ? "yXZ" : "y" });
       b.box("concrete", cx, 10.5, cz, w + 0.7, 0.35, d + 0.7, { color: white });
       b.box("concrete", cx, 11.9, cz, w + 0.4, 0.22, d + 0.4, { color: white });
       b.solid(cx, 6.7, cz, w, 5.4, d);
       const out = cx < 0 ? -1 : 1;
+      if (d > 9) {
+        // Carry the cornice and small lights round the exposed end beside the curved gable.
+        b.box("concrete", cx, 11.04, cz, w + 1.16, 0.48, d + 1.16, { color: white });
+        b.at(cx, 0, z0, Math.PI, () => {
+          for (const x of [-2.1, 2.1])
+            b.box("plaster", x, 6.7, 0.2, 0.46, 3.8, 0.48, { color: white, skip: "zyY" });
+          for (const x of [-0.9, 0.9])
+            b.at(x, 0, 0, 0, () => casement(b, 7.65, 1.1, 2.1, 1, 2, glass));
+        });
+      }
       b.at(out < 0 ? x0 : x1, 0, cz, out * HALF, () => {
         if (d > 9) {
           for (const x of [-4.5, -1.5, 1.5, 4.5])
@@ -1778,11 +1859,20 @@ function victoria(b: City): void {
       b.box("concrete", 10.75, 8.36, 0.28, 21.5, 0.24, 0.62, { color: white, skip: "z" });
       b.box("concrete", 10.75, 11.45, 0, 21.5, 0.32, 0.86, { color: white });
       front(b, [0, 0.14], [21.5, 0.14], 11.77, 12.54, FRET, 0.85, 0.77, white);
-      b.box("concrete", 10.75, 12.54, 0, 21.5, 0.16, 0.5, { color: white });
+      b.box("concrete", 10.75, 12.54, -1.7, 21.5, 0.16, 3.9, { color: white });
+      b.solid(10.75, 11.7, -1.7, 21.5, 1, 3.9);
     });
-    gable(b, -14, 12, 0, 13, 10, 15.3, 2.7, 0x536469, 0x839093, false, "gloss");
-    for (let x = -19; x < -8; x += 2)
-      for (const z of [7, 17]) b.bar("metal", V(x, 15.34, z), V(x, 18.04, 12), 0.08, white, 4);
+    const lantern = outward([
+      [-23.4, 10.8],
+      [-23.4, 19],
+      [-21, 19],
+      [-21, 10.8],
+    ]);
+    fronts(b, lantern, 12.7, 15.3, PANES, 1.65, 2.6, white);
+    b.prism(lantern, 12.7, 15.3);
+    gable(b, -15.4, 14.9, 0, 16, 8.2, 15.3, 2.7, 0x536469, 0x839093, false, "gloss");
+    for (let x = -23; x < -8; x += 2)
+      for (const z of [10.8, 19]) b.bar("metal", V(x, 15.34, z), V(x, 18.04, 14.9), 0.08, white, 4);
     // Five bays of recessed glass under the projecting cornice.
     b.face("plaster", V(16.7, 0, -20.5), V(-28.6, 0, 0), V(0, 6.2, 0), stone);
     for (let y = 0.6; y < 6; y += 0.6)
@@ -1816,18 +1906,17 @@ function victoria(b: City): void {
           );
       }
     });
-    // Two halls side by side: a high roof over each, a pointed front at every end, and round
-    // fronts over the two bays that step out toward the Padang.
+    // Hip the main roof into the cross roofs so no white end rises above the near pediment.
+    hipped(b, -0.5, -3.8, 0, 47, 22.4, 15.3, 6.4, ROOF);
     for (const [x, z, long, wide, rise] of [
-      [1, -6.6, 40, 18, 6.4],
       [1, 34, 44, 25, 7],
       [24.1, -6.6, 18, 10.6, 4.1],
-      [-22.8, -11.6, 15, 10.6, 4.6],
+      [-20.3, -1.6, 20, 10.6, 4.6],
       [1.15, 33.9, 63.3, 10.6, 4.6],
     ] as const)
       gable(b, x, z, 0, long, wide, 15.3, rise, ROOF, white);
     for (const [x, z] of [
-      [-30.3, -11.6],
+      [-30.3, -1.6],
       [-30.5, 33.9],
       [33.1, -6.6],
       [32.8, 33.9],
