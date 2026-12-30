@@ -200,21 +200,16 @@ export function facadeMaterial(grime: Texture): MeshPhysicalNodeMaterial {
   const askew = hash(roomU, roomV, 3.1).sub(0.5).mul(float(1).sub(far));
   // Whole storeys of glass hang askew together, so the picture in them is ragged from afar too.
   const bent = hash(floor(y), kind, 4.7).sub(0.5).mul(float(1).sub(far));
-  // Each pane is flat and shows one bit of the street, so the mirrored skyline runs in steps of whole
-  // panes: metres along the wall and up it, taken at the middle of the pane.
+  // The picture in the glass runs on over the whole wall; every pane shifts its own bit of it a little.
+  const wallwards = step(normalWorld.z.abs(), normalWorld.x.abs());
   const [along, high] = [
-    roomU.mul(c.a.mul(10)),
-    positionWorld.y.sub(
-      fract(y)
-        .sub(half)
-        .sub(mix(float(0.5), float(0.25), curtain))
-        .mul(row(2).a.mul(10)),
-    ),
+    mix(positionWorld.x, positionWorld.z, wallwards).add(askew.mul(1.6)),
+    positionWorld.y.add(hash(roomU, roomV, 6.6).sub(0.5).mul(float(1).sub(far)).mul(2.2)),
   ];
   const swim = texture(grime, vec2(along.div(43), high.div(19)));
   const across = along
-    .add(bent.mul(3))
-    .add(swim.r.sub(0.5).mul(6))
+    .add(bent.mul(7))
+    .add(swim.r.sub(0.5).mul(2.5))
     .div(36)
     .add(hash(kind, float(3), 5.5));
   const tower = floor(across);
@@ -225,10 +220,10 @@ export function facadeMaterial(grime: Texture): MeshPhysicalNodeMaterial {
     .add(10);
   // The edge of the picture runs like water: long drips and islands, not a clean cut.
   const drip = texture(grime, vec2(along.div(11), high.div(47))).r.sub(0.5);
-  const over = high.add(askew.mul(9)).add(drip.mul(34)).sub(rooftop);
+  const over = high.add(drip.mul(2.5)).sub(rooftop);
   // The towers in the mirror differ too, and here and there a window shines in them.
   const block = mix(float(0.36), float(0.56), hash(tower.mul(5).add(wing), kind, 7.9)).mul(
-    mix(float(1), float(1.4), step(0.88, hash(roomU, roomV, 12.3)).mul(float(1).sub(far))),
+    mix(float(1), float(1.18), step(0.88, hash(roomU, roomV, 12.3)).mul(float(1).sub(far))),
   );
   const drift = texture(
     grime,
@@ -247,10 +242,10 @@ export function facadeMaterial(grime: Texture): MeshPhysicalNodeMaterial {
     .mul(
       luck
         .sub(0.5)
-        .mul(mix(float(0.34), float(0.16), gloss))
+        .mul(mix(float(0.34), float(0.08), gloss))
         .add(1)
         // Curtain walls differ by whole storeys more than from pane to pane.
-        .add(bent.mul(gloss).mul(0.14)),
+        .add(bent.mul(gloss).mul(0.1)),
     )
     // The sill panel of every storey is a shade darker than the pane above it.
     .mul(float(1).sub(pulse(y.div(h).add(0.02), float(0.24), dv.div(h)).mul(curtain).mul(0.26)));
@@ -260,8 +255,10 @@ export function facadeMaterial(grime: Texture): MeshPhysicalNodeMaterial {
     smoothstep(0.78, 1, fract(y).div(h)).mul(float(1).sub(gloss)).mul(float(1).sub(far)).mul(0.55),
   );
   const pane = mix(shaded.mul(reveal), paint.mul(0.6), bars);
+  // Between the storeys of a curtain wall lies glass too, backed with metal.
+  const between = mix(wall, wall.mul(hue).mul(1.25), gloss.mul(0.7));
   const glass = open.mul(float(1).sub(bars));
-  material.colorNode = mix(wall.mul(mix(float(1), sky.mul(0.6).add(0.4), gloss)), pane, open);
+  material.colorNode = mix(between.mul(mix(float(1), sky.mul(0.6).add(0.4), gloss)), pane, open);
   material.roughnessNode = mix(mix(float(0.8), float(0.2), gloss), float(0.06), glass);
   material.metalnessNode = mix(gloss.mul(0.55), c.g, glass);
   // Stone and dusty paint mirror little of the sky.
@@ -270,7 +267,7 @@ export function facadeMaterial(grime: Texture): MeshPhysicalNodeMaterial {
   const facing = positionWorld.sub(cameraPosition).normalize().dot(normalWorld).abs();
   material.aoNode = mix(
     float(1),
-    mix(float(0.22), float(1), smoothstep(0.05, 0.75, facing)),
+    mix(float(0.42), float(1), smoothstep(0.05, 0.7, facing)),
     max(gloss, glass),
   );
   // No two panes hang quite true: each gives back its own bit of sky.

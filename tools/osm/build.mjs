@@ -119,20 +119,28 @@ const REDRAWN = {
     [0, 229, [[-170, 610.8], [-178, 605.3], [-187.6, 600.1], [-197.7, 596.4], [-212.3, 594.2], [-211.3, 603.3], [-212.2, 611.4], [-207, 614.6], [-207.6, 615.6], [-205.4, 617.2], [-183, 631.3]]],
   ],
   679032154: [[0, 100, [[-187, 396], [-160, 386], [-158, 471], [-180, 471], [-214, 453]]]], // OUE Bayfront
+  // Marina Bay's blue towers: every corner stands where its columns in two photographs, taken from
+  // solved cameras at the Merlion and on the hotel's roof, cross; both give the same heights to 2 m.
   116905045: [ // Marina Bay Residences: a glass wing and a lower one of balconies
-    [0, 227, [[83, 771], [102, 784], [86, 804], [67, 791]]],
-    [0, 206, [[68, 786], [38, 801], [50, 823], [84, 805], [67.5, 791.4]]],
+    [0, 227, [[99.8, 782.1], [72.7, 798.7], [55.1, 790.7], [82.2, 774.1]]],
+    [0, 207, [[79.4, 769.6], [89.5, 789], [45.6, 811.8], [35.5, 792.4]]],
   ],
   116905047: [], // a tower that is not there
-  116905040: [ // Financial Centre Tower 1: the shoulder wraps the north corner
-    [0, 137, [[3, 722], [-12, 763], [-30, 768], [-61, 758], [-46, 709], [-43, 711], [-41, 707]]],
-    [137, 192, [[-6.5, 728.5], [-18.6, 764.6], [-30, 768], [-61, 758], [-48.5, 716]]],
+  116905040: [ // Financial Centre Tower 1: a slab laid against a shaft with a slanting glass crown
+    [0, 138, [[-0.5, 718.3], [-10.5, 740.3], [-46.5, 727.9], [-36.5, 706.2]]],
+    [0, 150, [[-9.3, 719.3], [-19.7, 740], [-60.4, 721.9], [-50, 701.2]]],
+    [150, 189, [[-9.3, 719.3], [-19.7, 740], [-60.4, 721.9], [-50, 701.2]]],
   ],
   116905042: [ // Financial Centre Tower 2 with its two lower slabs
-    [0, 240, [[-46, 803], [-64, 832], [-108, 804], [-89, 776]]],
-    [0, 207, [[-55.5, 797], [-53.4, 793.7], [-86.9, 772.6], [-88.9, 775.9]]],
-    [0, 160, [[-88, 777.5], [-107, 804.2], [-114.5, 799], [-95.5, 772.5]]],
+    [0, 239, [[-42.1, 787.9], [-60.6, 807.5], [-102, 773.7], [-83.5, 754.1]]],
+    [0, 202, [[-53.7, 773.7], [-72, 794], [-102.6, 769.4], [-83.9, 749]]],
+    [0, 163, [[-82, 767], [-99, 783], [-112.6, 770.9], [-95.9, 755.3]]],
   ],
+  116905041: [ // Financial Centre Tower 3 and the wing behind it
+    [0, 240, [[8.2, 814.6], [-1.7, 853.6], [-40.3, 843.8], [-30.4, 804.8]]],
+    [0, 222, [[26.1, 831.6], [17, 868], [-6, 862], [4, 826]]],
+  ],
+  509003526: [], 509003527: [], 509003528: [], 509003529: [],
 };
 // Sculpted by hand in src/render/city; the outline still goes into the data as a marker.
 const HERO = new Set([46595394, 46595395, 256163011, 256163012, 171142595, 171142597, 45098520, 821764692, 116800998, 172931401, 51761904, 230082125, 182819157, 406900756, 14314416, 13262097, 3899820, 46595597, 170960936, 155980025]);
@@ -164,7 +172,7 @@ for (const [id, pieces] of Object.entries(REDRAWN)) {
   if (at < 0) throw new Error(`The map lost ${id}, which is redrawn here`);
   const [old] = things.splice(at, 1);
   for (const [low, top, ring] of pieces)
-    things.push({ ...old, geometry: [...ring, ring[0]].map(lonlat), tags: { ...old.tags, height: `${top}`, min_height: `${low}` } });
+    things.push({ ...old, redrawn: true, geometry: [...ring, ring[0]].map(lonlat), tags: { ...old.tags, height: `${top}`, min_height: `${low}` } });
 }
 const outlines = [];
 const parts = [];
@@ -222,7 +230,7 @@ const add = (item, ground) => {
 for (const o of outlines) {
   if (o.hero || o.t.building === "roof" && num(o.t.height) === 0) continue;
   const covered = o.parts.reduce((s, p) => s + ((num(p.t.min_height) || num(p.t["building:min_level"])) < 1 ? p.area : 0), 0);
-  if (covered < o.area * 0.5) add(o, true);
+  if (covered < o.area * 0.5 || o.e.redrawn) add(o, true);
 }
 for (const p of parts) if (!p.of?.hero && !(p.t["building:part"] === "roof" && num(p.t.height) === 0)) add(p, false);
 

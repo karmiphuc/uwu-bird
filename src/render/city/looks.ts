@@ -10,10 +10,10 @@ type Patch = Partial<Pick<IBuilding, "b" | "t" | "s" | "c" | "r" | "rh" | "rd" |
 type Look = Patch | false | ((h: IBuilding) => Patch | false);
 
 //                          bay storey  w     h   panes frame gloss mirror glass    dash
-export const FINANCIAL = glaze(1.5, 4.2, 1, 0.87, 1, 0.03, 1, 0.84, 0x4a86b0);
-const financialDark = glaze(1.5, 4.2, 1, 0.87, 1, 0.03, 1, 0.8, 0x2a5f8a);
+export const FINANCIAL = glaze(1.5, 4.2, 1, 0.87, 1, 0.03, 1, 0.84, 0x5c93b8);
+const financialDark = glaze(1.5, 4.2, 1, 0.87, 1, 0.03, 1, 0.8, 0x2c5876);
 const lattice = glaze(1.5, 2.1, 0.86, 0.8, 1, 0.06, 1, 0.7, 0x5f879c);
-const balconies = glaze(4.4, 3.5, 1, 0.62, 3, 0.03, 0.4, 0.55, 0x1d3752);
+const balconies = glaze(4.4, 3.5, 0.94, 0.66, 3, 0.05, 0.4, 0.5, 0x24475f);
 const sail = glaze(1.6, 3.4, 0.9, 0.7, 1, 0.07, 0.8, 0.7, 0x668894, 0.05);
 const sailHomes = glaze(1.8, 3.4, 0.9, 0.74, 1, 0.08, 0.6, 0.6, 0x4a6470, 0.12);
 const greenGlass = glaze(1.6, 4.1, 0.95, 0.86, 1, 0.05, 1, 0.9, 0x587f84);
@@ -95,23 +95,28 @@ export const LOOKS: Readonly<Record<string, Look>> = {
   // Marina Bay Financial Centre and the homes beside it: one family of blue glass.
   "Marina Bay Financial Centre Tower 1": (h) => ({
     c: 0x6a8fab,
-    s: h.t > 190 ? lattice : FINANCIAL,
-    ...(h.t > 190 ? { cut: [151, 157] as const, r: 1, rd: 155, rh: 32 } : {}),
+    s: h.b > 100 ? lattice : FINANCIAL,
+    ...(h.b > 100 ? { cut: [154, 160] as const, r: 1, rd: 170, rh: 26 } : { r: 1, rh: 0.4 }),
   }),
   "Marina Bay Financial Centre Tower 2": (h) => ({
-    c: 0x587c9b,
-    s: h.t > 200 ? FINANCIAL : financialDark,
-    ...(h.t > 230 ? { r: 1, rd: 212, rh: 12 } : {}),
+    c: h.t > 170 ? 0x587c9b : 0x2c4a66,
+    s: h.t > 170 ? FINANCIAL : financialDark,
+    r: 1,
+    ...(h.t > 230 ? { rd: 258, rh: 10 } : { rh: 0.4 }),
   }),
-  "Marina Bay Financial Centre Tower 3": (h) => ({
-    c: 0x587c9b,
-    s: h.t > 230 ? FINANCIAL : financialDark,
-    ...(h.t > 240 ? { r: 0 } : {}),
-  }),
+  "Marina Bay Financial Centre Tower 3": (h) =>
+    h.t < 30
+      ? { c: 0x8f9599, s: SMOKE }
+      : {
+          c: 0x587c9b,
+          s: FINANCIAL,
+          r: 1,
+          ...(h.t > 230 ? { rd: 176, rh: 15 } : { rh: 0.4 }),
+        },
   "Marina Bay Residences": (h) =>
     h.t > 210
-      ? { c: 0x6a8fab, r: 1, rd: 218, rh: 24, s: FINANCIAL }
-      : { c: 0x54728f, s: balconies },
+      ? { c: 0x6a8fab, r: 1, rd: 199, rh: 14, s: FINANCIAL }
+      : { c: 0x7f9bb0, r: 1, rd: 62, rh: 6, s: balconies },
   w393092728: { c: 0xb9c3c8, s: balconies },
   "Marina Bay Tower": (h) => ({
     r: 1,

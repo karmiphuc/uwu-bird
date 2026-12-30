@@ -470,7 +470,19 @@ function republicPlaza(b: City): void {
 /** An open strip below the slanting glass crown of the first Marina Bay tower. */
 function financialTerrace(b: City): void {
   const ring = part("Marina Bay Financial Centre Tower 1", (h) => h.b > 100);
-  openFloors(b, ring, 151, 157, 1.2, 0x2a363e, 0xb9c6cf, 10);
+  // Four glazed bays of a sky lobby on the bay front; the other sides are closed.
+  fronts(b, ring, 154, 160, BLANK, 6, 6, 0x5d7d92);
+  const [p, q, l] = edges(ring).reduce((a, e) => (e[0][1] + e[1][1] < a[0][1] + a[1][1] ? e : a));
+  const face: P2 = [(q[0] - p[0]) / l, (q[1] - p[1]) / l];
+  const from = p[0] > q[0] ? 0.05 : 0.21;
+  for (let k = 0; k < 4; k += 1) {
+    const t = from + (k + 0.5) * 0.185;
+    const m: P2 = [mix(p[0], q[0], t), mix(p[1], q[1], t)];
+    const out: P2 = [-face[1], face[0]];
+    pilaster(b, m, face, out, 154, 160, 0.185 * l, 0.12, 0xdfe5e6);
+    pilaster(b, m, face, out, 154.7, 159.5, 0.165 * l, 0.2, 0x7f929b);
+    pilaster(b, m, face, out, 156.6, 159.3, 0.15 * l, 0.26, 0xaab6ba);
+  }
   // The grey frame that stands up from the podium between the towers.
   b.at(3, 0, 762, 0.35, () => {
     b.box("concrete", 0, 21.5, 0, 35, 15.4, 22, { color: 0x85868a });
@@ -489,6 +501,7 @@ function financialTerrace(b: City): void {
     y1: number,
     top: number,
     foot: number,
+    fin: number,
   ): void => {
     const l = Math.hypot(q[0] - p[0], q[1] - p[1]);
     const [dx, dz] = [(q[0] - p[0]) / l, (q[1] - p[1]) / l];
@@ -513,10 +526,18 @@ function financialTerrace(b: City): void {
       uv.reverse();
     }
     b.quad("facade", ring, uv, color);
-    b.bar("metal", at(top, y1, off * 1.2), at(foot, 0, off * 1.2), 0.32, 0x24394e, 4);
+    b.bar("metal", at(top, y1, off * 1.2), at(foot, 0, off * 1.2), 0.32, fin, 4);
+    // The slab's own thickness, back to the wall behind it.
+    const [a, c] = [at(top, y1), at(foot, 0)];
+    const [d, e] = [at(top, y1, off * -45), at(foot, 0, off * -45)];
+    for (const side of [
+      [a, c, e, d],
+      [d, e, c, a],
+    ] as const)
+      b.poly("gloss", [...side], 0x1d3a55);
   };
-  lean([3, 722], [-41, 707], FINANCIAL, 0x5f8db0, 137, 31, 35);
-  lean([27.4, 848.6], [4.7, 845.6], FINANCIAL, 0x426a8a, 218, 22.6, 14);
+  lean([-42.5, 704.2], [-0.5, 718.3], FINANCIAL, 0x426a8a, 138, 6.3, 0, 0x31506c);
+  lean([20.5, 817.7], [-30.4, 804.8], FINANCIAL, 0x4a7192, 236, 12.6, 0, 0xa9c0cf);
   // Flagpoles round the point of the lawn before the towers, some with long white banners.
   for (let k = 0; k < 9; k += 1) {
     const t = k / 8;
