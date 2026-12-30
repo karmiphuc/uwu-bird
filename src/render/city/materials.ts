@@ -180,7 +180,7 @@ export function leafMaterial(map: Texture, through: number, cut = 0.4): MeshPhys
   material.subsurfaceColor = new Color(through).multiplyScalar(0.105);
   // Light goes from leaf to leaf inside a crown: its shade is a deep green and never black.
   if (through > 0)
-    material.emissiveNode = texture(map).rgb.mul(attribute("color", "vec3")).mul(0.06);
+    material.emissiveNode = texture(map).rgb.mul(attribute("color", "vec3")).mul(0.11);
   return material;
 }
 

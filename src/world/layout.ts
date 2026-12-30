@@ -154,8 +154,8 @@ export const anchor = (id: string): IAnchor => {
   return found;
 };
 
-/** The Merlion looks east over the bay. */
-export const MERLION = { x: -1.8, z: 7.3, yaw: HALF } as const;
+/** The Merlion looks over the bay, thirteen degrees north of east: measured on a photograph from the bay. */
+export const MERLION = { x: -1.8, z: 7.3, yaw: HALF + 0.23 } as const;
 
 export type TreeKind = "rain" | "palm" | "angsana" | "frangipani" | "loose" | "lime";
 export interface ITree {

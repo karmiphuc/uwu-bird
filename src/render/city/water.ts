@@ -45,7 +45,11 @@ import { waterGeometry } from "./ground.js";
 const MIRROR_LAYER = 3;
 type Look = ReturnType<WaterSurface3D["reflectionAt"]>;
 /** The statue's mouth, and how far out the jet falls into the bay. */
-export const JET = { from: new Vector3(MERLION.x + 1.7, 8.03, MERLION.z), reach: 17.5 } as const;
+const AHEAD = new Vector3(Math.sin(MERLION.yaw), 0, Math.cos(MERLION.yaw));
+export const JET = {
+  from: new Vector3(MERLION.x, 8.03, MERLION.z).addScaledVector(AHEAD, 1.7),
+  reach: 14,
+} as const;
 export function mirrored(object: Object3D): void {
   object.traverse((part) => part.layers.enable(MIRROR_LAYER));
 }
@@ -73,9 +77,9 @@ function spray(): Mesh {
       i < ROPE
         ? [0.05, 5, 0.24]
         : i < ROPE + STRANDS
-          ? [0.0095, 4.2, 0.42]
+          ? [0.014, 3.6, 0.5]
           : i < ROPE + STRANDS + DROPS
-            ? [0.0042, 2.6, 0.5]
+            ? [0.006, 2.4, 0.55]
             : [0.2, 1.7, 0.065];
     for (let c = 0; c < 4; c += 1) {
       seed.set(r, (i * 4 + c) * 4);
@@ -98,7 +102,13 @@ function spray(): Mesh {
   g.setAttribute("dropSeed", new Float32BufferAttribute(seed, 4));
   g.setAttribute("dropKind", new Float32BufferAttribute(kind, 3));
   g.setIndex(index);
-  g.boundingSphere = new Sphere(new Vector3(JET.from.x + JET.reach / 2, 3, JET.from.z), 13);
+  g.boundingSphere = new Sphere(
+    JET.from
+      .clone()
+      .addScaledVector(AHEAD, JET.reach / 2)
+      .setY(3),
+    13,
+  );
   const material = new MeshStandardNodeMaterial({
     color: 0xcfd5d7,
     roughness: 1,
@@ -113,18 +123,20 @@ function spray(): Mesh {
   const t = age.mul(fall);
   // The rope is gone after a quarter of the way; mist only forms where it has torn.
   const rope = step(0.045, look.x).mul(step(look.x, 0.1));
-  const loose = float(0.06).add(pow(age, 1.3).mul(0.6));
+  const loose = float(0.13).add(pow(age, 1.1).mul(0.72));
   const around = s.y.mul(Math.PI * 2);
   const off = loose.mul(pow(s.z, 0.8)).mul(mix(float(1), float(0.35), rope));
   // Small drops lose their speed to the air and hang behind.
   const drag = float(1).sub(s.w.mul(s.w).mul(age).mul(0.42));
   const speed = JET.reach / fall;
+  const out = t.mul(speed).mul(drag);
+  const aside = cos(around).mul(off);
   const centre = vec3(
-    t.mul(speed).mul(drag).add(JET.from.x),
+    out.mul(AHEAD.x).sub(aside.mul(AHEAD.z)).add(JET.from.x),
     float(JET.from.y).sub(t.mul(t).mul(4.9)).add(sin(around).mul(off)),
-    cos(around).mul(off).add(JET.from.z),
+    out.mul(AHEAD.z).add(aside.mul(AHEAD.x)).add(JET.from.z),
   );
-  const flight = normalize(vec3(speed, t.mul(-9.8), 0));
+  const flight = normalize(vec3(AHEAD.x * speed, t.mul(-9.8), AHEAD.z * speed));
   const across = normalize(cross(flight, cameraPosition.sub(centre)));
   const wide = look.x.mul(s.w.mul(0.9).add(0.55)).mul(mix(age.mul(1.5).add(0.6), float(1), rope));
   const at = uv().sub(0.5).mul(2);
@@ -207,7 +219,7 @@ export function createWater(
   const objects: Object3D[] = [surface];
   if (mirror?.target !== undefined) objects.push(mirror.target);
   objects.push(spray());
-  const end = new Vector3(JET.from.x + JET.reach, WATER.level, JET.from.z);
+  const end = JET.from.clone().addScaledVector(AHEAD, JET.reach);
   const foam = new MeshStandardNodeMaterial({ color: 0xffffff, roughness: 0.6 });
   foam.transparent = true;
   foam.depthWrite = false;
