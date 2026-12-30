@@ -13,6 +13,9 @@ patchedDependencies:
   '@tailwindcss/node@4.3.3':
     hash: e5decbc72f46c0747e26e2ca910e92936f157872011d75fbd32d3d3bcf0d3c1a
     path: patches/@tailwindcss__node@4.3.3.patch
+  create-threenative@0.2.49:
+    hash: f211c24eec2bbdcb4417b4ae3ef58d4cf8507b89db4aa821027aa04065690e35
+    path: patches/create-threenative@0.2.49.patch
   three@0.188.0:
     hash: bd7f27173695a777d585013c18a40e8d3d75d86709ceab24cc0fca25224a1a7d
     path: patches/three@0.188.0.patch
@@ -72,7 +75,7 @@ importers:
         version: 6.0.5(vite@8.2.0(patch_hash=c99095f3002ba7f0997f348d6c1bcf5952587ed5dee18c058269c0d634d146c1)(esbuild@0.27.0)(jiti@2.7.0)(yaml@2.9.1))
       create-threenative:
         specifier: 0.2.49
-        version: 0.2.49(@threenative/assets@0.3.46(@threenative/core@0.3.44(@threenative/playtest@0.3.44(playwright@1.62.1)(three@0.188.0(patch_hash=bd7f27173695a777d585013c18a40e8d3d75d86709ceab24cc0fca25224a1a7d)))(@types/react@19.2.0)(playwright@1.62.1)(react-reconciler@0.33.0(react@19.2.0))(react@19.2.0))(@threenative/physics@0.3.44(@threenative/core@0.3.44(@threenative/playtest@0.3.44(playwright@1.62.1)(three@0.188.0(patch_hash=bd7f27173695a777d585013c18a40e8d3d75d86709ceab24cc0fca25224a1a7d)))(@types/react@19.2.0)(playwright@1.62.1)(react-reconciler@0.33.0(react@19.2.0))(react@19.2.0))(three@0.188.0(patch_hash=bd7f27173695a777d585013c18a40e8d3d75d86709ceab24cc0fca25224a1a7d)))(vite@8.2.0(patch_hash=c99095f3002ba7f0997f348d6c1bcf5952587ed5dee18c058269c0d634d146c1)(esbuild@0.27.0)(jiti@2.7.0)(yaml@2.9.1)))(eslint@10.13.0(jiti@2.7.0))
+        version: 0.2.49(patch_hash=f211c24eec2bbdcb4417b4ae3ef58d4cf8507b89db4aa821027aa04065690e35)(@threenative/assets@0.3.46(@threenative/core@0.3.44(@threenative/playtest@0.3.44(playwright@1.62.1)(three@0.188.0(patch_hash=bd7f27173695a777d585013c18a40e8d3d75d86709ceab24cc0fca25224a1a7d)))(@types/react@19.2.0)(playwright@1.62.1)(react-reconciler@0.33.0(react@19.2.0))(react@19.2.0))(@threenative/physics@0.3.44(@threenative/core@0.3.44(@threenative/playtest@0.3.44(playwright@1.62.1)(three@0.188.0(patch_hash=bd7f27173695a777d585013c18a40e8d3d75d86709ceab24cc0fca25224a1a7d)))(@types/react@19.2.0)(playwright@1.62.1)(react-reconciler@0.33.0(react@19.2.0))(react@19.2.0))(three@0.188.0(patch_hash=bd7f27173695a777d585013c18a40e8d3d75d86709ceab24cc0fca25224a1a7d)))(vite@8.2.0(patch_hash=c99095f3002ba7f0997f348d6c1bcf5952587ed5dee18c058269c0d634d146c1)(esbuild@0.27.0)(jiti@2.7.0)(yaml@2.9.1)))(eslint@10.13.0(jiti@2.7.0))
       esbuild:
         specifier: 0.27.0
         version: 0.27.0
@@ -3156,7 +3159,7 @@ snapshots:
       object-assign: 4.1.1
       vary: 1.1.2
 
-  create-threenative@0.2.49(@threenative/assets@0.3.46(@threenative/core@0.3.44(@threenative/playtest@0.3.44(playwright@1.62.1)(three@0.188.0(patch_hash=bd7f27173695a777d585013c18a40e8d3d75d86709ceab24cc0fca25224a1a7d)))(@types/react@19.2.0)(playwright@1.62.1)(react-reconciler@0.33.0(react@19.2.0))(react@19.2.0))(@threenative/physics@0.3.44(@threenative/core@0.3.44(@threenative/playtest@0.3.44(playwright@1.62.1)(three@0.188.0(patch_hash=bd7f27173695a777d585013c18a40e8d3d75d86709ceab24cc0fca25224a1a7d)))(@types/react@19.2.0)(playwright@1.62.1)(react-reconciler@0.33.0(react@19.2.0))(react@19.2.0))(three@0.188.0(patch_hash=bd7f27173695a777d585013c18a40e8d3d75d86709ceab24cc0fca25224a1a7d)))(vite@8.2.0(patch_hash=c99095f3002ba7f0997f348d6c1bcf5952587ed5dee18c058269c0d634d146c1)(esbuild@0.27.0)(jiti@2.7.0)(yaml@2.9.1)))(eslint@10.13.0(jiti@2.7.0)):
+  create-threenative@0.2.49(patch_hash=f211c24eec2bbdcb4417b4ae3ef58d4cf8507b89db4aa821027aa04065690e35)(@threenative/assets@0.3.46(@threenative/core@0.3.44(@threenative/playtest@0.3.44(playwright@1.62.1)(three@0.188.0(patch_hash=bd7f27173695a777d585013c18a40e8d3d75d86709ceab24cc0fca25224a1a7d)))(@types/react@19.2.0)(playwright@1.62.1)(react-reconciler@0.33.0(react@19.2.0))(react@19.2.0))(@threenative/physics@0.3.44(@threenative/core@0.3.44(@threenative/playtest@0.3.44(playwright@1.62.1)(three@0.188.0(patch_hash=bd7f27173695a777d585013c18a40e8d3d75d86709ceab24cc0fca25224a1a7d)))(@types/react@19.2.0)(playwright@1.62.1)(react-reconciler@0.33.0(react@19.2.0))(react@19.2.0))(three@0.188.0(patch_hash=bd7f27173695a777d585013c18a40e8d3d75d86709ceab24cc0fca25224a1a7d)))(vite@8.2.0(patch_hash=c99095f3002ba7f0997f348d6c1bcf5952587ed5dee18c058269c0d634d146c1)(esbuild@0.27.0)(jiti@2.7.0)(yaml@2.9.1)))(eslint@10.13.0(jiti@2.7.0)):
     dependencies:
       '@eslint-community/eslint-plugin-eslint-comments': 4.8.1(eslint@10.13.0(jiti@2.7.0))
       '@gltf-transform/core': 4.4.2

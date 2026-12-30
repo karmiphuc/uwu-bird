@@ -1,0 +1,59 @@
+diff --git a/dist/web-engine-runtime.js b/dist/web-engine-runtime.js
+index 455f647b3c55c4f3cf88d0428cd292ed6ad6f5b6..028d91814a6618edab782cc6b46c6ce39fb7859d 100644
+--- a/dist/web-engine-runtime.js
++++ b/dist/web-engine-runtime.js
+@@ -17,6 +17,27 @@ import { Loader } from 'three/src/loaders/Loader.js';
+ import { LoadingManager, DefaultLoadingManager } from 'three/src/loaders/LoadingManager.js';
+ 
+ // ../three-native/api/catalog.json
++// The garbage collector drops tens of thousands of wrappers at once. Released in one go they
++// stop the game for more than a second, so they go a few at a time.
++function inSlices(release) {
++  const queue = [];
++  let due = false;
++  const drain = () => {
++    due = false;
++    const end = performance.now() + 1.5;
++    while (queue.length > 0 && performance.now() < end) release(queue.pop());
++    if (queue.length > 0) plan();
++  };
++  const plan = () => {
++    if (due) return;
++    due = true;
++    setTimeout(drain, 8);
++  };
++  return (ref) => {
++    queue.push(ref);
++    plan();
++  };
++}
+ var catalog_default = {
+   entries: [
+     {
+@@ -65736,7 +65757,7 @@ function defineBrowserClasses(registry, source, catalog) {
+     wrapShadowCopies
+   } = createGraphMetadata();
+   const shaderNodes = /* @__PURE__ */ new Map();
+-  const released = new FinalizationRegistry((ref) => {
++  const released = new FinalizationRegistry(inSlices((ref) => {
+     edged.delete(ref);
+     if (wrappers.get(refId(ref))?.deref() === void 0) {
+       debug?.add("bridgeWrappersReleased");
+@@ -65746,7 +65767,7 @@ function defineBrowserClasses(registry, source, catalog) {
+       callbackNames.delete(ref.key);
+       runtime.release(ref);
+     }
+-  });
++  }));
+   const adopt = (target, ref) => {
+     debug?.add("bridgeWrappersCreated");
+     target[REF] = ref;
+@@ -68544,7 +68565,7 @@ function takesEngineObject(name, index) {
+   return index === 0 && (name === "pmremTexture" || name === "texture3D" || name === "cubeTexture" || name === "storageTexture" || name === "textureStore" || name === "lightShadowMatrix") || name === "lights" || index < 2 && (name === "reflector" || name === "__rtt");
+ }
+ function defineTsl(runtime, classes) {
+-  const released = new FinalizationRegistry((node2) => runtime.release(node2));
++  const released = new FinalizationRegistry(inSlices((node2) => runtime.release(node2)));
+   const prototype = { isNode: true };
+   const wrap = (node2) => {
+     const object = Object.create(prototype);
