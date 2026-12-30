@@ -671,7 +671,7 @@ function framedTower(b: City): void {
 
 /** Pale metal walls, each with one tall column of windows: the taller tower of One Raffles Place. */
 function rafflesPlace(b: City): void {
-  const metal = 0xc1bcb2;
+  const metal = 0xb4b5b3;
   const { bay, floor } = STYLES[METAL_GRID] as (typeof STYLES)[number];
   for (const top of [215, 283]) {
     const ring = part("One Raffles Place", (h) => h.t === top);
@@ -789,7 +789,7 @@ function rafflesPlace(b: City): void {
 /** The hall between the UOB towers: open glass under a pale deck on square piers, a terrace on top. */
 function uobHall(b: City): void {
   const ring = part("UOB Plaza", (h) => h.t === 33);
-  const [pale, stone] = [0xb9b7af, 0xa19f98];
+  const [pale, stone] = [0xb9b7af, 0x9d9d99];
   fronts(b, inset(ring as P2[], 1.2), 0, 14, SMOKE, 1.5, 7, 0x4e5a58);
   fronts(b, ring, 14, 17.5, BLANK, 6, 4, pale);
   lid(b, "concrete", ring, 14, 0x8a8880, true);
@@ -896,7 +896,7 @@ function creamTowers(b: City): void {
 
 /** The square stone rims over the open crowns of the two UOB towers, and the glass strips below. */
 function uobCrowns(b: City): void {
-  const stone = 0xa19f98;
+  const stone = 0x9d9d99;
   const [mx, mz] = middle(part("UOB Plaza Tower 1", (h) => h.b === 0 && h.t === 226));
   for (const h of BUILDINGS.filter((a) => a.o === "UOB Plaza Tower 1" && a.b === 0 && a.t === 190))
     for (const [p, q, l] of edges(ringOf(h))) {

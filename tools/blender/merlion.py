@@ -185,7 +185,7 @@ under = [(EX - .34, EY + .02, EZ + .36), (EX - .12, EY - .19, EZ + .36), (EX + .
 face = smin(face, rod(under, [.04, .05, .06, .05, .04], A), .04)              # the lower lid
 lid = [(EX - .34, EY + .02, EZ + .36), (EX - .16, EY + .24, EZ + .38), (EX + .09, EY + .29, EZ + .31), (EX + .32, EY + .15, EZ + .13), (EX + .43, EY - .06, EZ - .04)]
 face = smin(face, rod(lid, [.05, .085, .095, .08, .04], A), .025)              # the heavy upper lid
-face = np.minimum(face, ball - .325)
+face = np.minimum(face, ball - .3)
 face = np.maximum(face, -np.maximum(np.sqrt(aside ** 2 + ey ** 2) - .075, .24 - ahead))
 face = smin(face, rod([(.15, 7.5, 1.47), (.3, 7.71, 1.43), (.52, 7.82, 1.34), (.76, 7.78, 1.18), (.99, 7.58, .96), (1.08, 7.36, .8)], [.05, .06, .065, .06, .05, .04], A), .08)   # brow
 face = smin(face, rod([(.36, 7.21, 1.3), (.66, 7.15, 1.22), (.95, 7.25, 1.0)], [.03, .05, .03], A), .1)          # under the eye
@@ -196,7 +196,7 @@ face = smax(face, -rod([(0, 6.94, 2.1), (0, 6.55, 1.98)], [.05, .06]), .06)
 for k in range(4):                                                           # whiskers, on the side of the muzzle
     p, q = (1.86, 6.88 + .085 * k), (1.46, 6.79 + .065 * k)
     t = np.clip(((straight - p[0]) * (q[0] - p[0]) + (Y - p[1]) * (q[1] - p[1])) / ((q[0] - p[0]) ** 2 + (q[1] - p[1]) ** 2), 0, 1)
-    face = face + .06 * np.exp(-((straight - p[0] - (q[0] - p[0]) * t) ** 2 + (Y - p[1] - (q[1] - p[1]) * t) ** 2) / .042 ** 2) * step(.35, .5, A)
+    face = face + .045 * np.exp(-((straight - p[0] - (q[0] - p[0]) * t) ** 2 + (Y - p[1] - (q[1] - p[1]) * t) ** 2) / .032 ** 2) * step(.35, .5, A)
 jaw = egg(0, 5.94, 1.27, .57, .31, .5, p=3.2)
 jaw = smin(jaw, rod([(.86, 6.5, .62), (.76, 6.1, .92), (.34, 5.95, 1.36)], [.26, .24, .2], A), .14)
 jaw = smin(jaw, rod([(0, 5.72, 1.12), (0, 5.4, 1.16), (0, 5.0, 1.24)], [.44, .36, .2]), .22)   # beard
@@ -293,7 +293,7 @@ def corners(me, out):
 
 # --- the wave it stands on: tiled bands that rise from the front, sweep over and run out behind
 WAVE = 1.5
-TILES = [(.01, .08, .52), (.33, .38, .38), (.01, .12, .50), (.22, .29, .34), (.03, .03, .30), (.38, .42, .41), (.01, .15, .48), (.05, .06, .36)]
+TILES = [(.02, .06, .27), (.27, .30, .31), (.03, .10, .30), (.13, .18, .24), (.03, .03, .15), (.33, .35, .35), (.02, .09, .25), (.05, .06, .18)]
 RX, RZ, NX, NZ = 3.3, 4.5, 3.2, 3.1              # half the wave's size; the bands nest round (NX, NZ) and run on behind it
 def wave(out, step_, sides):
     def spot(r, f):
@@ -321,7 +321,7 @@ def wave(out, step_, sides):
     for k in range(0, int(6 / wide)):
         r0 = max(.02, k * wide); g = TILES[k % len(TILES)]
         for i in range(turns + int(5 / step_)):
-            tones = [.55 + .75 * float(rng.random()) for _ in range(2)]
+            tones = [.4 + 1.0 * float(rng.random()) for _ in range(sides)]
             for j in range(sides):
                 v0, v1 = j / sides, (j + 1) / sides
                 quad = [point(r0, v0, i), point(r0, v0, i + 1), point(r0, v1, i + 1), point(r0, v1, i)]
@@ -335,7 +335,7 @@ def wave(out, step_, sides):
                     m = flat.normalized(); near = band.setdefault((k, tuple(round(h, 3) for h in p)), []); near.append((len(out["p"]), flat))
                     out["p"].append(tuple(p)); out["n"].append(tuple(m))
                     dark = (.4 + .6 * min(1, p.y / .3)) * (.6 if (v0 == 0 and p in (quad[0][0], quad[1][0])) or (v1 == 1 and p in (quad[2][0], quad[3][0])) else 1)
-                    out["c"].append(tuple(min(1, h * tones[2 * j // sides] * dark) for h in g))
+                    out["c"].append(tuple(min(1, h * tones[j] * dark) for h in g))
                 out["i"] += [s, s + 1, s + 2, s, s + 2, s + 3]
     for near in band.values():
         m = sum((flat for _, flat in near), Vector()).normalized()

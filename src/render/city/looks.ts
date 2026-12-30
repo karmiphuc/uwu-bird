@@ -83,7 +83,7 @@ const officeGlass = glaze(1.5, 4, 0.94, 0.7, 1, 0.05, 1, 0.88, 0x5b7484);
 export const RAFFLES = glaze(3, 4.2, 1, 0.91, 2, 0.01, 0.4, 0.15, 0x434f4d);
 export const RAFFLES_CROWN = glaze(4, 4.2, 1, 0.96, 1, 0, 0.4, 0.1, 0x8b9694);
 export const LOUNGE = glaze(5, 4, 1, 0.97, 3, 0.065, 0, 0.2, 0x4a5262);
-export const BLUE_BANDS = glaze(6, 5.2, 1, 0.52, 4, 0.02, 0, 0.7, 0x2c4560);
+export const BLUE_BANDS = glaze(6, 5.2, 1, 0.52, 4, 0.02, 0, 0.7, 0x325a72);
 const battery = glaze(6, 3.9, 0.84, 0.4, 4, 0.04, 0, 0.66, 0x2f403e);
 export const TRIPLES = glaze(4.2, 4.1, 0.68, 0.75, 3, 0.2, 0, 0.45, 0x30363b);
 
@@ -144,11 +144,11 @@ export const LOOKS: Readonly<Record<string, Look>> = {
   "OUE Tower": false,
   "NTUC Centre": { c: 0x657c79, s: upright },
   // Raffles Place.
-  "UOB Plaza Tower 1": (h) => (h.b >= 260 ? false : { c: 0xa19f98, s: uob }),
-  "UOB Plaza Tower 2": (h) => (h.b >= 140 ? false : { c: 0xa19f98, s: uob, t: Math.min(h.t, 148) }),
+  "UOB Plaza Tower 1": (h) => (h.b >= 260 ? false : { c: 0x9d9d99, s: uob }),
+  "UOB Plaza Tower 2": (h) => (h.b >= 140 ? false : { c: 0x9d9d99, s: uob, t: Math.min(h.t, 148) }),
   // Skyline.ts builds the low hall between the two towers.
   "UOB Plaza": false,
-  w335574380: { c: 0xa19f98, s: uob },
+  w335574380: { c: 0x9d9d99, s: uob },
   "One Raffles Place Tower 1": false,
   "One Raffles Place Tower 2": false,
   "Republic Plaza": (h) =>

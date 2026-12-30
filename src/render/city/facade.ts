@@ -133,7 +133,9 @@ export function facadeMaterial(grime: Texture): MeshPhysicalNodeMaterial {
   const a = row(0);
   const c = row(1);
   const root = row(2).rgb;
-  const tinted = root.mul(root);
+  // Real glass is greyer than its brochure: a fifth of the tint gives way to its own brightness.
+  const pure = root.mul(root);
+  const tinted = mix(vec3(pure.dot(vec3(0.24, 0.66, 0.1))), pure, 0.72).mul(1.18);
   const du = max(fwidth(at.x), 0.002);
   const dv = max(fwidth(v), 0.002);
   // The street storey is a tall lobby behind clear glass.
