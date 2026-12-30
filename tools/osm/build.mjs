@@ -278,6 +278,30 @@ function signed(grid, size, metres, range, step) {
   }
   return { bytes: out, real };
 }
+/** Kerbs are round where two roads meet: fills the sharp corners between them, but no central reserve. */
+function roundCorners(grid, size, r, most) {
+  const near = distance(grid, size, 1);
+  const wide = grid.map((_, i) => (near[i] <= r ? 1 : 0));
+  const back = distance(wide, size, 0);
+  const add = grid.map((v, i) => (!v && back[i] > r ? 1 : 0));
+  const stack = [];
+  for (let i = 0; i < add.length; i += 1) {
+    if (add[i] !== 1) continue;
+    const patch = [i]; stack.push(i); add[i] = 2;
+    while (stack.length) { const c = stack.pop(); for (const n of [c - 1, c + 1, c - size, c + size]) if (add[n] === 1) { add[n] = 2; stack.push(n); patch.push(n); } }
+    if (patch.length <= most) for (const c of patch) grid[c] = 1;
+  }
+}
+/** Takes the stairs out of an edge: three passes of a running mean over a finished distance map. */
+function smooth(map, n, range) {
+  const real = map.real;
+  for (let pass = 0; pass < 3; pass += 1) for (const [a, b] of [[1, n], [n, 1]]) for (let y = 0; y < n; y += 1) {
+    let last = real[y * b];
+    for (let x = 1; x < n - 1; x += 1) { const i = y * b + x * a; const now = real[i]; real[i] = (last + now * 2 + real[i + a]) / 4; last = now; }
+  }
+  for (let i = 0; i < n * n; i += 1) map.bytes[i] = Math.max(0, Math.min(255, Math.round(128 + (real[i] / range) * 127)));
+  return map;
+}
 const LAND = { size: 2048, x: -700, z: -850 };
 const N = 8192;
 const waters = things.filter((e) => e.tags?.natural === "water").map(shape);
@@ -304,7 +328,8 @@ const busy = await raster(LAND, N, white(buildingArt) + `<g stroke="#fff" fill="
 const lonely = distance(busy, N, 1);
 const waterSide = distance(water, N, 1);
 for (let i = 0; i < N * N; i += 1) { if (water[i]) { lawn[i] = 0; road[i] = 0; } else if (lonely[i] > 34 * 4 && waterSide[i] > 9 * 4) lawn[i] = 1; }
-const maps = { grass: signed(lawn, N, 0.25, 8, 2), road: signed(road, N, 0.25, 8, 2), water: signed(water, N, 0.25, 8, 2) };
+roundCorners(road, N, 24, 1600);
+const maps = { grass: smooth(signed(lawn, N, 0.25, 8, 2), N / 2, 8), road: smooth(signed(road, N, 0.25, 8, 2), N / 2, 8), water: signed(water, N, 0.25, 8, 2) };
 const half = N / 2;
 const rgb = Buffer.alloc(half * half * 3);
 for (let i = 0; i < half * half; i += 1) { rgb[i * 3] = maps.road.bytes[i]; rgb[i * 3 + 1] = maps.grass.bytes[i]; rgb[i * 3 + 2] = maps.water.bytes[i]; }
@@ -419,6 +444,14 @@ for (const [x, z] of PADANG) plant(x, z, 2, 0);
 const mapped = trees.length / 3;
 for (let x = -118; x < -84; x += 11) for (let z = 205; z < 300; z += 11) plant(x + hash(x, z) * 4, z + hash(z, x) * 4, 2, 7);
 const along = (pts, step, off, use) => { let carry = 0; for (let i = 1; i < pts.length; i += 1) { const [a, b] = [pts[i - 1], pts[i]]; const len = Math.hypot(b[0] - a[0], b[1] - a[1]); for (let s = step - carry; s < len; s += step) { const t = s / len; use(a[0] + (b[0] - a[0]) * t - ((b[1] - a[1]) / len) * off, a[1] + (b[1] - a[1]) * t + ((b[0] - a[0]) / len) * off); } carry = (carry + len) % step; } };
+// The river's banks, as photographs show them: two rows of young trees before the parliament and big
+// crowns behind them; small ones along the quay under the towers; bushy ones between the old houses.
+const bank = (points, gap, off, kind, most = 1) => along(points, gap, off, (x, z) => { if (hash(x, z) < most) plant(x, z, kind, gap * 0.6); });
+const PARLIAMENT = [[-533.9, -223.7], [-455.2, -121.7]];
+bank(PARLIAMENT, 6.2, -3.4, 0); bank(PARLIAMENT, 7, -9.5, 0); bank(PARLIAMENT, 12, -17, 2);
+bank([[-535.2, -236.2], [-546.2, -250.5]], 6.2, -3.4, 0); bank([[-535.2, -236.2], [-546.2, -250.5]], 7, -10, 2);
+bank([[-465, 104.8], [-347, 127.8]], 8.5, 5, 0, 0.75);
+bank([[-565, -82.7], [-562.5, -48.2], [-559.7, -32.7], [-544.7, 8.3], [-526.2, 41.4], [-488.6, 83.3]], 10, 9, 0, 0.75);
 for (const e of things) if (e.tags?.natural === "tree_row") along(line(e), 8, 0, (x, z) => plant(x, z, kindOf(e.tags, x, z), 5));
 for (const e of roads) if (["trunk", "primary", "secondary", "tertiary", "unclassified", "residential"].includes(e.tags.highway)) for (const s of [-1, 1]) along(line(e), 9.5, s * (widthOf(e.tags) / 2 + 2.6), (x, z) => plant(x, z, hash(x, z) < 0.3 ? 2 : 0, 7.5));
 for (let x = LAND.x; x < LAND.x + LAND.size; x += 9) for (let z = LAND.z; z < LAND.z + LAND.size; z += 9) { const [a, b] = [x + hash(x, z) * 8, z + hash(z, x) * 8]; if (cell(maps.grass, a, b) > 1.4 && cell(maps.grass, a, b) < 14 && hash(a, b) < 0.8) plant(a, b, hash(b, a) < 0.16 ? 1 : hash(b, a) < 0.45 ? 2 : 0, 7.5); }

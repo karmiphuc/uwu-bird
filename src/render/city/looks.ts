@@ -53,10 +53,8 @@ const granite = glaze(4.4, 3.95, 0.9, 0.46, 3, 0.05, 0, 0.8, 0x46564e);
 const whiteBand = glaze(6, 4, 1, 0.42, 4, 0.035, 0, 0.85, 0x3d5266);
 const reclad = glaze(1.6, 4, 0.94, 0.8, 1, 0.05, 1, 0.55, 0x566a7a);
 export const LINES = glaze(3, 4.4, 1, 0.9, 2, 0.03, 1, 0.85, 0x20262f);
-const prow = glaze(3, 2.1, 1, 0.74, 2, 0.02, 1, 0.48, 0x4a5250);
+const prow = glaze(3, 2.1, 1, 0.74, 2, 0.02, 1, 0.3, 0x565a5b, 0.05);
 const harbour = glaze(2.6, 3.7, 0.93, 0.84, 1, 0.05, 0.3, 0.8, 0x34474c, 0.1);
-/** Blind arches in a white wall. */
-export const NICHES = glaze(3.6, 8, 0.44, 0.6, 1, 0.02, 0, 0.1, 0xb4b5b0);
 const gold = glaze(3.4, 3.5, 0.9, 0.66, 2, 0.05, 0, 0.85, 0x9a8a60);
 const silver = glaze(1.5, 4.1, 0.9, 0.76, 1, 0.05, 1, 0.9, 0x7d97a4);
 const drum = glaze(6.2, 3, 0.74, 0.7, 3, 0.05, 0, 0.2, 0x14191c);
@@ -139,7 +137,8 @@ export const LOOKS: Readonly<Record<string, Look>> = {
       : h.b === 140
         ? { c: 0x969389, s: BLANK, t: 163 }
         : { c: 0x969389, s: uob, t: Math.min(h.t, 148) },
-  "UOB Plaza": { c: 0x969389, s: uob },
+  // Skyline.ts builds the low hall between the two towers.
+  "UOB Plaza": false,
   w335574380: { c: 0x969389, s: uob },
   "One Raffles Place Tower 1": false,
   "One Raffles Place Tower 2": { c: 0x666d6c, rc: 0x98a3a1, s: prow },
@@ -155,7 +154,8 @@ export const LOOKS: Readonly<Record<string, Look>> = {
   }),
   Maybank: (h) => (h.b === 0 ? { c: 0xcfc9bc, s: slots } : false),
   BOC: (h) => ({ c: 0xf1f0ec, s: h.t < 30 ? BLANK : squares, t: Math.min(h.t, 168) }),
-  "Six Battery Road": { c: 0x46372e, s: granite },
+  "Six Battery Road": (h) =>
+    h.t < 20 ? { c: 0xa3a8a6, s: SMOKE, t: 15 } : { c: 0x46372e, s: granite },
   // Reclad in blue glass in 2024.
   "Singapore Land Tower": { c: 0x8c98a2, s: reclad },
   "Chevron House": { c: 0xeceeee, s: whiteBand },

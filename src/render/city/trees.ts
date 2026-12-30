@@ -278,7 +278,7 @@ const CROWNS: Record<"rain" | "angsana" | "loose" | "lime", ICrown> = {
     limbs: 7,
     size: 1.35,
     twigs: 5,
-    under: 0.56,
+    under: 0.47,
   },
 };
 
@@ -296,7 +296,7 @@ function broadTree(b: City, leaves: Leaves, t: ITree, look: ICrown, seed: number
     girth * 0.78,
     14,
     "bark",
-    0xd8ccba,
+    0x9d9282,
   );
   b.pillar(t.x, 0, t.z, girth * 1.1, t.height * look.fork);
   // Roots that grip the ground.
@@ -311,7 +311,7 @@ function broadTree(b: City, leaves: Leaves, t: ITree, look: ICrown, seed: number
       girth * 0.16,
       7,
       "bark",
-      0xc9bca8,
+      0x92887a,
     );
   }
   const heart = V(t.x, t.height * (look.leader ? 0.5 : look.under), t.z);
@@ -327,7 +327,10 @@ function broadTree(b: City, leaves: Leaves, t: ITree, look: ICrown, seed: number
   };
   /** The crown's outer skin: flat-topped for a rain tree, rounder for an angsana. */
   const skin = (a: number, out: number): Vector3 => {
-    const y = t.height * (look.under + (1 - look.under) * (1 - out ** 2.4) ** 0.6 * 0.97);
+    // Not one smooth dome: heads of leaves at several heights, with gaps of sky between them.
+    const lump = Math.sin(a * 3 + seed * 1.7) * Math.sin(out * 6.5 + a * 2 + seed) * 0.13;
+    const y =
+      t.height * (look.under + (1 - look.under) * ((1 - out ** 2.4) ** 0.6 * 0.9 + 0.05 + lump));
     return V(t.x + Math.sin(a) * out * t.crown, y, t.z + Math.cos(a) * out * t.crown);
   };
   const clump = (at: Vector3, seedling: number): void =>
@@ -375,7 +378,7 @@ function broadTree(b: City, leaves: Leaves, t: ITree, look: ICrown, seed: number
       0.085,
       10,
       "bark",
-      0xd3c6b2,
+      0x948978,
     );
     // Level where the koel sits, then it sinks a little, clear of the view to the Merlion.
     const climb = (d: number): number =>
@@ -388,12 +391,12 @@ function broadTree(b: City, leaves: Leaves, t: ITree, look: ICrown, seed: number
       }),
       (n) => 0.085 - 0.055 * n,
       10,
-      0xd3c6b2,
+      0x948978,
     );
     // No leaves on it: at the height of the lens they would be seen edge-on, as streaks across the bay.
   }
   if (look.leader) {
-    limb(b, fork, crest, V(0.2, 0, -0.2), girth * 0.74, girth * 0.12, 10, "bark", 0xd3c6b2);
+    limb(b, fork, crest, V(0.2, 0, -0.2), girth * 0.74, girth * 0.12, 10, "bark", 0x948978);
     clump(crest, 5);
   }
   for (let i = 0; i < look.limbs; i += 1) {
@@ -413,7 +416,7 @@ function broadTree(b: City, leaves: Leaves, t: ITree, look: ICrown, seed: number
       girth * 0.15,
       9,
       "bark",
-      0xd3c6b2,
+      0x948978,
     );
     if (i < 3 && i > 0) {
       const p = limbAt(0.55);

@@ -38,6 +38,7 @@ import { MeshBasicNodeMaterial, MeshPhysicalNodeMaterial, type Node } from "thre
 import { BRIDGES, FAR, LAND, PAINT, QUAYS, TALL, isWater } from "../../world/land.js";
 import { MERLION } from "../../world/layout.js";
 import { SUN_DIRECTION } from "../sky.js";
+import { rand } from "./builder.js";
 import type { City } from "./furniture.js";
 import type { CityTextures } from "./materials.js";
 import { tileOf } from "./towers.js";
@@ -92,7 +93,11 @@ function groundMaterial(t: CityTextures, shore: boolean): MeshPhysicalNodeMateri
   colour = mix(colour, tar, onRoad);
   colour = mix(colour, vec3(0.5, 0.48, 0.44), band(road, -0.17, 0));
   const yellow = band(road, 0.3, 0.4).add(band(road, 0.52, 0.62));
-  colour = mix(colour, vec3(0.72, 0.5, 0.06), yellow.mul(0.8).mul(step(0.3, patches)));
+  colour = mix(
+    colour,
+    vec3(0.72, 0.5, 0.06),
+    yellow.mul(0.8).mul(step(0.3, patches)).mul(step(0.47, wide)),
+  );
   const worn = float(1).sub(smoothstep(0.4, 0.78, patches).mul(0.26));
   material.colorNode = colour.mul(worn);
   material.roughnessNode = mix(mix(float(0.8), float(0.95), onLawn), float(0.88), onRoad).sub(
@@ -457,10 +462,23 @@ const shores = (test: (x: number, z: number) => boolean): Line[] =>
       (_, i) => [q[i * 2] as number, q[i * 2 + 1] as number] as const,
     ).filter(([x, z]) => test(x, z)),
   ).filter((q) => q.length > 1);
+/** The same line with a point at every stone. */
+const blocks = (line: Line, size: number): Line =>
+  line.flatMap((p, i) => {
+    const q = line[i + 1];
+    const long = q === undefined ? 0 : Math.hypot(q[0] - p[0], q[1] - p[1]);
+    // Longer than that is a gap between two shores.
+    const n = long > 110 ? 1 : Math.max(1, Math.round(long / size));
+    return Array.from(
+      { length: n },
+      (_, k) =>
+        [p[0] + (((q ?? p)[0] - p[0]) * k) / n, p[1] + (((q ?? p)[1] - p[1]) * k) / n] as const,
+    );
+  });
 /** Steps from a shore down into the water. */
 function steps(
   b: City,
-  shore: Line,
+  edge: Line,
   key: "concrete" | "stone",
   count: number,
   drop: number,
@@ -468,10 +486,19 @@ function steps(
   top: number,
   riser: number,
 ): void {
+  const old = key === "stone";
+  const shore = old ? blocks(edge, 1.25) : edge;
   const side = sideways(shore);
   const at = (i: number, out: number, y: number): Vector3 => {
     const [p, s] = [shore[i], side[i]] as [readonly [number, number], readonly [number, number]];
-    return V(p[0] - s[0] * out, y, p[1] - s[1] * out);
+    // Centuries of tides: no two old stones lie quite level or in line.
+    const [a, c] = old
+      ? [
+          out + (rand(i, Math.round(out * 7)) - 0.5) * 0.34,
+          (rand(i, Math.round(out * 5), 2) - 0.5) * 0.13,
+        ]
+      : [out, 0];
+    return V(p[0] - s[0] * a, y + (out > 0 ? c : 0), p[1] - s[1] * a);
   };
   for (let k = 0; k < count; k += 1) {
     const [y, near] = [-drop * (k + 1), k * wide];
@@ -489,7 +516,10 @@ function steps(
         [u1, k * 0.37 + h],
       ];
       const [f, g] = [near + wide, i + 1];
-      b.quad(key, [at(g, f, y), at(i, f, y), at(i, near, y), at(g, near, y)], uv(wide / 3), top);
+      const tone = old
+        ? [top, 0x5c564b, 0x7d766a, 0x4e4a3e, 0x6a6152][Math.floor(rand(i, k, 3) * 5)]
+        : top;
+      b.quad(key, [at(g, f, y), at(i, f, y), at(i, near, y), at(g, near, y)], uv(wide / 3), tone);
       const foot = y - drop - 0.02;
       b.quad(key, [at(g, f, foot), at(i, f, foot), at(i, f, y), at(g, f, y)], uv(drop / 3), riser);
     }

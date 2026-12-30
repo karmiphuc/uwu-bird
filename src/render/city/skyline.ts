@@ -618,6 +618,32 @@ function rafflesPlace(b: City): void {
   }
 }
 
+/** The hall between the UOB towers: open glass under a pale deck on square piers, a terrace on top. */
+function uobHall(b: City): void {
+  const ring = part("UOB Plaza", (h) => h.t === 33);
+  const [pale, stone] = [0xb9b7af, 0x969389];
+  fronts(b, inset(ring as P2[], 1.2), 0, 14, SMOKE, 1.5, 7, 0x4e5a58);
+  fronts(b, ring, 14, 17.5, BLANK, 6, 4, pale);
+  lid(b, "concrete", ring, 14, 0x8a8880, true);
+  fronts(b, ring, 17.5, 22, GRID, 3.6, 4.5, pale);
+  fronts(b, ring, 22, 24, BLANK, 6, 4, pale);
+  lid(b, "concrete", ring, 24, 0xaaa79f);
+  const back = inset(ring as P2[], 7);
+  fronts(b, back, 24, 29, STRIPES, 6, 5, stone);
+  lid(b, "concrete", back, 29, 0xaaa79f);
+  b.prism(ring, 0, 24);
+  b.prism(back, 24, 29);
+  for (const [p, q, l] of edges(ring)) {
+    if (l < 12) continue;
+    const n = Math.round(l / 9.5);
+    const yaw = Math.atan2(p[1] - q[1], q[0] - p[0]);
+    b.at(p[0], 0, p[1], yaw, () => {
+      for (let k = 0; k <= n; k += 1)
+        b.box("concrete", 1 + (k * (l - 2)) / n, 0, -0.6, 1.7, 14, 1.7, { color: pale });
+    });
+  }
+}
+
 /** The square stone rims over the open crowns of the two UOB towers, and the glass strips below. */
 function uobCrowns(b: City): void {
   const stone = 0xa29b8c;
@@ -1431,6 +1457,7 @@ export function buildSkyline(b: City): void {
   place(-208, 500, ntuc);
   place(-106, 405, harbourHotel);
   place(-430, 155, uobCrowns);
+  place(-420, 160, uobHall);
   place(-400, 427, republicPlaza);
   place(-30, 735, financialTerrace);
   place(-216, 295, framedTower);

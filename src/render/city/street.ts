@@ -55,7 +55,7 @@ export function lamp(
   name?: string,
 ): void {
   b.at(x, 0, z, yaw, () => {
-    const dark = 0x2f3a37;
+    const dark = 0x9ea3a2;
     b.lathe(
       "metal",
       0,
