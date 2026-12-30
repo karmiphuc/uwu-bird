@@ -1,6 +1,7 @@
 // The city alone, for looking at it. Open /src/stage/city.html on the dev server.
 //   ?at=x,y,z&to=x,y,z   where the camera stands and looks (default: over the green)
 //   &perches=1           a red ball on every perch    &solids=1   colliders drawn as wire boxes
+//   &sun=az,el           the sun of another hour, for setting a photograph beside the game
 //   &lamps=1             all bedroom lamps on     &mirror=0   the bay without its mirror pass
 // In the page, `cityStage.view(x, y, z, tx, ty, tz)` moves the camera and `cityStage.ready` tells
 // when the first picture is up; tools/textures/look.mjs drives it.
@@ -48,6 +49,7 @@ const FLAGS = [
   "haze",
   "only",
   "without",
+  "sun",
 ] as const;
 const query = new Map(
   FLAGS.flatMap((name) => {
@@ -143,8 +145,10 @@ class CityStage extends Scene<StageState> {
 
   override async load(ctx: StageCtx): Promise<void> {
     const start = performance.now();
-    const e = (SUN.elevation * Math.PI) / 180;
-    const a = (SUN.azimuth * Math.PI) / 180;
+    const [azimuth = SUN.azimuth, elevation = SUN.elevation] =
+      query.get("sun")?.split(",").map(Number) ?? [];
+    const e = (elevation * Math.PI) / 180;
+    const a = (azimuth * Math.PI) / 180;
     SUN_DIRECTION.set(
       Math.sin(a) * Math.cos(e),
       Math.sin(e),

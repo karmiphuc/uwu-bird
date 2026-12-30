@@ -11,7 +11,7 @@ const RING = 3400;
 export function tropicalHaze(
   scene: Scene,
   sun: Vector3,
-  thickness = 0.075,
+  thickness = 0.035,
   startDistance = 1300,
 ): () => void {
   const own = scene.fog;

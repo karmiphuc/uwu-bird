@@ -199,6 +199,8 @@ function material(colour: Node) {
   return m;
 }
 
+/** How much brighter clouds are drawn than the march lights them, so they pass for white. */
+const CLOUD_LIFT = 2;
 /** The cloud material's density on the GPU: the same generated textures as cloudDensityField. */
 function cloudNoise() {
   const { pattern, volume } = cloudTextures(CLOUD_SEED);
@@ -591,8 +593,11 @@ class GpuSkyNode extends Node<"vec3"> {
         ),
       )
       .level(float(0));
+    // The damp air robs far clouds of their blue and turns them mauve. Over the real bay they are a
+    // plain bright white, so the cloud's own share of the pixel gives up its tint and gains light.
+    const white = vec3(cloud.r.mul(0.2126).add(cloud.g.mul(0.7152)).add(cloud.b.mul(0.0722)));
     const sky = this.clouds
-      ? cloud.rgb
+      ? mix(cloud.rgb, white.mul(CLOUD_LIFT), float(1).sub(cloud.a).mul(0.9))
       : texture(this.targets.sky.texture).sample(skyUv(d)).level(float(0)).rgb;
     const disc = d
       .dot(this.sun)
@@ -739,9 +744,12 @@ export function createGpuSky(
       // The bake's row 0 is the zenith; a data texture's row 0 is v = 0, the nadir.
       const row = h - 1 - y;
       for (let x = 0; x < w; x++) {
+        const rgb = [0, 1, 2].map((c) => (data[(y * w + x) * 3 + c] ?? 0) * (scale[c] ?? 1));
+        // Half its colour is taken out: thin bright cloud lights the real town, not a clear blue
+        // vault, and under that vault paving and stone turned violet in the shade.
+        const grey = 0.2126 * (rgb[0] ?? 0) + 0.7152 * (rgb[1] ?? 0) + 0.0722 * (rgb[2] ?? 0);
         for (let c = 0; c < 3; c++) {
-          const value = data[(y * w + x) * 3 + c] ?? 0;
-          const v = Math.min(1, (value * (scale[c] ?? 1)) / 4);
+          const v = Math.min(1, (0.5 * (rgb[c] ?? 0) + 0.5 * grey) / 4);
           pixels[(row * w + x) * 4 + c] = Math.round(
             255 * (v <= 0.0031308 ? v * 12.92 : 1.055 * v ** (1 / 2.4) - 0.055),
           );

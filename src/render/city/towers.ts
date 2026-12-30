@@ -396,7 +396,7 @@ export function buildTowers(b: City): void {
     b.district = tileOf("beyond", (h.p[0] as number) / 10, (h.p[1] as number) / 10, 2400);
     const r = ringOf(h.p);
     const color = [
-      0xc4beb2, 0xb5aea1, 0xb2b5b6, 0xbfb09c, 0xa5abae, 0xb07f74, 0xa68e5c, 0xcbcac6, 0x8e959b,
+      0xdad6cc, 0xcdbf9f, 0xc4c8ca, 0xd2bb95, 0xa5abae, 0xc48d80, 0xb89c62, 0xe4e2dc, 0x7f878e,
     ][Math.floor(rand(h.t, h.p[0]) * 9)] as number;
     const storey = storeyOf(h.s, h.t);
     r.forEach((p, i) => wall(b, p, r[(i + 1) % r.length] as P2, 0, h.t, h.t, h.s, color, storey));

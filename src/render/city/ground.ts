@@ -2,14 +2,20 @@
 // paving and lawn with exact edges, kerbs and yellow lines, quay walls, lane paint and bridges.
 import {
   BackSide,
+  BoxGeometry,
   BufferGeometry,
+  Color,
   CylinderGeometry,
   Float32BufferAttribute,
+  InstancedBufferAttribute,
+  InstancedMesh,
+  Matrix4,
   Mesh,
   PlaneGeometry,
   Vector3,
 } from "three";
 import {
+  attribute,
   cameraPosition,
   float,
   fract,
@@ -17,6 +23,7 @@ import {
   max,
   mix,
   normalMap,
+  normalWorld,
   positionLocal,
   positionWorld,
   saturate,
@@ -27,9 +34,10 @@ import {
   vec2,
   vec3,
 } from "three/tsl";
-import { MeshBasicNodeMaterial, MeshPhysicalNodeMaterial } from "three/webgpu";
-import { BRIDGES, FAR, LAND, PAINT, QUAYS, isWater } from "../../world/land.js";
+import { MeshBasicNodeMaterial, MeshPhysicalNodeMaterial, type Node } from "three/webgpu";
+import { BRIDGES, FAR, LAND, PAINT, QUAYS, TALL, isWater } from "../../world/land.js";
 import { MERLION } from "../../world/layout.js";
+import { SUN_DIRECTION } from "../sky.js";
 import type { City } from "./furniture.js";
 import type { CityTextures } from "./materials.js";
 import { tileOf } from "./towers.js";
@@ -137,11 +145,9 @@ function horizon(t: CityTextures): Mesh {
   const up = ray.y.div(vec2(ray.x, ray.z).length()).add(cameraPosition.y.div(5500)).div(0.05);
   const seen = texture(t["horizon.webp"], vec2(uv().x, saturate(up)));
   const above = smoothstep(-0.02, 0.02, up).mul(float(1).sub(step(0.985, up)));
-  const house = vec3(0.4, 0.41, 0.42).mul(seen.g);
-  let colour = mix(vec3(0.2, 0.27, 0.27), house, step(0.05, seen.r));
-  let cover = max(seen.r.mul(0.88), seen.b.mul(0.7)).mul(above);
-  // A lens high up sees over the first houses to those behind: woods, and nearer rows of the same
-  // picture turned a little, wherever the map has land.
+  let colour: Node<"vec3"> = vec3(0.17, 0.225, 0.235);
+  let cover: Node<"float"> = seen.b.mul(0.7).mul(above);
+  // A lens high up sees the woods and streets between the far blocks, wherever the map has land.
   const flat = vec2(ray.x, ray.z).length();
   const high = smoothstep(35, 110, cameraPosition.y);
   const dry = (far: number) => {
@@ -152,21 +158,6 @@ function horizon(t: CityTextures): Mesh {
   const woods = dry(3900).mul(step(ray.y.div(flat), cameraPosition.y.div(-5500)));
   colour = mix(colour, vec3(0.13, 0.17, 0.165), woods);
   cover = max(cover, woods.mul(0.85));
-  for (const [far, turn] of [
-    [4900, 0.31],
-    [4350, 0.57],
-    [3850, 0.79],
-    [3450, 0.13],
-  ] as const) {
-    const y = ray.y.div(flat).add(cameraPosition.y.div(far)).div(0.036);
-    const row = texture(t["horizon.webp"], vec2(fract(uv().x.mul(2).add(turn)), saturate(y)));
-    // Cream, white and rose, a few houses at a time.
-    const hue = fract(uv().x.mul(620).add(turn).floor().mul(0.618));
-    const tint = mix(vec3(0.33, 0.28, 0.22), vec3(0.29, 0.3, 0.31), smoothstep(0.3, 0.35, hue));
-    const here = step(0.05, row.r).mul(step(0, y)).mul(step(y, 0.98)).mul(dry(far));
-    colour = mix(colour, tint.mul(row.g), here);
-    cover = mix(cover, float(1.12 - far / 14000), here);
-  }
   material.colorNode = colour;
   material.opacityNode = cover;
   material.positionNode = positionLocal.add(vec3(cameraPosition.x, 0, cameraPosition.z));
@@ -176,6 +167,59 @@ function horizon(t: CityTextures): Mesh {
   ring.frustumCulled = false;
   ring.renderOrder = -0.5;
   return ring;
+}
+
+/** How far off the far blocks are drawn at most, and how deep the band is they are pressed into. */
+const [WALL, DEEP] = [2900, 430];
+/**
+ * The thousands of tall blocks up to eleven kilometres off, each at its real place and height. The lens
+ * sees four: every corner beyond WALL is drawn nearer on its own line of sight, where it looks the same.
+ */
+function farTowns(): Mesh {
+  const g = new BoxGeometry(1, 1, 1).translate(0, 0.5, 0);
+  const material = new MeshBasicNodeMaterial({ fog: false, vertexColors: false });
+  material.name = "FarTowns";
+  const p = positionLocal;
+  const way = p.sub(cameraPosition);
+  const d = way.length();
+  const near = float(WALL).add(float(DEEP).mul(float(1).sub(d.sub(WALL).div(-5000).exp())));
+  material.positionNode = cameraPosition.add(way.mul(d.greaterThan(WALL).select(near.div(d), 1)));
+  // The depth in the band says how much air lies before a block.
+  const air = saturate(positionWorld.sub(cameraPosition).length().sub(WALL).div(DEEP));
+  const side = saturate(normalWorld.dot(vec3(SUN_DIRECTION.x, SUN_DIRECTION.y, SUN_DIRECTION.z)));
+  const bands = step(0.42, fract(positionWorld.x.add(positionWorld.z.mul(0.83)).div(11)));
+  const lit = side
+    .mul(0.62)
+    .add(0.4)
+    .mul(mix(bands.mul(0.4).add(0.6), float(0.9), step(0.5, normalWorld.y)));
+  material.colorNode = mix(
+    attribute<"vec3">("instanceTint", "vec3").mul(lit),
+    vec3(0.3, 0.325, 0.345),
+    air.mul(0.6).add(0.08),
+  );
+  const count = TALL.length / 5;
+  const mesh = new InstancedMesh(g, material, count);
+  const tint = new Float32Array(count * 3);
+  const c = new Color();
+  const at = new Matrix4();
+  for (let i = 0; i < count; i += 1) {
+    const [x, z, w, deep, h] = TALL.slice(i * 5, i * 5 + 5) as [
+      number,
+      number,
+      number,
+      number,
+      number,
+    ];
+    at.makeScale(w, h, deep).setPosition(x, 0, z);
+    mesh.setMatrixAt(i, at);
+    // White, cream and rose: the colours of the housing estates.
+    c.set([0xd6d4cd, 0xcfc3a8, 0xc9a296, 0xdcdcd8, 0xb4bcc2, 0xd8cfbd][i % 6] as number);
+    c.toArray(tint, i * 3);
+  }
+  g.setAttribute("instanceTint", new InstancedBufferAttribute(tint, 3));
+  mesh.name = "city:farland|towns";
+  mesh.frustumCulled = false;
+  return mesh;
 }
 
 const CELL = 16;
@@ -276,7 +320,7 @@ export function createLand(t: CityTextures): Mesh[] {
     mesh.name = "city:farland|far";
     meshes.push(mesh);
   }
-  meshes.push(horizon(t));
+  meshes.push(horizon(t), farTowns());
   return meshes;
 }
 

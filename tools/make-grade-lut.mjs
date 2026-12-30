@@ -26,7 +26,7 @@ const SIZE = 9;
 
 /** The grade itself, in display-referred [0, 1] — which is what a `.cube` is written against. */
 // Stronger than the starter's 1.06: beside photographs of the real bay the town looked washed out.
-const CONTRAST = 1.26;
+const CONTRAST = 1.16;
 
 /**
  * The pivot is mid-grey, and that is most of what makes this a default rather than a look. A pivot

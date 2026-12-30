@@ -3,6 +3,7 @@
 // The texture coordinate counts bays and storeys; the style rides on it in steps of STRIDE.
 import { Color, DataTexture, NearestFilter, type Texture } from "three";
 import {
+  abs,
   attribute,
   cameraPosition,
   float,
@@ -166,8 +167,21 @@ export function facadeMaterial(grime: Texture): MeshStandardNodeMaterial {
   const worn = float(1)
     .sub(smoothstep(0.42, 0.75, wallDirt.r).mul(0.16))
     .sub(wallDirt.g.mul(0.14));
+  // Cladding comes in panels: a thin dark joint runs round each bay and storey.
+  const joint = max(pulse(u.add(0.012), float(0.024), du), pulse(v.add(0.008), float(0.016), dv));
+  // Blocks of flats show columns of loggias in shade between their bays, from very far off too.
+  const flats = step(abs(kind.sub(7)), 0.5);
+  const recess = mix(float(1), float(0.55), pulse(u.div(3), float(0.34), du.div(3)).mul(flats));
   // A clean white wall still swallows a third of the light.
-  const wall = mix(paint.mul(worn).mul(0.68), paint, gloss).toVar();
+  const wall = mix(
+    paint
+      .mul(worn)
+      .mul(recess)
+      .mul(0.68)
+      .mul(float(1).sub(joint.mul(0.4))),
+    paint,
+    gloss,
+  ).toVar();
   // Glass is a tinted mirror; behind clear panes some rooms are lighter than others.
   // Looking down, it gives back the streets and not the sky: a real city is dark there.
   const falling = positionWorld.sub(cameraPosition).normalize().y;
@@ -206,10 +220,10 @@ export function facadeMaterial(grime: Texture): MeshStandardNodeMaterial {
   const inside = tinted.mul(min(streets, sky)).mul(
     luck
       .sub(0.5)
-      .mul(mix(float(0.7), float(0.22), gloss))
+      .mul(mix(float(0.8), float(0.5), gloss))
       .add(1),
   );
-  const shaded = mix(inside, vec3(0.3, 0.29, 0.27), blind.mul(float(1).sub(gloss)).mul(0.3));
+  const shaded = mix(inside, vec3(0.3, 0.29, 0.27), blind.mul(float(1).sub(gloss)).mul(0.2));
   // A deep reveal: the lintel's shade lies on the top of the pane.
   const reveal = float(1).sub(
     smoothstep(0.78, 1, fract(y).div(h)).mul(float(1).sub(gloss)).mul(float(1).sub(far)).mul(0.55),

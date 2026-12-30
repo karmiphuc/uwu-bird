@@ -18,6 +18,7 @@ import {
 } from "three";
 import {
   attribute,
+  float,
   mix,
   normalLocal,
   normalWorld,
@@ -108,6 +109,55 @@ class Leaves {
     mesh.name = name;
     mesh.receiveShadow = true;
     return mesh;
+  }
+}
+
+/**
+ * A tuft of foliage: sprays laid like shingles over the upper side of a ball, so a crown is a heap of
+ * round heads with shade between them, as real ones are, and not a stack of shelves.
+ */
+function puff(
+  leaves: Leaves,
+  at: Vector3,
+  radius: number,
+  cards: number,
+  size: number,
+  seed: number,
+  crown: (o: Vector3) => Vector3,
+  look: (o: Vector3, k: number) => readonly [color: number, shade: number],
+  stiff = 1,
+): void {
+  for (let k = 0; k < cards; k += 1) {
+    const a = k * 2.39996 + rand(seed, k) * 1.2;
+    const e = Math.asin(1 - (1.45 * (k + 0.5)) / cards);
+    const [sa, ca, se, ce] = [Math.sin(a), Math.cos(a), Math.sin(e), Math.cos(e)];
+    const d = V(sa * ce, se, ca * ce);
+    const long = size * (0.75 + 0.5 * rand(seed, k, 1));
+    const turn = (rand(seed, k, 2) - 0.5) * 2.4;
+    const rise = V(-sa * se, ce, -ca * se);
+    const flat = V(ca, 0, -sa);
+    const up = rise
+      .clone()
+      .multiplyScalar(Math.cos(turn))
+      .addScaledVector(flat, Math.sin(turn))
+      .addScaledVector(d, 0.3 * (rand(seed, k, 4) - 0.3))
+      .normalize()
+      .multiplyScalar(long);
+    const side = flat
+      .multiplyScalar(Math.cos(turn))
+      .addScaledVector(rise, -Math.sin(turn))
+      .addScaledVector(d, 0.5 * (rand(seed, k, 5) - 0.5))
+      .normalize()
+      .multiplyScalar(long);
+    const o = at.clone().addScaledVector(d, radius * (0.72 + 0.35 * rand(seed, k, 3)));
+    const n = crown(o)
+      .multiplyScalar(0.6)
+      .addScaledVector(d, 0.65)
+      .add(V(0, 0.15, 0))
+      .normalize();
+    const [color, shade] = look(o, k);
+    o.addScaledVector(up, -0.5);
+    leaves.card(o, side, up, [n, n], color, shade * (0.7 + 0.3 * Math.max(0, se)), stiff);
   }
 }
 
@@ -280,55 +330,36 @@ function broadTree(b: City, leaves: Leaves, t: ITree, look: ICrown, seed: number
     const y = t.height * (look.under + (1 - look.under) * (1 - out ** 2.4) ** 0.6 * 0.97);
     return V(t.x + Math.sin(a) * out * t.crown, y, t.z + Math.cos(a) * out * t.crown);
   };
-  const clump = (at: Vector3, seedling: number): void => {
-    for (let k = 0; k < look.cards; k += 1) {
-      const p = r(seedling, k * 3) * TAU;
-      const lift = r(seedling, k * 3 + 1);
-      const spread = 0.15 + 0.75 * r(seedling, k * 3 + 2);
-      const o = V(
-        at.x + Math.sin(p) * spread,
-        at.y + (lift - 0.5) * 0.7,
-        at.z + Math.cos(p) * spread,
-      );
-      const up = V(Math.sin(p) * 0.85, 0.25 + lift * 0.55, Math.cos(p) * 0.85).normalize();
-      const size = look.size * (0.75 + 0.5 * r(seedling, k + 90));
-      const turn = (r(seedling, k + 40) - 0.5) * 1.6;
-      const flat = V(Math.cos(p), 0, -Math.sin(p));
-      const side = flat
-        .multiplyScalar(Math.cos(turn))
-        .add(V(0, Math.sin(turn), 0))
-        .normalize()
-        .multiplyScalar(size);
-      const from = o.clone().sub(heart);
-      from.y *= 1.6;
-      const normal = from
-        .normalize()
-        .multiplyScalar(0.8)
-        .add(up.clone().multiplyScalar(0.35))
-        .add(V(0, 0.25, 0))
-        .normalize();
-      // Leaves deep inside and underneath get less sky.
-      const deep = Math.min(
-        1,
-        Math.hypot(
-          (o.x - t.x) / t.crown,
-          (o.y - heart.y) / (t.height * (1 - look.under)),
-          (o.z - t.z) / t.crown,
-        ),
-      );
-      const color = look.colors[Math.floor(r(seedling, k + 60) * look.colors.length)] ?? 0xffffff;
-      leaves.card(
-        o,
-        side,
-        up.multiplyScalar(size),
-        [normal, normal],
-        color,
-        (look.leader ? 0.5 + 0.5 * deep : 0.34 + 0.66 * deep ** 1.6) *
-          (0.62 + 0.38 * Math.min(1, Math.max(0, (o.y - heart.y) / (t.height * 0.22)))),
-        1,
-      );
-    }
-  };
+  const clump = (at: Vector3, seedling: number): void =>
+    puff(
+      leaves,
+      at,
+      look.size * 0.72,
+      look.cards,
+      look.size,
+      seed * 131 + seedling,
+      (o) => {
+        const from = o.clone().sub(heart);
+        from.y *= 1.6;
+        return from.normalize();
+      },
+      (o, k) => {
+        // Leaves deep inside and underneath get less sky.
+        const deep = Math.min(
+          1,
+          Math.hypot(
+            (o.x - t.x) / t.crown,
+            (o.y - heart.y) / (t.height * (1 - look.under)),
+            (o.z - t.z) / t.crown,
+          ),
+        );
+        return [
+          look.colors[Math.floor(r(seedling, k + 60) * look.colors.length)] ?? 0xffffff,
+          (look.leader ? 0.5 + 0.5 * deep : 0.34 + 0.66 * deep ** 1.6) *
+            (0.62 + 0.38 * Math.min(1, Math.max(0, (o.y - heart.y) / (t.height * 0.22)))),
+        ];
+      },
+    );
   if (seed === 1) {
     // The koel's roost: a bough of this tree that passes under the spot the map gives, then climbs on.
     const [dx, dz] = [ROOST.x - t.x, ROOST.z - t.z];
@@ -619,50 +650,44 @@ function frangipani(b: City, leaves: Leaves, t: ITree, seed: number): void {
   b.perch(`frangipani:${seed}`, crotch.x, crotch.y + 0.1, crotch.z, seed);
 }
 
-/** A crown for the thousands of street trees, 10 m tall, standing at the origin: a heap of sprays. */
-function farTree(leaves: Leaves, seed: number, cards: number, flat: number): void {
+/** A crown for the thousands of street trees, 10 m tall, standing at the origin: a heap of tufts. */
+function farTree(leaves: Leaves, seed: number, heads: number, cards: number, flat: number): void {
   const h = 10;
-  const heart = V(0, h * (flat > 0.4 ? 0.6 : 0.58), 0);
-  // A third of the sprays lie flat over the middle, or a bird looks down into an empty basket.
-  const caps = Math.round(cards * 0.32);
-  for (let k = 0; k < cards; k += 1) {
-    const cap = k < caps;
-    const a = k * 2.39996;
-    const y = cap ? 1 - (0.55 * k) / caps : 0.72 - ((k - caps + 0.5) / (cards - caps)) * 1.22;
-    const out = cap ? Math.sqrt((k + 0.4) / caps) * 0.72 : Math.sqrt(Math.max(0.05, 1 - y * y));
-    const n = V(Math.sin(a) * out, y, Math.cos(a) * out);
-    const o = heart
+  const umbrella = flat > 0.4;
+  const heart = V(0, h * (umbrella ? 0.6 : 0.56), 0);
+  const [wide, high] = [h * flat, h * (umbrella ? 0.34 : 0.4)];
+  const radius = wide * (heads > 8 ? 0.42 : 0.56);
+  for (let k = 0; k < heads; k += 1) {
+    const a = k * 2.39996 + rand(seed, k) * 0.5;
+    const y = 0.95 - (k / heads) * (umbrella ? 0.95 : 1.3);
+    const out = Math.sqrt(Math.max(0.03, 1 - y * y)) * (0.62 + 0.2 * rand(seed, k, 6));
+    const at = heart
       .clone()
-      .add(V(n.x * h * flat, n.y * h * (flat > 0.4 ? 0.37 : 0.42), n.z * h * flat));
-    // Fewer sprays must be larger to fill the same crown.
-    const size = h * (0.2 + rand(seed, k) * 0.1) * Math.sqrt(60 / cards) ** 0.8 * (cap ? 1.25 : 1);
-    // Each spray turns its own way: all pointing outward, a crown seen from above was a pinwheel.
-    const turn = a + (rand(seed, k, 5) - 0.5) * (cap ? 5 : 2);
-    const up = V(Math.sin(turn), cap ? 0.28 : 0.6, Math.cos(turn))
-      .normalize()
-      .multiplyScalar(size);
-    const side = V(Math.cos(turn), (rand(seed, k, 2) - 0.5) * (cap ? 0.35 : 0.8), -Math.sin(turn))
-      .normalize()
-      .multiplyScalar(size * 1.25);
-    if (cap) o.addScaledVector(up, -0.5);
-    leaves.card(
-      o,
-      side,
-      up,
-      [n, n],
-      k % 3 ? 0xffffff : 0xe2edbe,
-      0.62 + 0.38 * Math.max(0, y),
+      .add(V(Math.sin(a) * out * wide, y * high * 0.68, Math.cos(a) * out * wide));
+    puff(
+      leaves,
+      at,
+      radius,
+      cards,
+      radius * (cards > 9 ? 0.95 : cards > 5 ? 1.35 : 1.75),
+      seed * 100 + k,
+      (o) => o.clone().sub(heart).normalize(),
+      (o, n) => [
+        n % 3 ? 0xf2e6ff : 0xe2dcc4,
+        (0.6 + 0.4 * Math.min(1, Math.max(0, (o.y - heart.y) / high + 0.35))) *
+          (0.82 + 0.3 * rand(seed, k, 8)),
+      ],
       1.2,
     );
   }
 }
 
 const TILE = 128;
-/** Sprays in a crown, and up to how many metres from the lens that crown is drawn. */
+/** Tufts in a crown, sprays on each, and up to how many metres from the lens that crown is drawn. */
 const DETAIL = [
-  { cards: 190, fronds: 1, until: 95 },
-  { cards: 26, fronds: 2, until: 420 },
-  { cards: 11, fronds: 3, until: 1700 },
+  { cards: 15, fronds: 1, heads: 16, until: 95 },
+  { cards: 6, fronds: 2, heads: 11, until: 420 },
+  { cards: 4, fronds: 3, heads: 6, until: 1700 },
 ] as const;
 interface ITile {
   readonly x: number;
@@ -686,7 +711,7 @@ function streetTrees(
     DETAIL.map((d) => {
       const to = new Leaves();
       if (kind === 1) smallPalm(to, d.fronds);
-      else farTree(to, kind + 3, d.cards, kind === 2 ? 0.46 : 0.33);
+      else farTree(to, kind + 3, d.heads, d.cards, kind === 2 ? 0.46 : 0.33);
       return to.geometry();
     }),
   );
@@ -837,7 +862,10 @@ function woods(t: CityTextures): Mesh[] {
   look.name = "Woods";
   const spot = texture(t["grime.webp"], positionWorld.xz.add(positionWorld.y).div(23)).r;
   const patch = texture(t["grime.webp"], positionWorld.xz.div(310)).r;
-  const green = mix(vec3(0.008, 0.016, 0.008), vec3(0.036, 0.052, 0.022), spot);
+  const leaf = texture(t["grime.webp"], positionWorld.xz.add(positionWorld.y.mul(1.7)).div(7)).r;
+  const green = mix(vec3(0.008, 0.016, 0.008), vec3(0.036, 0.052, 0.022), spot).mul(
+    mix(float(0.45), float(1.5), leaf),
+  );
   look.colorNode = green
     .mul(mix(vec3(0.8, 0.85, 0.9), vec3(1.35, 1.2, 0.9), patch))
     .mul(smoothstep(-0.5, 0.9, normalWorld.y).mul(0.8).add(0.2));
@@ -846,14 +874,21 @@ function woods(t: CityTextures): Mesh[] {
   for (let i = 0; i < WOODS.length; i += 4) {
     const [x, z, r, h] = WOODS.slice(i, i + 4) as [number, number, number, number];
     const turn = new Quaternion().setFromAxisAngle(V(0, 1, 0), rand(x, z) * TAU);
-    wedges[Math.min(7, Math.floor((Math.atan2(z, x) / TAU + 0.5) * 8))]?.push(
-      // What is more than a tree's height is the hill under it; there the crowns close.
-      new Matrix4().compose(
-        V(x, Math.max(0, h - 15), z),
-        turn,
-        V(h > 17 ? r * 1.35 : r, Math.min(h, 15), h > 17 ? r * 1.35 : r),
-      ),
-    );
+    // The nearest woods are seen tree by tree: there each lump is four, or it looks like a pebble.
+    const near = Math.hypot(x, z) < 1900;
+    for (let k = 0; k < (near ? 4 : 1); k += 1) {
+      const [a, s] = [rand(x, z) * 6 + k * 1.57, near ? 0.62 + 0.14 * rand(x, z, k) : 1];
+      const wide = (h > 17 ? r * 1.35 : r) * s;
+      const off = near ? r * 0.62 : 0;
+      wedges[Math.min(7, Math.floor((Math.atan2(z, x) / TAU + 0.5) * 8))]?.push(
+        // What is more than a tree's height is the hill under it; there the crowns close.
+        new Matrix4().compose(
+          V(x + Math.sin(a) * off, Math.max(0, h - 15), z + Math.cos(a) * off),
+          turn,
+          V(wide, Math.min(h, 15) * (near ? 0.72 + 0.28 * rand(z, x, k) : 1), wide),
+        ),
+      );
+    }
   }
   return wedges.map((list, k) => {
     const mesh = new InstancedMesh(g, look, list.length);

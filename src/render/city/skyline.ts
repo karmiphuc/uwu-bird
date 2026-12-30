@@ -498,6 +498,19 @@ function financialTerrace(b: City): void {
   };
   lean([3, 722], [-41, 707], FINANCIAL, 0x5f8db0, 137, 31, 35);
   lean([27.4, 848.6], [4.7, 845.6], FINANCIAL, 0x426a8a, 218, 22.6, 14);
+  // Flagpoles round the point of the lawn before the towers, some with long white banners.
+  for (let k = 0; k < 9; k += 1) {
+    const t = k / 8;
+    const [x, z] =
+      t < 0.5
+        ? [mix(-72, -27, t * 2), mix(541, 532, t * 2)]
+        : [mix(-22, 10, t * 2 - 1), mix(536, 588, t * 2 - 1)];
+    b.cylinder("metal", x, 0, z, 0.09, 12, 8, 0xe6e8e8, 0.06);
+    if (k % 3 === 0) b.box("plaster", x + 0.75, 6.5, z, 1.4, 5, 0.04, { color: 0xeceae4 });
+  }
+  // Up the seam of the two blocks of the homes by the bay run white balconies, one at every storey.
+  for (let y = 8; y < 226; y += 3.4)
+    b.box("plaster", -170.6, y, 610.2, 2.6, 0.9, 1.4, { color: 0xc9cdcb, yaw: 0.6 });
 }
 
 /** White storeys in pairs, white corners and a drum: the tower between the Arcade and the Tung Centre. */
@@ -515,12 +528,16 @@ function framedTower(b: City): void {
       const out: P2 = [-along[1], along[0]];
       const at = (t: number): P2 => [mix(p[0], q[0], t), mix(p[1], q[1], t)];
       for (const t of [0.8 / l, 1 - 0.8 / l])
-        pilaster(b, at(t), along, out, y0, y1, 1.6, 0.5, white);
+        pilaster(b, at(t), along, out, y0, y1, 1.1, 0.5, white);
       for (const y of pairs) {
         for (const up of [0, 3.95, 7.9])
-          pilaster(b, at(0.5), along, out, y + up - 0.55, y + up + 0.55, l, 0.6, white);
-        pilaster(b, at(0.5), along, out, y, y + 7.9, 1, 0.55, white);
+          pilaster(b, at(0.5), along, out, y + up - 0.34, y + up + 0.34, l, 0.6, white);
+        pilaster(b, at(0.5), along, out, y, y + 7.9, 0.6, 0.55, white);
       }
+      // The lower block wears a thin white line at every storey.
+      if (ring === low)
+        for (let y = 24.8; y < 98; y += 3.95)
+          pilaster(b, at(0.5), along, out, y - 0.2, y + 0.2, l, 0.4, white);
     }
   };
   wall(tall, 16, 147.6, [21, 60, 99.5, 138.6]);
@@ -603,7 +620,7 @@ function rafflesPlace(b: City): void {
 
 /** The square stone rims over the open crowns of the two UOB towers, and the glass strips below. */
 function uobCrowns(b: City): void {
-  const stone = 0xb4afa4;
+  const stone = 0xa29b8c;
   const [mx, mz] = middle(part("UOB Plaza Tower 1", (h) => h.b === 0 && h.t === 226));
   for (const h of BUILDINGS.filter((a) => a.o === "UOB Plaza Tower 1" && a.b === 0 && a.t === 190))
     for (const [p, q, l] of edges(ringOf(h))) {
@@ -697,10 +714,19 @@ function stamford(b: City): void {
     const a = from + (sweep * k) / 40;
     return [cx + Math.cos(a) * r, cz + Math.sin(a) * r];
   });
+  // The two short walls beside the corners and the flat back between them are plain concrete.
+  for (const [k, c] of ring.entries()) {
+    const n = ring[(k + 1) % ring.length] as P2;
+    const ends = [arc[0], arc.at(-1)];
+    if (![c, n].some((at) => corners.includes(at) || ends.includes(at))) continue;
+    const l = Math.hypot(n[0] - c[0], n[1] - c[1]);
+    const [ox, oz] = [(-(n[1] - c[1]) / l) * 0.25, ((n[0] - c[0]) / l) * 0.25];
+    front(b, [c[0] + ox, c[1] + oz], [n[0] + ox, n[1] + oz], 30, 227, BLANK, 6, 4, 0xc4c5bf);
+  }
   for (let k = 0; k < 40; k += 1)
     for (const [y0, y1, look, floor, color] of [
       [204.5, 212.5, BLANK, 4, 0xc4c5bf],
-      [212.5, 220.5, SMOKE, 8, 0x8a8d8c],
+      [212.5, 220.5, SMOKE, 4, 0x4c5459],
       [220.5, 227.4, BLANK, 4, 0xc4c5bf],
     ] as const)
       front(b, wide[k] as P2, wide[k + 1] as P2, y0, y1, look, 2.4, floor, color);

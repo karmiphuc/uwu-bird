@@ -41,6 +41,8 @@ export const QUAYS = city.quays as readonly (readonly number[])[];
 export const PAINT = city.paint as readonly { l: number; p: readonly number[] }[];
 /** x and z in decimetres, then the kind: 0 broad, 1 palm, 2 rain tree. */
 export const STREET_TREES = city.trees as readonly number[];
+/** Tall blocks beyond the drawn ground: x, z, width, depth and height in metres. */
+export const TALL = city.tall as readonly number[];
 /** Crowns beyond the fine map: x, z, radius and height in metres. */
 export const WOODS = city.woods as readonly number[];
 /** The square the fine ground map covers, and the coarse one round it. */

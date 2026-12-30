@@ -444,6 +444,19 @@ const woods = [];
   }
 }
 
+// The tall blocks 2.9 to 11 km away, by their real place and height: x, z, width, depth and height in metres.
+const drawnTo = [0, 1].flatMap((k) => { const all = beyond.flatMap(({ p }) => p.filter((_, i) => i % 2 === k)); return [all.reduce((a, b) => Math.min(a, b)) / 10, all.reduce((a, b) => Math.max(a, b)) / 10]; });
+const tall = raw.horizon.flatMap((e) => {
+  const [a, c] = [xz({ lat: e.bounds.minlat, lon: e.bounds.minlon }), xz({ lat: e.bounds.maxlat, lon: e.bounds.maxlon })];
+  const [x, z] = [(a[0] + c[0]) / 2, (a[1] + c[1]) / 2]; const far = Math.hypot(x, z);
+  const h = num(e.tags.height) || num(e.tags["building:levels"]) * 3.1;
+  // What stands on the ground we draw is among the far houses already.
+  const drawn = x > drawnTo[0] && x < drawnTo[1] && z > drawnTo[2] && z < drawnTo[3];
+  if (drawn || far > 11000 || h < 28) return [];
+  return [x, z, Math.max(12, Math.abs(c[0] - a[0]) * 0.8), Math.max(12, Math.abs(c[1] - a[1]) * 0.8), h].map(Math.round);
+});
+console.log({ drawnTo, tall: tall.length / 5 });
+
 // ---- the horizon --------------------------------------------------------------------------------
 // What stands beyond the ground we draw, seen from the Merlion: u = compass angle, v = height over distance.
 // Red: a building and how clear it is in the haze. Green: its brightness. Blue: hills, trees and cranes.
@@ -474,5 +487,5 @@ const woods = [];
   console.log({ horizon: blocks.length });
 }
 
-writeFileSync("src/world/data/city.json", JSON.stringify({ about: "(c) OpenStreetMap contributors, ODbL 1.0. Made by tools/osm/build.mjs", beyond, bridges, buildings, far: FAR, grass: runs(maps.grass, 0), heroes, land: LAND, paint, quays, road: runs(maps.road, 0), trees, water: runs(maps.water, 0), woods }));
+writeFileSync("src/world/data/city.json", JSON.stringify({ about: "(c) OpenStreetMap contributors, ODbL 1.0. Made by tools/osm/build.mjs", beyond, bridges, buildings, far: FAR, grass: runs(maps.grass, 0), heroes, land: LAND, paint, quays, road: runs(maps.road, 0), tall, trees, water: runs(maps.water, 0), woods }));
 console.log({ woods: woods.length / 4, beyond: beyond.length, bridges: bridges.length, buildings: buildings.length, heroes: Object.keys(heroes), quays: quays.length, sea: filled, trees: trees.length / 3, treesOnTheMap: mapped });

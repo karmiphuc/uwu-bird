@@ -178,7 +178,18 @@ export function createWater(
   const facing = saturate(dot(normal, eye.div(away)));
   // Ripples hide each other at a low angle, so broken water never becomes the full mirror still water is.
   const fresnel = pow(float(1).sub(facing), 5).mul(0.6).add(0.02);
-  if (mirror !== undefined) material.emissiveNode = mirror.reflectionAt(tilt.mul(0.2)).mul(fresnel);
+  // Out in the straits the haze lies bright on the sea; the mirror only knows the blue above it.
+  const straits = smoothstep(900, 2100, away).mul(0.75);
+  const shine = vec3(0.3, 0.32, 0.325);
+  if (mirror !== undefined)
+    material.emissiveNode = mix(
+      mirror
+        .reflectionAt(tilt.mul(0.2))
+        .mul(vec3(1.06, 1.02, 0.92))
+        .mul(fresnel),
+      shine,
+      straits,
+    );
   const surface = new Mesh(waterGeometry(), material);
   surface.position.y = WATER.level;
   surface.receiveShadow = true;

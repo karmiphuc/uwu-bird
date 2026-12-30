@@ -152,8 +152,8 @@ export function setupSky(
   scene.backgroundIntensity = software ? ENVIRONMENT_RANGE : 1;
   // Unreal's sky light: the same sky, so the fill on every shaded face is the sky's colour.
   scene.environment = environment;
-  // A third more than the captured sky: pale paving and white walls throw light back into the shade.
-  scene.environmentIntensity = ENVIRONMENT_RANGE * 1.35;
+  // Near twice the captured sky: pale paving, white walls and bright cloud throw light into the shade.
+  scene.environmentIntensity = ENVIRONMENT_RANGE * 1.9;
   // A second setupSky on the same scene replaces these references; this one still disposes its own
   // GPU targets, and leaves the newer sky's references alone.
   const dispose = (): void => {
