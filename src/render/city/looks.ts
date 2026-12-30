@@ -10,12 +10,12 @@ type Patch = Partial<Pick<IBuilding, "b" | "t" | "s" | "c" | "r" | "rh" | "rd" |
 type Look = Patch | false | ((h: IBuilding) => Patch | false);
 
 //                          bay storey  w     h   panes frame gloss mirror glass    dash
-export const FINANCIAL = glaze(1.5, 4.2, 1, 0.87, 1, 0.03, 1, 0.84, 0x5c93b8);
+export const FINANCIAL = glaze(1.5, 4.2, 1, 0.87, 1, 0.03, 1, 0.84, 0x4a8fc0);
 const financialDark = glaze(1.5, 4.2, 1, 0.87, 1, 0.03, 1, 0.8, 0x2c5876);
 const lattice = glaze(1.5, 2.1, 0.86, 0.8, 1, 0.06, 1, 0.7, 0x5f879c);
 const balconies = glaze(4.4, 3.5, 0.94, 0.66, 3, 0.05, 0.4, 0.5, 0x24475f);
 // The 3.5 m return at the join is less than half a bay, leaving a solid concrete rib.
-const sail = glaze(7.2, 3.4, 0.96, 0.76, 5, 0.035, 0.62, 0.45, 0x718294, 0.04);
+const sail = glaze(7.2, 3.4, 0.98, 0.84, 5, 0.09, 0.62, 0.6, 0x587f94);
 const sailHomes = glaze(1.8, 3.4, 0.9, 0.74, 1, 0.08, 0.6, 0.6, 0x4a6470, 0.12);
 const greenGlass = glaze(1.6, 4.1, 0.95, 0.86, 1, 0.05, 1, 0.9, 0x587f84);
 const seaGlass = glaze(1.6, 4.1, 1, 0.82, 1, 0.04, 0.85, 0.7, 0x486468);
@@ -108,8 +108,8 @@ export const LOOKS: Readonly<Record<string, Look>> = {
     ...(h.b > 100 ? { cut: [154, 160] as const, r: 1, rd: 170, rh: 26 } : { r: 1, rh: 0.4 }),
   }),
   "Marina Bay Financial Centre Tower 2": (h) => ({
-    c: h.t > 170 ? 0x587c9b : 0x2c4a66,
-    s: h.t > 170 ? FINANCIAL : financialDark,
+    c: h.t > 170 ? 0x587c9b : 0x9fb4c4,
+    s: FINANCIAL,
     r: 1,
     ...(h.t > 230 ? { rd: 258, rh: 10 } : { rh: 0.4 }),
   }),
@@ -130,7 +130,7 @@ export const LOOKS: Readonly<Record<string, Look>> = {
   "Marina Bay Tower": (h) => ({
     r: 1,
     ...(h.t > 240
-      ? { c: 0xbac2c5, rd: 316, rh: 18, s: sail }
+      ? { c: 0x9db4c0, rd: 316, rh: 18, s: sail }
       : { c: 0x879893, rd: 290, rh: 8, s: sailWest }),
   }),
   "Central Park Tower": { c: 0xb0aa9e, r: 1, rd: 20, rh: 8, s: sailHomes },

@@ -179,24 +179,24 @@ face = smin(face, egg(0, 7.76, 1.2, .33, .23, .26), .07)                    # th
 EX, EY, EZ = .62, 7.4, 1.05
 ex, ey, ez = A - EX, Y - EY, Z - EZ
 ahead, aside = ex * .5 + ez * .87, ex * .87 - ez * .5
-face = smax(face, -egg(EX + .06, EY, EZ + .3, .36, .21, .17, A), .08)
+face = smax(face, -egg(EX + .06, EY, EZ + .3, .33, .17, .1, A), .08)
 ball = np.sqrt(ex ** 2 + ey ** 2 + ez ** 2)
 under = [(EX - .34, EY + .02, EZ + .36), (EX - .12, EY - .19, EZ + .36), (EX + .11, EY - .24, EZ + .29), (EX + .32, EY - .19, EZ + .12), (EX + .43, EY - .06, EZ - .04)]
 face = smin(face, rod(under, [.04, .05, .06, .05, .04], A), .04)              # the lower lid
 lid = [(EX - .34, EY + .02, EZ + .36), (EX - .16, EY + .24, EZ + .38), (EX + .09, EY + .29, EZ + .31), (EX + .32, EY + .15, EZ + .13), (EX + .43, EY - .06, EZ - .04)]
 face = smin(face, rod(lid, [.05, .085, .095, .08, .04], A), .025)              # the heavy upper lid
-face = np.minimum(face, ball - .3)
-face = np.maximum(face, -np.maximum(np.sqrt(aside ** 2 + ey ** 2) - .075, .24 - ahead))
+face = np.minimum(face, ball - .36)
+face = np.maximum(face, -np.maximum(np.sqrt(aside ** 2 + ey ** 2) - .075, .28 - ahead))
 face = smin(face, rod([(.15, 7.5, 1.47), (.3, 7.71, 1.43), (.52, 7.82, 1.34), (.76, 7.78, 1.18), (.99, 7.58, .96), (1.08, 7.36, .8)], [.05, .06, .065, .06, .05, .04], A), .08)   # brow
 face = smin(face, rod([(.36, 7.21, 1.3), (.66, 7.15, 1.22), (.95, 7.25, 1.0)], [.03, .05, .03], A), .1)          # under the eye
-nose = smin(egg(0, 7.28, 1.84, .33, .24, .29), egg(.22, 7.12, 1.84, .17, .16, .24, A), .06)
+nose = smin(egg(0, 7.28, 1.83, .29, .21, .26), egg(.22, 7.12, 1.84, .17, .16, .24, A), .06)
 face = smin(face, nose, .035)
 face = smax(face, -egg(.2, 7.06, 2.06, .11, .085, .16, A), .04)
 face = smax(face, -rod([(0, 6.94, 2.1), (0, 6.55, 1.98)], [.05, .06]), .06)
 for k in range(4):                                                           # whiskers, on the side of the muzzle
-    p, q = (1.86, 6.88 + .085 * k), (1.46, 6.79 + .065 * k)
+    p, q = (1.8, 6.84 + .075 * k), (1.38, 6.72 + .12 * k)
     t = np.clip(((straight - p[0]) * (q[0] - p[0]) + (Y - p[1]) * (q[1] - p[1])) / ((q[0] - p[0]) ** 2 + (q[1] - p[1]) ** 2), 0, 1)
-    face = face + .045 * np.exp(-((straight - p[0] - (q[0] - p[0]) * t) ** 2 + (Y - p[1] - (q[1] - p[1]) * t) ** 2) / .032 ** 2) * step(.35, .5, A)
+    face = face - .032 * np.exp(-((straight - p[0] - (q[0] - p[0]) * t) ** 2 + (Y - p[1] - (q[1] - p[1]) * t) ** 2) / .034 ** 2) * step(.3, .6, A)
 jaw = egg(0, 5.94, 1.27, .57, .31, .5, p=3.2)
 jaw = smin(jaw, rod([(.86, 6.5, .62), (.76, 6.1, .92), (.34, 5.95, 1.36)], [.26, .24, .2], A), .14)
 jaw = smin(jaw, rod([(0, 5.72, 1.12), (0, 5.4, 1.16), (0, 5.0, 1.24)], [.44, .36, .2]), .22)   # beard
@@ -293,7 +293,7 @@ def corners(me, out):
 
 # --- the wave it stands on: tiled bands that rise from the front, sweep over and run out behind
 WAVE = 1.5
-TILES = [(.02, .06, .27), (.27, .30, .31), (.03, .10, .30), (.13, .18, .24), (.03, .03, .15), (.33, .35, .35), (.02, .09, .25), (.05, .06, .18)]
+TILES = [(.012, .055, .19), (.17, .17, .15), (.02, .085, .23), (.012, .05, .17), (.2, .195, .17), (.018, .075, .21), (.012, .04, .14), (.13, .15, .16)]
 RX, RZ, NX, NZ = 3.3, 4.5, 3.2, 3.1              # half the wave's size; the bands nest round (NX, NZ) and run on behind it
 def wave(out, step_, sides):
     def spot(r, f):
@@ -302,7 +302,7 @@ def wave(out, step_, sides):
         x += .16 * math.sin(run * 1.9) * min(1, r)
         return x, z, (abs(x / RX) ** 3 + abs(z / RZ) ** 3) ** (1 / 3)
     # Every band has the same stations, so neighbours meet without a crack; what lies outside slides onto the rim.
-    turns, wide = int(190 / sides ** .5), .24
+    turns, wide = int(190 / sides ** .5), .29
     def point(r, v, i):
         rr = r + wide * v
         f = -1.2 + (math.pi + 1.2) * i / turns if i <= turns else math.pi + (i - turns) * step_ / rr
@@ -321,7 +321,7 @@ def wave(out, step_, sides):
     for k in range(0, int(6 / wide)):
         r0 = max(.02, k * wide); g = TILES[k % len(TILES)]
         for i in range(turns + int(5 / step_)):
-            tones = [.4 + 1.0 * float(rng.random()) for _ in range(sides)]
+            tones = [.72 + .56 * float(rng.random()) for _ in range(sides)]
             for j in range(sides):
                 v0, v1 = j / sides, (j + 1) / sides
                 quad = [point(r0, v0, i), point(r0, v0, i + 1), point(r0, v1, i + 1), point(r0, v1, i)]

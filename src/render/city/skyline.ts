@@ -633,7 +633,8 @@ function financialTerrace(b: City): void {
   ): void => {
     const l = Math.hypot(q[0] - p[0], q[1] - p[1]);
     const [dx, dz] = [(q[0] - p[0]) / l, (q[1] - p[1]) / l];
-    const off = dx > 0 ? 0.3 : -0.3;
+    // Well before the wall: seen from across the bay, a smaller gap tears.
+    const off = dx > 0 ? 1.6 : -1.6;
     const at = (t: number, y: number, out = off): Vector3 =>
       V(p[0] + dx * t + dz * out, y, p[1] + dz * t - dx * out);
     const look = STYLES[s] as (typeof STYLES)[number];
@@ -654,10 +655,10 @@ function financialTerrace(b: City): void {
       uv.reverse();
     }
     b.quad("facade", ring, uv, color);
-    b.bar("metal", at(top, y1, off * 1.2), at(foot, 0, off * 1.2), 0.32, fin, 4);
+    b.bar("metal", at(top, y1, off * 1.05), at(foot, 0, off * 1.05), 0.32, fin, 4);
     // The slab's own thickness, back to the wall behind it.
     const [a, c] = [at(top, y1), at(foot, 0)];
-    const [d, e] = [at(top, y1, off * -45), at(foot, 0, off * -45)];
+    const [d, e] = [at(top, y1, off * -8), at(foot, 0, off * -8)];
     for (const side of [
       [a, c, e, d],
       [d, e, c, a],
@@ -666,6 +667,13 @@ function financialTerrace(b: City): void {
   };
   lean([-42.5, 704.2], [-0.5, 718.3], FINANCIAL, 0x426a8a, 138, 6.3, 0, 0x31506c);
   lean([20.5, 817.7], [-30.4, 804.8], FINANCIAL, 0x4a7192, 236, 12.6, 0, 0xa9c0cf);
+  // The west end of the first tower is a dark recess behind pale slats, one at every storey.
+  const [sx, sz] = [-10.4 / 23.2, 20.7 / 23.2];
+  b.at(-50 + sx * 6.5, 0, 701.2 + sz * 6.5, Math.atan2(-sz, sx), () => {
+    b.box("plain", 5, 0, 0.1, 22.6, 187, 0.3, { color: 0x1d3c5e });
+    for (let y = 3; y < 186; y += 4.2)
+      b.box("plain", 0, y, 0.5, 12.6, 1.3, 0.7, { color: 0xc3d0da });
+  });
   // Flagpoles round the point of the lawn before the towers, some with long white banners.
   for (let k = 0; k < 9; k += 1) {
     const t = k / 8;

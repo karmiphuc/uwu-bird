@@ -48,7 +48,7 @@ type Look = ReturnType<WaterSurface3D["reflectionAt"]>;
 const AHEAD = new Vector3(Math.sin(MERLION.yaw), 0, Math.cos(MERLION.yaw));
 export const JET = {
   from: new Vector3(MERLION.x, 8.03, MERLION.z).addScaledVector(AHEAD, 1.7),
-  reach: 14,
+  reach: 20,
 } as const;
 export function mirrored(object: Object3D): void {
   object.traverse((part) => part.layers.enable(MIRROR_LAYER));
@@ -57,7 +57,7 @@ export function mirrored(object: Object3D): void {
 /** The jet: thousands of drops thrown from the mouth, drawn as streaks along their flight. A close
  * rope at first; the air tears it into white strands, then into fine drops as it falls. Every drop is a function of time. */
 function spray(): Mesh {
-  const [ROPE, STRANDS, DROPS, MIST] = [700, 12000, 22000, 420];
+  const [ROPE, STRANDS, DROPS, MIST] = [900, 22000, 26000, 420];
   const total = ROPE + STRANDS + DROPS + MIST;
   const seed = new Float32Array(total * 16);
   const kind = new Float32Array(total * 12);
@@ -66,8 +66,8 @@ function spray(): Mesh {
     const r = [1, 2, 3, 4].map((k) => rand(i, k, 77)) as [number, number, number, number];
     // The water leaves in gulps: most drops fly with a clump and share its place in the stream.
     if (i % 4 > 0) {
-      const clump = i % 90;
-      r[0] = (rand(clump, 5) + r[0] ** 2 * 0.024) % 1;
+      const clump = i % 260;
+      r[0] = (rand(clump, 5) + r[0] ** 2 * 0.034) % 1;
       r[1] = rand(clump, 6) + (r[1] - 0.5) * 0.16;
       r[2] = 0.25 + rand(clump, 7) * 0.5 + (r[2] - 0.5) * 0.35;
       r[3] = rand(clump, 8) * 0.8 + r[3] * 0.2;
@@ -75,11 +75,11 @@ function spray(): Mesh {
     // Half width, how much longer than wide, and how solid.
     const look =
       i < ROPE
-        ? [0.05, 5, 0.24]
+        ? [0.06, 5, 0.3]
         : i < ROPE + STRANDS
-          ? [0.014, 3.6, 0.5]
+          ? [0.013, 2.4, 0.36]
           : i < ROPE + STRANDS + DROPS
-            ? [0.006, 2.4, 0.55]
+            ? [0.0045, 1.8, 0.42]
             : [0.2, 1.7, 0.065];
     for (let c = 0; c < 4; c += 1) {
       seed.set(r, (i * 4 + c) * 4);
@@ -110,7 +110,7 @@ function spray(): Mesh {
     13,
   );
   const material = new MeshStandardNodeMaterial({
-    color: 0xcfd5d7,
+    color: 0xb4b6b3,
     roughness: 1,
     side: DoubleSide,
   });
@@ -123,11 +123,11 @@ function spray(): Mesh {
   const t = age.mul(fall);
   // The rope is gone after a quarter of the way; mist only forms where it has torn.
   const rope = step(0.045, look.x).mul(step(look.x, 0.1));
-  const loose = float(0.13).add(pow(age, 1.1).mul(0.72));
+  const loose = float(0.07).add(pow(age, 1.2).mul(0.46));
   const around = s.y.mul(Math.PI * 2);
   const off = loose.mul(pow(s.z, 0.8)).mul(mix(float(1), float(0.35), rope));
   // Small drops lose their speed to the air and hang behind.
-  const drag = float(1).sub(s.w.mul(s.w).mul(age).mul(0.42));
+  const drag = float(1).sub(s.w.mul(s.w).mul(age).mul(0.5));
   const speed = JET.reach / fall;
   const out = t.mul(speed).mul(drag);
   const aside = cos(around).mul(off);
@@ -147,7 +147,7 @@ function spray(): Mesh {
   const mist = step(0.1, look.x);
   material.opacityNode = soft
     .mul(look.z)
-    .mul(mix(float(1), saturate(float(1).sub(age.mul(4))), rope))
+    .mul(mix(float(1), saturate(float(1).sub(age.mul(2.6))), rope))
     .mul(mix(float(1), smoothstep(0.3, 0.7, age), mist));
   const jet = new Mesh(g, material);
   jet.name = "fountain-jet";

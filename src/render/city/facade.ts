@@ -210,21 +210,26 @@ export function facadeMaterial(grime: Texture): MeshPhysicalNodeMaterial {
   ];
   const swim = texture(grime, vec2(along.div(43), high.div(19)));
   const across = along
-    .add(bent.mul(7))
-    .add(swim.r.sub(0.5).mul(2.5))
+    .add(bent.mul(2.4))
+    .add(swim.r.sub(0.5).mul(1.8))
     .div(36)
     .add(hash(kind, float(3), 5.5));
   const tower = floor(across);
   const wing = floor(fract(across).mul(4));
+  // Each has a tall middle and lower shoulders.
   const rooftop = hash(tower, kind, 2.2)
     .mul(125)
-    .add(hash(tower.mul(5).add(wing), kind, 6.4).mul(30))
-    .add(10);
+    .sub(
+      abs(wing.sub(1.5))
+        .mul(hash(tower, kind, 6.4))
+        .mul(26),
+    )
+    .add(48);
   // The edge of the picture runs like water: long drips and islands, not a clean cut.
   const drip = texture(grime, vec2(along.div(11), high.div(47))).r.sub(0.5);
-  const over = high.add(drip.mul(2.5)).sub(rooftop);
+  const over = high.add(drip.mul(1.2)).sub(rooftop);
   // The towers in the mirror differ too, and here and there a window shines in them.
-  const block = mix(float(0.36), float(0.56), hash(tower.mul(5).add(wing), kind, 7.9)).mul(
+  const block = mix(float(0.27), float(0.46), hash(tower.mul(5).add(wing), kind, 7.9)).mul(
     mix(float(1), float(1.18), step(0.88, hash(roomU, roomV, 12.3)).mul(float(1).sub(far))),
   );
   const drift = texture(

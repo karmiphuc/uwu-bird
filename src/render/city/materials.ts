@@ -287,7 +287,7 @@ export function createSurfaces(t: CityTextures) {
       stained(t["bay-plaster.webp"], grime, {
         bump: 0.4,
         fade: 0.16,
-        gloss: 0.15,
+        gloss: 0.04,
         normal: t["bay-plaster-normal.webp"],
         roughness: 0.92,
         dirt: 0.22,
