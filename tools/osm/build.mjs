@@ -102,7 +102,7 @@ const HEIGHT = {
   "Robinson Suites": 155, "The Arcade": 82, "Shenton House": 92, "TAHIR Building": 85, "Robinson Point": 87, "Robinson Centre": 90,
   "Ascott Raffles Place": 88, "18 Robinson": 180, "Capital Tower": 254, "Suntec Tower 4": 181, "UOB Plaza 1": 280, "UOB Plaza Two": 162,
   "Mapletree Anson": 90, "Lau Pa Sat": 8, "Clifford Pier": 9, "Prudential Tower": 147, "City House": 98, "Marina Bay Link Mall": 9,
-  "Supreme Court of Singapore": 27, "Millenia Walk": 22, "Malacca Centre": 65, "Excelsior Hotel": 84,
+  "Supreme Court of Singapore": 27, "Millenia Walk": 22, 4039936: 4.5, "Malacca Centre": 65, "Excelsior Hotel": 84,
 };
 // Sculpted by hand in src/render/city; the outline still goes into the data as a marker.
 const HERO = new Set([46595394, 46595395, 256163011, 256163012, 171142595, 171142597, 45098520, 821764692, 116800998, 172931401, 51761904, 230082125, 182819157, 406900756, 14314416, 13262097, 3899820, 46595597, 170960936, 155980025]);
@@ -155,7 +155,7 @@ const flat = (ring, tol) => thin(ring, tol).flat().map((n) => Math.round(n * 10)
 const add = (item, ground) => {
   const { t, outer, holes, cx, cz } = item;
   const name = t.name ?? item.of?.t.name ?? "";
-  const known = HEIGHT[t.name ?? ""];
+  const known = HEIGHT[t.name ?? ""] ?? HEIGHT[item.e.id];
   const levels = num(t["building:levels"]) || num(item.of?.t["building:levels"]) * (ground ? 1 : 0);
   const base = num(t.min_height) || num(t["building:min_level"]) * 4;
   let top = known ?? num(t.height);

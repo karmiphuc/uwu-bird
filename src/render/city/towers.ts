@@ -189,7 +189,7 @@ const storeyOf = (s: number, tall: number): number =>
 function flatRoof(b: City, r: Ring, holes: readonly Ring[], h: IBuilding): void {
   const size = Math.abs(area(r));
   const rim = size > 40 && h.t - h.b > 3 && h.t > 6 ? (h.t > 60 ? 1.5 : 0.9) : 0;
-  const lid = [0x9aa1a6, 0xb6bbbd, 0x868d92, 0xa8a59e][Math.floor(rand(size, h.t) * 4)] as number;
+  const lid = [0x838a90, 0x9ea4a7, 0x70777c, 0x918f8a][Math.floor(rand(size, h.t) * 4)] as number;
   const up = (q: Ring, y: number): Vector3[] => q.map(([x, z]) => V(x, y, z));
   if (rim === 0) {
     b.poly(

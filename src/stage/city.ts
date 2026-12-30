@@ -179,7 +179,7 @@ class CityStage extends Scene<StageState> {
     setupSky(ctx.scene, undefined, software, undefined, undefined, {
       sceneResources: ctx.sceneResources,
     });
-    tropicalHaze(ctx.scene, SUN_DIRECTION, Number(query.get("haze") ?? 1.5));
+    tropicalHaze(ctx.scene, SUN_DIRECTION);
     const { key } = setupLighting(
       ctx.scene,
       ctx.renderer.raw as Parameters<typeof setupLighting>[1],

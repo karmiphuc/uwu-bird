@@ -1,7 +1,7 @@
 // The tops, terraces and frames that make a tower itself and that no outline on a map can say.
 // Shapes read off photographs; places from the map. looks.ts leaves out the parts rebuilt here.
 import { Vector3 } from "three";
-import { BUILDINGS, type IBuilding } from "../../world/land.js";
+import { BRIDGES, BUILDINGS, type IBuilding } from "../../world/land.js";
 import { rand } from "./builder.js";
 import { band } from "./civic.js";
 import { ALOFT, STRIDE, STYLES } from "./facade.js";
@@ -683,6 +683,124 @@ function float(b: City): void {
   }
 }
 
+/** A bridge's middle line from the map: how far along, how far to the side, how high over the deck. */
+function deck(test: (x: number, z: number) => boolean): {
+  at: (t: number, off: number, y: number) => Vector3;
+  long: number;
+} {
+  const way = BRIDGES.find((w) => test(w.p[0] as number, w.p[2] as number));
+  if (way === undefined) throw new Error("No such bridge on the map");
+  const n = way.p.length / 3 - 1;
+  const point = (i: number): Vector3 =>
+    V(...(way.p.slice(i * 3, i * 3 + 3) as [number, number, number]));
+  const [a, z] = [point(0), point(n)];
+  const long = Math.hypot(z.x - a.x, z.z - a.z);
+  const side: P2 = [-(z.z - a.z) / long, (z.x - a.x) / long];
+  return {
+    at: (t, off, y) => {
+      const f = Math.min(Math.max(t, 0), 1) * n;
+      const i = Math.min(n - 1, Math.floor(f));
+      const p = point(i).lerp(point(i + 1), f - i);
+      return V(
+        p.x + side[0] * off + (z.x - a.x) * (t - f / n),
+        p.y + y,
+        p.z + side[1] * off + (z.z - a.z) * (t - f / n),
+      );
+    },
+    long,
+  };
+}
+
+/** Steel lattice that rises to the middle, with arches over the road: Anderson Bridge. */
+function andersonBridge(b: City): void {
+  const { at, long } = deck((x, z) => Math.hypot(x + 149.1, z + 20.3) < 1);
+  const steel = 0xc4c6c0;
+  const n = 14;
+  const high = (i: number): number => 2 + 5 * Math.sin((Math.PI * i) / n) ** 0.8;
+  for (const off of [-4.6, 4.6]) {
+    for (let i = 0; i < n; i += 1) {
+      const [p, q] = [i / n, (i + 1) / n];
+      b.bar("metal", at(p, off, high(i)), at(q, off, high(i + 1)), 0.26, steel, 5);
+      b.bar("metal", at(p, off, 0.5), at(q, off, 0.5), 0.3, steel, 5);
+      b.bar("metal", at(p, off, 0.3), at(p, off, high(i)), 0.16, steel, 4);
+      b.bar(
+        "metal",
+        at(p, off, i < n / 2 ? high(i) : 0.4),
+        at(q, off, i < n / 2 ? 0.4 : high(i + 1)),
+        0.13,
+        steel,
+        4,
+      );
+      b.bar(
+        "metal",
+        at(p, off, i < n / 2 ? 0.4 : high(i)),
+        at(q, off, i < n / 2 ? high(i + 1) : 0.4),
+        0.09,
+        steel,
+        4,
+      );
+    }
+    // Granite gate posts at both banks.
+    for (const t of [-0.02, 1.02]) {
+      const c = at(t, off, 0);
+      b.box("concrete", c.x, 0, c.z, 2.6, 5.2, 2.6, { color: 0xbdb8ac, yaw: 0.66 });
+      b.box("concrete", c.x, 5.2, c.z, 3.1, 0.5, 3.1, { color: 0xcac5b9, yaw: 0.66 });
+      b.pillar(c.x, 0, c.z, 1.5, 5.7);
+    }
+  }
+  for (let i = 4; i <= n - 4; i += 1)
+    b.tube(
+      "metal",
+      Array.from({ length: 9 }, (_, k) =>
+        at(i / n, -4.6 * Math.cos((k / 8) * Math.PI), high(i) + 1.9 * Math.sin((k / 8) * Math.PI)),
+      ),
+      0.15,
+      5,
+      steel,
+    );
+  for (const off of [-4.6, 4.6])
+    for (let i = 1; i < n; i += 2) {
+      const c = at(i / n, off, 0);
+      b.pillar(c.x, 0, c.z, long / n, high(i) + 1);
+    }
+}
+
+/** Iron towers with chains and flat stays: Cavenagh Bridge, the river's oldest. */
+function cavenaghBridge(b: City): void {
+  const { at } = deck((x, z) => Math.hypot(x + 256.9, z - 3.9) < 1);
+  const iron = 0xd3d3cc;
+  const [first, last] = [0.07, 0.93];
+  const sag = (t: number): number => 1.2 + 5.9 * (2 * ((t - first) / (last - first)) - 1) ** 2;
+  for (const off of [-3.5, 3.5]) {
+    for (const [t, foot] of [
+      [first, -0.055],
+      [last, 1.055],
+    ] as const) {
+      const c = at(t, off, 0);
+      b.box("concrete", c.x, 0, c.z, 1.25, 7.4, 1.25, { color: 0xc3c1b8, yaw: -1.055 });
+      b.box("concrete", c.x, 7.4, c.z, 1.6, 0.4, 1.6, { color: iron, yaw: -1.055 });
+      b.pillar(c.x, 0, c.z, 0.8, 7.8);
+      for (const d of [-0.36, -0.12, 0.12, 0.36])
+        b.bar("metal", at(t, off + d, 7.2), at(foot, off + d, 0.2), 0.09, iron, 4);
+    }
+    b.tube(
+      "metal",
+      Array.from({ length: 25 }, (_, i) =>
+        at(mix(first, last, i / 24), off, sag(mix(first, last, i / 24))),
+      ),
+      0.13,
+      5,
+      iron,
+    );
+    for (let i = 1; i < 24; i += 1) {
+      const t = mix(first, last, i / 24);
+      b.bar("metal", at(t, off, 0), at(t, off, sag(t)), 0.05, iron, 4);
+    }
+  }
+  for (const t of [first, last])
+    for (const y of [5.7, 6.7]) b.bar("metal", at(t, -3.5, y), at(t, 3.5, y), 0.12, iron, 5);
+}
+
 export function buildSkyline(b: City): void {
   const place = (x: number, z: number, draw: (b: City) => void): void => {
     b.district = tileOf("town", x, z);
@@ -703,4 +821,6 @@ export function buildSkyline(b: City): void {
   place(452, 188, crystal);
   place(-710, -420, hillStreet);
   place(490, -210, float);
+  place(-170, -40, andersonBridge);
+  place(-240, 30, cavenaghBridge);
 }

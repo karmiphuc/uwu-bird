@@ -47,7 +47,7 @@ function groundMaterial(t: CityTextures, shore: boolean): MeshPhysicalNodeMateri
   const patches = texture(t["grime.webp"], vec2(p.x.div(23), p.y.div(19))).r;
   const wide = texture(t["grime.webp"], vec2(p.x.div(171), p.y.div(139))).r;
 
-  const tar = texture(t["asphalt.webp"], p.div(4)).rgb.mul(vec3(0.92, 0.94, 0.98));
+  const tar = texture(t["asphalt.webp"], p.div(4)).rgb.mul(vec3(0.62, 0.64, 0.68));
   const slabs = mix(
     texture(t["bay-pavement.webp"], p.div(1.3)).rgb,
     texture(t["bay-pavement.webp"], vec2(p.x.add(p.y.mul(0.6)), p.y.sub(p.x.mul(0.6))).div(6.7))
@@ -55,14 +55,14 @@ function groundMaterial(t: CityTextures, shore: boolean): MeshPhysicalNodeMateri
     0.4,
   );
   // Broad bands of darker granite, as the promenades have them.
-  const tone = mix(vec3(0.34, 0.345, 0.35), vec3(0.5, 0.475, 0.44), smoothstep(0.35, 0.65, wide));
+  const tone = mix(vec3(0.25, 0.26, 0.27), vec3(0.37, 0.36, 0.345), smoothstep(0.35, 0.65, wide));
   const course = band(fract(p.x.add(p.y).div(9.9)).sub(0.5).mul(9.9), -0.33, 0.33).mul(0.16);
   const paving = slabs.mul(tone).mul(float(1).sub(course));
   const turf = (size: number) => texture(t["tex-grass.webp"], p.div(size)).rgb;
   const grass = turf(1.7)
     .mul(0.45)
     .add(turf(7.9).mul(0.55))
-    .mul(mix(vec3(0.36, 0.46, 0.2), vec3(0.47, 0.53, 0.25), smoothstep(0.35, 0.7, wide)));
+    .mul(mix(vec3(0.26, 0.31, 0.15), vec3(0.34, 0.37, 0.19), smoothstep(0.35, 0.7, wide)));
 
   const onRoad = inside(road);
   const onLawn = inside(lawn).mul(float(1).sub(onRoad));
@@ -323,15 +323,22 @@ function buildBridges(b: City): void {
       // Off the ground a little, so the ramp's foot does not flicker with the street.
       const y = 0.03;
       // `side` points to the left seen from above with z down, so the deck runs from + to -.
-      strip(way.f === 1 ? "paving" : "asphalt", half, y, -half, y, 0xffffff);
+      strip(
+        way.f === 1 ? "paving" : "asphalt",
+        half,
+        y,
+        -half,
+        y,
+        way.f === 1 ? 0xc9c9c6 : 0xaeb2b8,
+      );
       for (const s of [1, -1]) {
         const [o, w] = [half * s, (half + 0.25) * s];
         const flip = s > 0;
         const run2 = (a: number, ya: number, c: number, yc: number, color: number): void =>
           flip ? strip("concrete", a, ya, c, yc, color) : strip("concrete", c, yc, a, ya, color);
-        run2(w, -thick, w, rail, 0xd6d1c5);
-        run2(w, rail, o, rail, 0xe2ddd2);
-        run2(o, rail, o, y, 0xcdc8bc);
+        run2(w, -thick, w, rail, 0xb9bbb9);
+        run2(w, rail, o, rail, 0xc6c8c6);
+        run2(o, rail, o, y, 0xb2b4b2);
       }
       strip("concrete", -half - 0.25, -thick, half + 0.25, -thick, 0xa9a59b);
       const [lo, hi] = [Math.min(p.y, q.y), Math.max(p.y, q.y)];

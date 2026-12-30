@@ -6,4 +6,8 @@ import {
   exposureSettings as coreExposureSettings,
 } from "@threenative/core";
 export type { IExposureSettings } from "@threenative/core";
-export const exposureSettings: Readonly<IExposureSettings> = { ...coreExposureSettings };
+export const exposureSettings: Readonly<IExposureSettings> = {
+  ...coreExposureSettings,
+  // Most of a stop under the starter: white walls and pale paving burned out beside photographs.
+  key: 0.21,
+};

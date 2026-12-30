@@ -63,9 +63,9 @@ export function createWater(
   // Ripples too small for a far pixel turn into roughness instead of glitter noise.
   const near = float(1).sub(smoothstep(30, 260, away));
   const tilt = slope(p, 19, 0.011, 0.006)
-    .mul(0.34)
-    .add(slope(turned, 6.3, -0.021, 0.017).mul(near.mul(0.3).add(0.06)))
-    .add(slope(p, 1.9, 0.05, 0.036).mul(near.mul(0.26)));
+    .mul(0.24)
+    .add(slope(turned, 6.3, -0.021, 0.017).mul(near.mul(0.21).add(0.05)))
+    .add(slope(p, 1.9, 0.05, 0.036).mul(near.mul(0.2)));
   const normal = normalize(vec3(tilt.x, 1, tilt.y));
   const material = new MeshStandardNodeMaterial({ metalness: 0, roughness: 0.12 });
   material.name = "Bay";
@@ -74,7 +74,7 @@ export function createWater(
   material.normalNode = transformNormalToView(normal);
   material.roughnessNode = mix(float(0.3), float(0.13), near);
   const drift = texture(grime, p.div(61).add(time.mul(0.002))).r;
-  material.colorNode = mix(vec3(0.012, 0.05, 0.05), vec3(0.03, 0.085, 0.072), drift);
+  material.colorNode = mix(vec3(0.007, 0.016, 0.0085), vec3(0.016, 0.028, 0.015), drift);
   const facing = saturate(dot(normal, eye.div(away)));
   const fresnel = pow(float(1).sub(facing), 5).mul(0.98).add(0.02);
   if (mirror !== undefined) material.emissiveNode = mirror.reflectionAt(tilt.mul(0.1)).mul(fresnel);

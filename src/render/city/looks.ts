@@ -12,11 +12,11 @@ type Look = Patch | false | ((h: IBuilding) => Patch | false);
 const financial = glaze(1.5, 4.2, 0.95, 0.74, 1, 0.05, 1, 0.92, 0x4f86b8);
 const financialDark = glaze(1.5, 4.2, 0.95, 0.7, 1, 0.05, 1, 0.9, 0x34587e);
 const balconies = glaze(4.4, 3.5, 0.92, 0.66, 3, 0.05, 0, 0.8, 0x3c556c);
-const sail = glaze(3.2, 3.4, 0.9, 0.7, 2, 0.06, 0.6, 0.85, 0x8fa9b6);
-const greenGlass = glaze(1.6, 4.1, 0.95, 0.72, 1, 0.05, 1, 0.9, 0x5f7a78);
-const paleGlass = glaze(1.6, 4.1, 0.95, 0.66, 1, 0.05, 1, 0.88, 0x8ea6a6);
+const sail = glaze(3.2, 3.4, 0.9, 0.7, 2, 0.06, 0.6, 0.85, 0x6d93a8);
+const greenGlass = glaze(1.6, 4.1, 0.95, 0.72, 1, 0.05, 1, 0.9, 0x3b6872);
+const paleGlass = glaze(1.6, 4.1, 0.95, 0.66, 1, 0.05, 1, 0.88, 0x6b8e98);
 const asia = glaze(1.5, 4.2, 0.96, 0.78, 1, 0.04, 1, 0.92, 0x3f6a94, 0.16);
-const ocean = glaze(3, 4.3, 1, 0.6, 4, 0.03, 0.5, 0.88, 0x7f9a9c);
+const ocean = glaze(3, 4.3, 1, 0.6, 4, 0.03, 0.5, 0.88, 0x5d8691);
 export const SMOKE = glaze(1.5, 4, 0.94, 0.74, 1, 0.06, 1, 0.8, 0x3a4248);
 const uob = glaze(2.9, 4.05, 0.58, 0.56, 1, 0.06, 0, 0.75, 0x4a5a66);
 const facet = glaze(3, 4.2, 1, 0.66, 2, 0.03, 0.8, 0.9, 0x66757e);
@@ -42,6 +42,7 @@ const stoneGrid = glaze(3, 4, 0.72, 0.5, 1, 0.05, 0, 0.85, 0x4f6a80);
 const louvres = glaze(1.5, 3.8, 0.8, 0.6, 1, 0.05, 0, 0.7, 0x4c5a60);
 const suntec = glaze(3, 4, 0.8, 0.52, 2, 0.05, 0, 0.8, 0x4d6b78);
 const hotelFront = glaze(4.2, 3.2, 0.76, 0.6, 2, 0.05, 0, 0.6, 0x4a5458);
+const ritz = glaze(4.6, 3.3, 0.52, 0.5, 1, 0.05, 0, 0.7, 0x4f6470);
 const jungle = glaze(3, 3.6, 0.96, 0.6, 2, 0.04, 0.4, 0.8, 0x4c6266);
 
 const loggia = glaze(4.3, 3.2, 0.9, 0.62, 1, 0.05, 0, 0.35, 0x35393a);
@@ -56,9 +57,9 @@ const officeGlass = glaze(1.5, 4, 0.94, 0.7, 1, 0.05, 1, 0.88, 0x5b7484);
 const marinaSquare = (h: IBuilding): Patch => {
   const [x, z] = [(h.p[0] as number) / 10, (h.p[1] as number) / 10];
   // Mandarin Oriental: a fan of white galleries. Parkroyal: grey loggias between blank wings.
-  if (x > 375 && x < 455 && z > -450 && z < -400 && h.t > 20) return { c: 0xdcdad2, s: loggia };
-  if (x > 240 && x < 320 && z < -490 && h.t > 15) return { c: 0xbfb9b0, s: loggia };
-  return { c: 0xd6d1c6, s: mallFront };
+  if (x > 375 && x < 455 && z > -450 && z < -400 && h.t > 20) return { c: 0xe2e4e4, s: loggia };
+  if (x > 240 && x < 320 && z < -490 && h.t > 15) return { c: 0xc6c8c8, s: loggia };
+  return { c: 0xc9cbca, s: mallFront };
 };
 
 /** By the name of the part, else by the building it belongs to. */
@@ -94,20 +95,20 @@ export const LOOKS: Readonly<Record<string, Look>> = {
   },
   w116905047: { c: 0x39465a, s: balconies, t: 206 },
   w393092728: { c: 0xb9c3c8, s: balconies },
-  "Marina Bay Tower": { c: 0xc3cdd0, r: 1, rd: 200, rh: 26, s: sail },
-  "Central Park Tower": { c: 0xc3cdd0, r: 1, rd: 20, rh: 22, s: sail },
-  "One Raffles Quay North Tower": { c: 0x4c5e5c, s: greenGlass },
-  "One Raffles Quay South Tower": { c: 0x5c7674, s: paleGlass },
+  "Marina Bay Tower": { c: 0x8399a6, r: 1, rd: 200, rh: 26, s: sail },
+  "Central Park Tower": { c: 0x8399a6, r: 1, rd: 20, rh: 22, s: sail },
+  "One Raffles Quay North Tower": { c: 0x2c4c55, s: greenGlass },
+  "One Raffles Quay South Tower": { c: 0x466e70, s: paleGlass },
   "One Raffles Quay": { c: 0x5c7674, s: paleGlass },
   "Asia Square": (h) => (h.t < 30 ? { c: 0xc9d2d6, s: silver } : { c: 0xe8eef2, s: asia }),
   "Marina One Residences - Garden Tower": { c: 0x596a78, s: jungle },
   "Marina One Residences - Park Tower": { c: 0x596a78, s: jungle },
   "Marina One Offices": { c: 0x596a78, s: jungle },
   "IOI Central Boulevard Towers": { c: 0x8aa0ae, s: silver },
-  "Ocean Financial Centre": { c: 0xdfe8e6, s: ocean },
-  "OUE Bayfront": { c: 0x5b5f64, s: lines, t: 88 },
+  "Ocean Financial Centre": { c: 0x8fb0ae, s: ocean },
+  "OUE Bayfront": { c: 0x343a42, s: lines, t: 88 },
   "OUE Tower": false,
-  "NTUC Centre": { c: 0x4c5e5c, s: greenGlass },
+  "NTUC Centre": { c: 0x2c4c55, s: greenGlass },
   // Raffles Place.
   "UOB Plaza Tower 1": { c: 0xcfd0cc, s: uob },
   "UOB Plaza Tower 2": { c: 0xcfd0cc, s: uob },
@@ -115,9 +116,9 @@ export const LOOKS: Readonly<Record<string, Look>> = {
   w335574380: { c: 0xcfd0cc, s: uob },
   "One Raffles Place Tower 1": false,
   "One Raffles Place Tower 2": { c: 0x9fb0bc, s: facet },
-  "Republic Plaza": { c: 0x5a504c, s: republic },
+  "Republic Plaza": { c: 0x3b434e, s: republic },
   CapitaSpring: (h) => (h.b > 30 ? false : { c: 0x9da3a9, s: FINS }),
-  CapitaGreen: (h) => ({ c: 0xd5dad8, s: garden, t: Math.min(h.t, 206) }),
+  CapitaGreen: (h) => ({ c: 0x8fa8a6, s: garden, t: Math.min(h.t, 206) }),
   "OCBC Bank": (h) => ({ c: 0xd2ccbe, s: h.b > 10 ? grille : slots }),
   Maybank: { c: 0xc3d0dc, s: ribbon },
   BOC: { c: 0xeeeeea, s: whitePunched },
@@ -127,9 +128,9 @@ export const LOOKS: Readonly<Record<string, Look>> = {
   "Hitachi Tower": { c: 0xe6ebee, s: ribbon },
   "CIMB Plaza": { c: 0xe6ebee, s: ribbon },
   "MYP Centre": (h) => ({ c: 0xc9d6d4, s: h.b > 85 ? silver : greenGlass }),
-  HSBC: { c: 0xe4e4de, s: quay21 },
+  HSBC: { c: 0xa9c0bd, s: quay21 },
   "The Arcade": { c: 0x8d8a86, s: slots },
-  "Tung Centre": { c: 0x4c5e5c, s: greenGlass },
+  "Tung Centre": { c: 0x2c4c55, s: greenGlass },
   "6 Raffles Quay": { c: 0x5a6a5c, s: greenGlass },
   "Hong Leong Building": { c: 0x6a5a50, s: granite },
   "18 Robinson": { c: 0x5c7486, s: facet },
@@ -175,7 +176,7 @@ export const LOOKS: Readonly<Record<string, Look>> = {
   "Suntec Tower 4": { c: 0xc9cfcd, s: suntec },
   "Suntec Tower 5": { c: 0xc9cfcd, s: suntec },
   "Marina Square": marinaSquare,
-  w9964358: { c: 0xd3cdc2, s: hotelFront },
+  w9964358: { c: 0xdadddf, s: ritz },
   "Suntec Singapore Convention & Exhibition Centre": {
     c: 0xcdd3d2,
     s: officeGlass,
@@ -214,7 +215,7 @@ export const LOOKS: Readonly<Record<string, Look>> = {
   Chamber: { c: 0xcfc6b4, s: classic },
   "The Arts House": { c: 0xefeade, r: 3, rc: 0xb8593a, rh: 4, s: classic },
   "Central Fire Station": { c: 0xb4604c, s: classic },
-  "The Fullerton Bay Hotel": { c: 0x8d877b, s: mullions },
+  "The Fullerton Bay Hotel": { c: 0x5b6665, s: mullions },
   "F1 Pit Building": { c: 0xd0d3d4, s: mallFront },
   "Singapore Conference Hall": { c: 0xc8bba4, s: mullions },
   "SGX Centre": { c: 0xb4babc, s: officeGlass },

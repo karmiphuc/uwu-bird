@@ -25,7 +25,8 @@ import { fileURLToPath } from "node:url";
 const SIZE = 9;
 
 /** The grade itself, in display-referred [0, 1] — which is what a `.cube` is written against. */
-const CONTRAST = 1.06;
+// Stronger than the starter's 1.06: beside photographs of the real bay the town looked washed out.
+const CONTRAST = 1.26;
 
 /**
  * The pivot is mid-grey, and that is most of what makes this a default rather than a look. A pivot
@@ -35,7 +36,7 @@ const CONTRAST = 1.06;
  * read like on screen. Anchored at 0.5 it darkens below the middle, brightens above it, and keeps
  * the blacks where they were.
  */
-const PIVOT = 0.5;
+const PIVOT = 0.62;
 
 /**
  * The channel mixer, and deliberately the smallest one that is still a grade.
@@ -47,7 +48,7 @@ const PIVOT = 0.5;
  * less on concrete and on sky alike, which is what `__tests__/grade.spec.ts` pins. A game that
  * wants the warm look names its own gain here.
  */
-const GAIN = { b: 0.9975, g: 1, r: 1.0025 };
+const GAIN = { b: 1.03, g: 1, r: 0.975 };
 
 /**
  * Contrast about a pivot: a power function that leaves the pivot alone and darkens below it. This
