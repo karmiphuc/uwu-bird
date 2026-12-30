@@ -21,7 +21,7 @@ const greenGlass = glaze(1.6, 4.1, 0.95, 0.86, 1, 0.05, 1, 0.9, 0x587f84);
 const seaGlass = glaze(1.6, 4.1, 1, 0.82, 1, 0.04, 0.85, 0.7, 0x486468);
 const paleGlass = glaze(1.6, 4.1, 0.95, 0.66, 1, 0.05, 1, 0.88, 0x6b8e98);
 const asia = glaze(1.5, 4.2, 0.96, 0.78, 1, 0.04, 1, 0.92, 0x3f6a94, 0.16);
-const ocean = glaze(1.5, 4.3, 1, 0.79, 1, 0.016, 0.46, 0.67, 0x50736c);
+const ocean = glaze(1.5, 4.3, 1, 0.79, 1, 0.012, 0.15, 0.65, 0x385852);
 /** The tall dark glass of a hall between thin pale bars. */
 export const HALL = glaze(4, 1.25, 0.985, 0.94, 1, 0.02, 1, 0.85, 0x3c5a68);
 export const SMOKE = glaze(1.5, 4, 0.94, 0.74, 1, 0.06, 1, 0.8, 0x3a4248);
@@ -30,11 +30,11 @@ const facet = glaze(3, 4.2, 1, 0.66, 2, 0.03, 0.8, 0.9, 0x66757e);
 const republic = glaze(3.1, 4.2, 0.94, 0.8, 2, 0.05, 0.8, 0.88, 0x5e809f);
 export const FINS = glaze(1.2, 4.2, 0.5, 0.96, 1, 0.02, 0.8, 0.8, 0x2f363c);
 /** Continuous pale slabs between ribbons of dark glass. */
-export const verdant = glaze(1.6, 4, 0.96, 0.93, 1, 0.025, 0.35, 0.46, 0x2f3a3c);
+export const verdant = glaze(4.8, 4, 1, 0.9, 1, 0, 0.25, 0.54, 0x344e4e);
 /** Dark green glass between slender upright ribs. */
 export const upright = glaze(1.5, 4.2, 0.95, 0.985, 1, 0.01, 0.48, 0.4, 0x30484a);
 const grille = glaze(2.6, 3.6, 1, 0.66, 1, 0.045, 0, 0.25, 0x20262e);
-const georgeGlass = glaze(1.5, 4.2, 1, 0.72, 1, 0.02, 0.8, 0.45, 0x5b7580);
+const georgeGlass = glaze(1.5, 4.2, 1, 0.72, 1, 0.02, 0.8, 0.45, 0x596066);
 const ribbon = glaze(6, 4, 1, 0.56, 4, 0.03, 0, 0.85, 0x4a6680);
 export const STRIPES = glaze(6, 5.2, 1, 0.52, 4, 0.02, 0.3, 0.7, 0x3f5a70);
 const cage = glaze(1.5, 3.95, 1, 0.62, 1, 0.035, 0.3, 0.45, 0x2c4257);
@@ -53,16 +53,16 @@ export const QUAY_BOW = glaze(1.4, 3.8, 1, 0.985, 1, 0.04, 0.55, 0.56, 0x47656f,
 /** Bare wall. */
 export const BLANK = glaze(6, 4, 0.01, 0.01, 1, 0.01, 0, 0.1);
 export const SINGTEL = glaze(1.45, 3.9, 0.94, 0.16, 1, 0, 0.2, 0.1, 0x74736f);
-export const BANK = glaze(1.5, 3.9, 1, 0.46, 1, 0.035, 0.2, 0.55, 0x4a5d66, 0.02);
+export const BANK = glaze(1.5, 3.9, 1, 0.52, 1, 0.025, 0.2, 0.45, 0x54796f);
 const pinstripe = glaze(3.2, 4, 0.42, 0.98, 1, 0.04, 0, 0.8, 0x39485a);
 const granite = glaze(4.4, 3.95, 0.92, 0.46, 3, 0.05, 0, 0.6, 0x4a5750);
 const whiteBand = glaze(6, 4, 1, 0.42, 4, 0.035, 0, 0.85, 0x3d5266);
 const reclad = glaze(1.6, 4, 0.94, 0.8, 1, 0.05, 1, 0.55, 0x566a7a);
 export const LINES = glaze(3, 4.4, 1, 0.94, 2, 0.005, 0.84, 0.48, 0x34363c);
-export const STAMFORD = glaze(5, 3, 0.9, 0.79, 3, 0.035, 0, 0.25, 0x1e272d);
+export const STAMFORD = glaze(5, 3, 0.7, 0.55, 3, 0.055, 0, 0.25, 0x27353d);
 const gold = glaze(3.4, 3.5, 0.9, 0.66, 2, 0.05, 0, 0.85, 0x9a8a60);
 const silver = glaze(1.5, 4.1, 0.9, 0.76, 1, 0.05, 1, 0.9, 0x7d97a4);
-export const FAIRMONT = glaze(5.5, 3, 0.8, 0.76, 3, 0.04, 0, 0.2, 0x14191c);
+export const FAIRMONT = glaze(5.5, 3, 0.7, 0.55, 3, 0.055, 0, 0.25, 0x27353d);
 export const PAIRS = glaze(3.2, 3.8, 0.56, 0.4, 2, 0.2, 0, 0.45, 0x30363b);
 export const PIER = glaze(2.4, 4.2, 0.5, 0.5, 1, 0.05, 0, 0.8, 0x2b343a);
 const slab = glaze(6, 3.9, 1, 0.4, 4, 0.03, 0, 0.8, 0x363f46);
@@ -84,18 +84,18 @@ const officeGlass = glaze(1.5, 4, 0.94, 0.7, 1, 0.05, 1, 0.88, 0x5b7484);
 export const RAFFLES = glaze(3, 4.2, 1, 0.91, 2, 0.01, 0.4, 0.15, 0x434f4d);
 export const RAFFLES_CROWN = glaze(4, 4.2, 1, 0.96, 1, 0, 0.4, 0.1, 0x8b9694);
 export const LOUNGE = glaze(5, 4, 1, 0.97, 3, 0.065, 0, 0.2, 0x4a5262);
-export const BLUE_BANDS = glaze(6, 5.2, 1, 0.52, 4, 0.02, 0, 0.7, 0x325a72);
+export const BLUE_BANDS = glaze(6, 5.2, 1, 0.52, 4, 0.02, 0, 0.7, 0x6f8294);
 const battery = glaze(6, 3.9, 0.84, 0.4, 4, 0.04, 0, 0.66, 0x55706c);
 export const TRIPLES = glaze(4.2, 4.1, 0.68, 0.75, 3, 0.2, 0, 0.45, 0x30363b);
 const sailWest = glaze(3.2, 3.4, 0.9, 0.76, 2, 0.04, 0.58, 0.45, 0x55696e, 0.08);
-export const oceanSide = glaze(1.5, 4.3, 1, 0.79, 1, 0.016, 0.46, 0.58, 0x3e5856);
+export const oceanSide = glaze(1.5, 4.3, 1, 0.79, 1, 0.012, 0.15, 0.58, 0x36504c);
 
 export const NOTCHES = glaze(2.2, 3.9, 1, 1.6 / 3.9, 1, 0, 0.2, 0.1, 0x2b2d30);
 export const BOC_TALL = glaze(3, 4.1, 1.3 / 3, 2.5 / 4.1, 1, 0, 0, 0.2, 0x33383c);
 export const BOC_SMALL = glaze(3, 4.1, 0.5, 1.9 / 4.1, 1, 0, 0, 0.2, 0x5d6266);
 export const BOC_SCREEN = glaze(2.4, 3, 0.6, 0.5, 3, 0.32, 0, 0.1, 0x535658);
-const navy = glaze(4.4, 3.5, 0.98, 0.88, 3, 0.035, 0.9, 0.76, 0x3a6a94);
-export const PLAZA = glaze(3.1, 4.2, 0.94, 0.8, 2, 0.05, 0.8, 0.88, 0x557a96);
+export const PLAZA = glaze(3.1, 4.2, 0.94, 0.8, 2, 0.05, 0.8, 0.82, 0x475f69);
+const navy = glaze(4.4, 3.5, 1, 0.985, 3, 0.025, 0.9, 0.76, 0x3a6a94);
 
 /** The hotels round Marina Square share one outline on the map; where a part lies tells which it is. */
 const marinaSquare = (h: IBuilding): Patch => {
@@ -150,7 +150,7 @@ export const LOOKS: Readonly<Record<string, Look>> = {
   "Marina One Offices": { c: 0x93a9b3, s: paleGlass },
   "IOI Central Boulevard Towers": { c: 0x8aa0ae, s: silver },
   "Ocean Financial Centre": (h) =>
-    h.t === 195 ? { c: 0x899f98, s: oceanSide } : { c: 0xbcd6cb, s: ocean },
+    h.t === 195 ? { c: 0xc4cec9, s: oceanSide } : { c: 0xe2e6df, s: ocean },
   "OUE Bayfront": false,
   "OUE Tower": false,
   "NTUC Centre": (h) => (h.t > 100 ? false : { c: 0x859692, s: upright }),
@@ -166,8 +166,8 @@ export const LOOKS: Readonly<Record<string, Look>> = {
     h.b > 270
       ? false
       : {
-          c: 0x4a6478,
-          rc: 0x47565f,
+          c: 0x435b63,
+          rc: 0x435b63,
           s: h.t < 30 ? granite : PLAZA,
           t: Math.min(h.t, 262),
           ...(h.t === 275 ? { r: 1, rh: 0 } : {}),
@@ -241,10 +241,7 @@ export const LOOKS: Readonly<Record<string, Look>> = {
   w172368145: false,
   "PARKROYAL COLLECTION Pickering, Singapore": (h) =>
     h.b > 33 ? { c: 0x5c6e78, s: officeGlass } : h.t === 26 ? { c: 0xa3937c, s: terraces } : false,
-  "One George Street": (h) =>
-    h.b === 121
-      ? { b: 139, t: 146, c: 0x6f6862, s: FINS }
-      : h.t === 26.6 && { t: 139, c: 0x66717d, s: georgeGlass },
+  "One George Street": (h) => h.t === 26.6 && { t: 113, r: 1, rh: 0, c: 0x606870, s: georgeGlass },
   // City Hall and Marina Centre.
   "Esplanade Theatres on the Bay": { c: 0xb48f80, s: 2 },
   "Swissôtel The Stamford": false,

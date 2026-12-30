@@ -78,7 +78,11 @@ function groundMaterial(t: CityTextures, shore: boolean): MeshPhysicalNodeMateri
   // Broad bands of darker granite, as the promenades have them.
   const tone = mix(vec3(0.25, 0.26, 0.27), vec3(0.37, 0.36, 0.345), smoothstep(0.35, 0.65, wide));
   const course = band(fract(p.x.add(p.y).div(9.9)).sub(0.5).mul(9.9), -0.33, 0.33).mul(0.16);
-  const paving = slabs.mul(tone).mul(float(1).sub(course));
+  const south = step(-260, p.x)
+    .mul(step(p.x, 140))
+    .mul(step(480, p.y))
+    .mul(smoothstep(-7, -3, water));
+  const paving = slabs.mul(mix(tone, vec3(0.69, 0.68, 0.65), south)).mul(float(1).sub(course));
   const turf = (size: number) => texture(t["tex-grass.webp"], p.div(size)).rgb;
   const blades = turf(1.7).mul(0.45).add(turf(7.9).mul(0.55));
   // Mown lawns under this sun are pale and dusty, not the green of the picture.
@@ -194,15 +198,19 @@ function farTowns(): Mesh {
   // The depth in the band says how much air lies before a block.
   const air = saturate(positionWorld.sub(cameraPosition).length().sub(WALL).div(DEEP));
   const side = saturate(normalWorld.dot(vec3(SUN_DIRECTION.x, SUN_DIRECTION.y, SUN_DIRECTION.z)));
-  const bands = step(0.42, fract(positionWorld.x.add(positionWorld.z.mul(0.83)).div(11)));
-  // Every third storey reads as a line from this far.
-  const rows = step(0.36, fract(positionWorld.y.div(9)))
-    .mul(0.16)
-    .add(0.84);
+  // Slabs with long galleries show their storeys, point blocks the dark gaps between their stacks of
+  // flats: never both, or they look like checked cloth.
+  const slab = step(0.5, fract(attribute<"vec3">("instanceTint", "vec3").r.mul(977)));
+  const gaps = step(0.3, fract(positionWorld.x.add(positionWorld.z.mul(0.83)).div(17)))
+    .mul(0.5)
+    .add(0.5);
+  const rows = step(0.45, fract(positionWorld.y.div(6)))
+    .mul(0.42)
+    .add(0.58);
   const lit = side
     .mul(0.62)
     .add(0.4)
-    .mul(mix(bands.mul(0.34).add(0.66).mul(rows), float(0.9), step(0.5, normalWorld.y)));
+    .mul(mix(mix(gaps, rows, slab), float(0.95), step(0.5, normalWorld.y)));
   material.colorNode = mix(
     attribute<"vec3">("instanceTint", "vec3").mul(lit),
     vec3(0.33, 0.368, 0.405),
@@ -219,7 +227,10 @@ function farTowns(): Mesh {
   let n = 0;
   const put = (colour: number): void => {
     mesh.setMatrixAt(n, at);
-    c.set(colour).toArray(tint, n * 3);
+    // No two are of quite the same paint.
+    c.set(colour)
+      .multiplyScalar(0.86 + 0.2 * rand(n, 3))
+      .toArray(tint, n * 3);
     n += 1;
   };
   for (let i = 0; i < real; i += 1) {
@@ -473,6 +484,7 @@ const inStair = (x: number, z: number): boolean => x > -533.7 && x < -529 && z <
 const PROUD = 0.32;
 function buildQuays(b: City): void {
   const south = (x: number, z: number): boolean => x > -260 && x < 140 && z > 480;
+  const granite = 0xb4b3ad;
   for (const q of QUAYS) {
     for (let i = 0; i + 3 < q.length; i += 2) {
       const [ax, az, bx, bz] = q.slice(i, i + 4) as [number, number, number, number];
@@ -493,7 +505,7 @@ function buildQuays(b: City): void {
           const old = nearBank(p.x, p.z);
           const bay = south(p.x, p.z);
           const stone = bay
-            ? 0x9aa3a8
+            ? granite
             : far
               ? 0x7d7669
               : old
@@ -501,7 +513,7 @@ function buildQuays(b: City): void {
                 : plain
                   ? 0x9b968b
                   : 0x7f8080;
-          const key = plain || bay || old ? "concrete" : "stone";
+          const key = bay ? "plain" : plain || old ? "concrete" : "stone";
           b.face(key, V(r.x, BED, r.z), p.clone().sub(r), V(0, -BED, 0), stone);
           const [h, g] = [rise(r.x, r.z), rise(p.x, p.z)];
           if (h + g > 0)
@@ -550,9 +562,10 @@ function buildQuays(b: City): void {
       if (long < 0.01) continue;
       const [u0, u1] = [run / 3, (run += long) / 3];
       b.district = tileOf("quay", ...(line[i] as [number, number]));
+      const bay = south(...(line[i] as [number, number]));
       const lip = (out: number, y: number, back: number, top: number, color: number): void =>
         b.quad(
-          "concrete",
+          bay ? "plain" : "concrete",
           [at(i + 1, out, y), at(i, out, y), at(i, back, top), at(i + 1, back, top)],
           [
             [u1, 0],
@@ -564,8 +577,8 @@ function buildQuays(b: City): void {
         );
       const old = nearBank(...(line[i] as [number, number]));
       const far = farBank(...(line[i] as [number, number]));
-      if (south(...(line[i] as [number, number]))) {
-        const stone = 0x9aa3a8;
+      if (bay) {
+        const stone = granite;
         lip(-0.5, 0.05, -0.5, 0, stone);
         lip(0.08, 0.05, -0.5, 0.05, stone);
         lip(0.08, -0.65, 0.08, 0.05, stone);
@@ -581,6 +594,55 @@ function buildQuays(b: City): void {
       lip(-0.5, 0.05, -0.5, 0, edge);
     }
   }
+
+  // The straight quay from (11.4, 651.8) to (139.3, 733.5). Local -Z is water.
+  b.district = tileOf("quay", 100, 700);
+  b.at(11.4, 0, 651.8, Math.atan2(-81.7, 127.9), () => {
+    const white = 0xdadbd7;
+    const bow: Line = Array.from({ length: 13 }, (_, i) => {
+      const x = (i - 6) * 5;
+      const z = -0.6 - 8 * (1 - (x / 30) ** 2);
+      if (i > 0 && i < 12) {
+        b.lathe(
+          "plain",
+          116 + x,
+          z + 0.7,
+          [
+            [0.28, BED],
+            [0.28, -0.38],
+          ],
+          6,
+          0x818589,
+        );
+        b.pillar(116 + x, BED, z + 0.7, 0.28, -0.38 - BED);
+      }
+      return [116 + x, z];
+    });
+    const deck: Line = [[86, 0.6], ...bow, [146, 0.6]];
+    b.poly(
+      "paving",
+      deck.map(([x, z]) => V(x, 0.12, z)),
+      white,
+    );
+    b.poly(
+      "plain",
+      deck.map(([x, z]) => V(x, -0.38, z)),
+      0x75787b,
+      [],
+      true,
+    );
+    b.prism(deck, -0.38, 0.12);
+    deck.forEach(([x, z], i) => {
+      const [a, c] = deck[(i + 1) % deck.length] as Line[number];
+      b.face("plain", V(a, -0.38, c), V(x - a, 0, z - c), V(0, 0.5, 0), white);
+    });
+    for (const x of [52, 74]) {
+      b.box("plain", x, -2.45, -7, 3.8, 0.8, 12.6, { color: white, skip: "y" });
+      b.solid(x, -2.45, -7, 3.8, 0.8, 12.6);
+      for (const side of [-2.1, 2.1]) b.cylinder("plain", x + side, BED, -12, 0.16, 3.6, 6, white);
+    }
+    for (let x = 8; x < 150; x += 12) b.cylinder("plain", x, 0, 2, 0.085, 11, 6, white, 0.045);
+  });
 }
 
 /** Quay lines as points, cut to what `test` keeps. */
@@ -616,7 +678,7 @@ function steps(
   riser: number,
 ): void {
   const old = key === "stone";
-  const stone = 2.3;
+  const stone = 1.75;
   const shore = old
     ? blocks(
         edge.filter(([x, z], i) => {
@@ -635,9 +697,9 @@ function steps(
         return [Math.sin(yaw), Math.cos(yaw)];
       })
     : sideways(shore);
-  const courses = old ? 9 : count;
-  const tread = old ? 0.4 : wide;
-  const height = old ? 0.26 : drop;
+  const courses = old ? 13 : count;
+  const tread = old ? 0.28 : wide;
+  const height = old ? 0.18 : drop;
   const at = (i: number, out: number, y: number): Vector3 => {
     const [p, s] = [shore[i], side[i]] as [Line[number], Line[number]];
     return V(p[0] - s[0] * out, y, p[1] - s[1] * out);
@@ -659,38 +721,46 @@ function steps(
         [u1, v + h],
       ];
       const g = i + 1;
-      // A single dark bed shows through the joints and the occasional missing block.
+      // A single dark bed shows through the joints.
       if (old && k === 0) {
         const toe = courses * tread + 0.15;
         b.quad(
           "plain",
           [at(g, toe, -2.95), at(i, toe, -2.95), at(i, 0, -0.5), at(g, 0, -0.5)],
           uv(1),
-          0x302c29,
+          0x544c41,
         );
       }
-      if (old && rand(i, k, 7) < 0.028) continue;
-      // The last two treads are still above the water at -2.3 m.
+      // The last course just breaks the water at -2.3 m.
       const y = old ? -0.1 - height * k : -drop * (k + 1);
-      const tilt = old && rand(i, k, 1) < 0.06 ? 0.065 : 0;
-      const f = near + tread + (old ? (rand(i, k, 2) - 0.5) * 0.14 : 0);
-      const back = old && k > 0 ? near - 0.1 : near;
+      const tilt = old && rand(i, k, 1) < 0.08 ? 0.018 : 0;
+      const lip = (j: number): number => 0.05 + rand(j, k, 2) * 0.2;
+      const f = near + tread + (old ? lip(i) : 0);
+      const back = near;
       // Neighbours share the stagger of the joint, leaving a narrow gap.
       const end = (j: number, d: number, h: number): Vector3 => {
         const level = j === g ? h + tilt : h;
         const point = at(j, d, level);
         if (!old) return point;
         const gap = j === i ? 0.022 : -0.022;
-        const shift = (rand(j, k, 4) - 0.5) * 0.75;
-        const offset = (j === 0 || j === shore.length - 1 ? 0 : shift) + gap;
-        return point.lerp(at(j + (offset > 0 ? 1 : -1), d, level), Math.abs(offset) / stone);
+        // Share the available length between the two ends, including on bends.
+        const left = at(Math.max(0, j - 1), d, level);
+        const right = at(Math.min(shore.length - 1, j + 1), d, level);
+        const a = point.distanceTo(left);
+        const c = point.distanceTo(right);
+        const limit = Math.max(
+          0,
+          Math.min(0.33, 1.21 - Math.max(a, c) / 2, Math.min(a, c) / 2 - 0.43),
+        );
+        const offset = (rand(j, k, 4) * 2 - 1) * limit + gap;
+        return point.lerp(offset > 0 ? right : left, Math.abs(offset) / (offset > 0 ? c : a));
       };
       const wet = k >= courses - 2;
       const tone = !old
         ? top
         : (wet
-            ? [0x444131, 0x494635, 0x4d4a38, 0x524e3b, 0x56533e]
-            : [0x6e6053, 0x756658, 0x7c6d5e, 0x837363, 0x8a7969])[Math.floor(rand(i, k, 3) * 5)];
+            ? [0x313122, 0x393923, 0x40402c, 0x48462e, 0x494a32]
+            : [0x675f55, 0x72685a, 0x786f62, 0x84796b, 0x928779])[Math.floor(rand(i, k, 3) * 5)];
       b.quad(
         "concrete",
         [end(g, f, y), end(i, f, y), end(i, back, y), end(g, back, y)],
@@ -704,16 +774,27 @@ function steps(
         uv(height / 3),
         old ? tone : riser,
       );
-      if (old)
+      if (old) {
+        // Only the projecting stone needs an end face at each joint.
         for (const j of [i, g]) {
+          if (j > 0 && j < shore.length - 1 && lip(i) < lip(j === i ? i - 1 : g)) continue;
           const [a, c] = j === i ? [f, back] : [back, f];
           b.quad(
             "concrete",
             [end(j, a, foot), end(j, c, foot), end(j, c, y), end(j, a, y)],
             uv(height / 3),
-            tone,
+            0x575046,
           );
         }
+        if (!wet && rand(i, k, 7) < 0.012) {
+          const tuft = end(i, f - 0.04, y + 0.16);
+          b.panel("broadLeaf", tuft.x, tuft.y, tuft.z, 0.4, 0.4, [0, 0, 1024, 1024], {
+            yaw: Math.atan2(q[1] - p[1], p[0] - q[0]),
+            both: true,
+            color: 0x909553,
+          });
+        }
+      }
     }
   }
 }

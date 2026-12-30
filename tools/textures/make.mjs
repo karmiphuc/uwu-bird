@@ -122,12 +122,12 @@ const jobs = {
       const a = (base * Math.PI) / 180;
       const reach = range(300, 430);
       twigs += `<path d="M512 960Q${f(512 + Math.cos(a) * reach * 0.5)} ${f(900 + Math.sin(a) * reach * 0.6)} ${f(512 + Math.cos(a) * reach)} ${f(930 + Math.sin(a) * reach)}" stroke="#57452f" stroke-width="7" fill="none"/>`;
-      for (let i = 1; i <= 5; i += 1) {
-        const t = i / 5;
+      for (let i = 1; i <= 8; i += 1) {
+        const t = i / 8;
         const x = 512 + Math.cos(a) * reach * t;
         const y = 935 + Math.sin(a) * reach * t;
         frond(x, y, base + range(-12, 12) + (i % 2 ? 42 : -42), range(130, 210));
-        if (i === 5) frond(x, y, base, range(200, 260));
+        if (i === 8) frond(x, y, base, range(200, 260));
       }
     }
     await saveCutout(svg(n, n, `<g fill="none">${twigs}</g>${leaves}`), "leaf-rain");
@@ -145,10 +145,10 @@ const jobs = {
       const a = (base * Math.PI) / 180;
       const reach = range(520, 860) * (1 - Math.abs(k - 6) * 0.05);
       twigs += `<path d="M512 985L${f(512 + Math.cos(a) * reach)} ${f(985 + Math.sin(a) * reach)}" stroke="#5b4a30" stroke-width="4"/>`;
-      for (let i = 2; i <= 9; i += 1) {
-        const t = i / 9;
+      for (let i = 2; i <= 14; i += 1) {
+        const t = i / 14;
         const [x, y] = [512 + Math.cos(a) * reach * t, 985 + Math.sin(a) * reach * t];
-        const turn = base + (i === 9 ? 0 : (i % 2 ? 1 : -1) * range(28, 60));
+        const turn = base + (i === 14 ? 0 : (i % 2 ? 1 : -1) * range(28, 60));
         const b = (turn * Math.PI) / 180;
         const long = range(70, 135);
         twigs += `<path d="M${f(x)} ${f(y)}l${f(Math.cos(b) * long)} ${f(Math.sin(b) * long)}" stroke="#5b4a30" stroke-width="2.5"/>`;

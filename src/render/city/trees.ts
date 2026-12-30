@@ -848,7 +848,7 @@ function streetTrees(
     }
     return mergeGeometries(parts);
   };
-  const trunks = [forked(0.26, 3.2, 5, 1.9), trunk(0.21, 0.13, 10.1), forked(0.38, 2.6, 7, 3.3)];
+  const trunks = [forked(0.21, 3.2, 5, 1.9), trunk(0.21, 0.13, 10.1), forked(0.29, 2.6, 7, 3.6)];
   const taken = [
     ...TREES.map((t) => [t.x, t.z, 6] as const),
     ...ANCHORS.map((a) => [a.x, a.z, 3] as const),
@@ -885,7 +885,7 @@ function streetTrees(
     const wide =
       tall *
       (0.9 + rand(x, z, 2) * 0.25) *
-      (bank > 0 ? (lofty ? 0.75 : 1.3) : kind === 2 ? 1.25 : 1.05);
+      (bank > 0 ? (lofty ? 0.75 : 1.3) : kind === 2 ? 1.5 : 1.05);
     const foot = bank > 0 && !lofty ? bank - 1.3 : bank;
     const m = new Matrix4().compose(
       V(x, foot, z),
@@ -908,6 +908,7 @@ function streetTrees(
       look: Material,
       list: Matrix4[],
       name: string,
+      dim = 1,
     ): InstancedMesh => {
       const mesh = new InstancedMesh(g, look, list.length);
       list.forEach((m, n) => {
@@ -917,7 +918,7 @@ function streetTrees(
         const luck = rand(m.elements[12] as number, m.elements[14] as number, 9);
         const hue = GREENS[Math.floor(luck * GREENS.length)] as readonly [number, number, number];
         const light = rise(m.elements[12] as number, m.elements[14] as number) > 0 ? 1.9 : 1.5;
-        paint.setRGB(...hue).multiplyScalar(light);
+        paint.setRGB(...hue).multiplyScalar(light * dim);
         if (light < 1.5) paint.b *= 1.5;
         // Along the south shore they are all of one dark, blue green.
         if ((m.elements[14] as number) > 600) paint.setRGB(0.62, 0.78, 1.15);
@@ -933,7 +934,15 @@ function streetTrees(
       if (list.length === 0) return;
       const look = looks[kind] as { leaf: Material; still: Material };
       DETAIL.forEach((_, d) =>
-        levels[d]?.push(put(shapes[kind]?.[d] as BufferGeometry, look.leaf, list, "leaves:far")),
+        levels[d]?.push(
+          put(
+            shapes[kind]?.[d] as BufferGeometry,
+            look.leaf,
+            list,
+            "leaves:far",
+            kind === 2 ? 0.82 : 1,
+          ),
+        ),
       );
       const stem = put(trunks[kind] as BufferGeometry, bark[kind] as Material, list, "trunks");
       levels[0]?.push(stem);

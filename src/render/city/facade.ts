@@ -210,7 +210,7 @@ export function facadeMaterial(grime: Texture): MeshPhysicalNodeMaterial {
   ];
   const swim = texture(grime, vec2(along.div(43), high.div(19)));
   const across = along
-    .add(bent.mul(2.4))
+    .add(bent.mul(5))
     .add(swim.r.sub(0.5).mul(1.8))
     .div(24)
     .add(hash(kind, float(3), 5.5));
@@ -227,7 +227,7 @@ export function facadeMaterial(grime: Texture): MeshPhysicalNodeMaterial {
     .add(48);
   // The edge of the picture runs like water: long drips and islands, not a clean cut.
   const drip = texture(grime, vec2(along.div(11), high.div(47))).r.sub(0.5);
-  const over = high.add(drip.mul(34)).sub(rooftop);
+  const over = high.add(drip.mul(15)).sub(rooftop);
   // The towers in the mirror differ too, and here and there a window shines in them.
   const block = mix(float(0.44), float(0.64), hash(tower.mul(5).add(wing), kind, 7.9)).mul(
     mix(float(1), float(1.18), step(0.88, hash(roomU, roomV, 12.3)).mul(float(1).sub(far))),
@@ -236,10 +236,11 @@ export function facadeMaterial(grime: Texture): MeshPhysicalNodeMaterial {
     grime,
     vec2(positionWorld.x.sub(positionWorld.z).div(260), positionWorld.y.div(330)),
   ).r;
-  const heaven = mix(float(0.62), float(1.12), smoothstep(10, 215, positionWorld.y)).mul(
-    mix(float(0.8), float(1.18), smoothstep(0.25, 0.75, drift)),
-  );
-  const sky = mix(float(1), mix(block, heaven, smoothstep(-6, 6, over)), mirrored);
+  const heaven = mix(float(0.62), float(1.12), smoothstep(10, 215, positionWorld.y))
+    .mul(mix(float(0.8), float(1.18), smoothstep(0.25, 0.75, drift)))
+    // The sun stands in the east: what looks away from it mirrors the darker half of the sky.
+    .mul(mix(float(0.55), float(1), smoothstep(-0.95, -0.35, normalWorld.x)));
+  const sky = mix(float(1), mix(block, heaven, smoothstep(-1.6, 1.6, over)), mirrored);
   // Dark glass is the deeper in colour: only its tint is left.
   const lit = min(streets, sky);
   const hue = tinted.div(max(max(tinted.r, tinted.g), max(tinted.b, 0.001)));
@@ -252,7 +253,9 @@ export function facadeMaterial(grime: Texture): MeshPhysicalNodeMaterial {
         .mul(mix(float(0.34), float(0.08), gloss))
         .add(1)
         // Curtain walls differ by whole storeys more than from pane to pane.
-        .add(bent.mul(gloss).mul(0.1)),
+        .add(bent.mul(gloss).mul(0.1))
+        // Here and there a blind is down behind the glass.
+        .add(step(0.965, luck).mul(gloss).mul(0.25)),
     )
     // The sill panel of every storey is a shade darker than the pane above it.
     .mul(float(1).sub(pulse(y.div(h).add(0.02), float(0.24), dv.div(h)).mul(curtain).mul(0.26)));

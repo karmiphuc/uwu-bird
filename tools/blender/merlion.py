@@ -110,7 +110,7 @@ tail = rod([(-.02, .15, 1.0), (0, .9, 1.13), (0, 1.7, 1.1), (0, 2.5, 1.2)], [.52
 tail_s = tail - scales(np.arctan2(X, Z - .7) * .62, Y, .46, .3, .17, up=True) * step(2.45, 2.05, Y) * step(.3, .7, Z)
 solid = smin(body_s, tail_s, .1)
 # The hole through the curl, and the dip that leads into it.
-hole = np.sqrt(((Z - .97) / .19) ** 2 + (ry / .27) ** 2)
+hole = np.sqrt(((Z - .97) / .23) ** 2 + (ry / .31) ** 2)
 solid = smax(solid, -np.maximum((hole - 2.1) * .14, .98 - A), .12)
 solid = smax(solid, -(hole - 1) * .12, .04)
 # Fluted fin that opens from the curl up to the chest, then the two-lobed tip.
@@ -158,6 +158,9 @@ fold = sum(groove(turn - at(Y, *line)) for line in (
     ((4.6, -.1), (5.03, .32), (5.7, .955), (6.43, 1.42), (7.01, 1.63), (7.54, 1.62), (8.1, 1.5)),
     ((4.3, .5), (4.84, 1.0), (5.66, 1.3), (6.38, 1.63), (7.01, 1.79), (7.69, 1.72), (8.2, 1.55))))
 mane = mane + fold * step(4.3, 4.9, Y) * step(8.35, 7.9, Y)
+# Every broad fold of the side is parted once more, so that the mane hangs in eight or nine locks.
+for p, q in zip(FOLDS[:4], FOLDS[1:5]):
+    mane = mane + groove(turn - (at(Y, *p) * .55 + at(Y, *q) * .45)) * .8 * step(3.6, 4.4, Y) * step(8.4, 8.1, Y)
 face_edge = at(Y, (5.4, .1), (5.65, .34), (6.06, .93), (6.6, 1.16), (7.2, 1.4), (7.6, 1.42), (7.95, 1.05), (8.25, .7), (9, .5))
 mane = smax(mane, np.minimum((face_edge - turn) * 1.2, Y - 5.5), .05)
 def flap(x, y, z, w, h, d, lean):
@@ -186,8 +189,8 @@ face = smin(face, rod(under, [.04, .05, .06, .05, .04], A), .04)              # 
 lid = [(EX - .34, EY + .02, EZ + .36), (EX - .16, EY + .17, EZ + .39), (EX + .09, EY + .2, EZ + .34), (EX + .32, EY + .1, EZ + .16), (EX + .43, EY - .06, EZ - .04)]
 face = smin(face, rod(lid, [.05, .1, .12, .1, .04], A), .025)              # the heavy upper lid
 face = np.minimum(face, ball - .36)
-face = np.maximum(face, -np.maximum(np.sqrt(aside ** 2 + ey ** 2) - .075, .28 - ahead))
-face = smin(face, rod([(.15, 7.5, 1.47), (.3, 7.71, 1.43), (.52, 7.82, 1.34), (.76, 7.78, 1.18), (.99, 7.58, .96), (1.08, 7.36, .8)], [.05, .06, .065, .06, .05, .04], A), .08)   # brow
+face = np.maximum(face, -np.maximum(np.sqrt(aside ** 2 + ey ** 2) - .088, .26 - ahead))
+face = smin(face, rod([(.16, 7.68, 1.4), (.32, 7.77, 1.4), (.54, 7.82, 1.33), (.78, 7.76, 1.17), (.99, 7.58, .96), (1.08, 7.36, .8)], [.05, .06, .065, .06, .05, .04], A), .1)   # brow
 face = smin(face, rod([(.36, 7.21, 1.3), (.66, 7.15, 1.22), (.95, 7.25, 1.0)], [.03, .05, .03], A), .1)          # under the eye
 nose = smin(egg(0, 7.3, 1.86, .34, .22, .25), egg(.26, 7.15, 1.88, .18, .17, .23, A), .06)
 face = smin(face, nose, .035)
@@ -304,7 +307,7 @@ def wave(out, step_, sides):
         x += .16 * math.sin(run * 1.9) * min(1, r)
         return x, z, (abs(x / RX) ** 3 + abs(z / RZ) ** 3) ** (1 / 3)
     # Every band has the same stations, so neighbours meet without a crack; what lies outside slides onto the rim.
-    turns, wide = int(190 / sides ** .5), .29
+    turns, wide = int(190 / sides ** .5), .42
     def point(r, v, i):
         rr = r + wide * v
         f = -1.2 + (math.pi + 1.2) * i / turns if i <= turns else math.pi + (i - turns) * step_ / rr
@@ -323,7 +326,7 @@ def wave(out, step_, sides):
     for k in range(0, int(6 / wide)):
         r0 = max(.02, k * wide); g = TILES[k % len(TILES)]
         for i in range(turns + int(5 / step_)):
-            tones = [.92 + .16 * float(rng.random()) for _ in range(sides)]
+            tones = [.84 + .32 * float(rng.random()) for _ in range(sides)]
             for j in range(sides):
                 v0, v1 = j / sides, (j + 1) / sides
                 quad = [point(r0, v0, i), point(r0, v0, i + 1), point(r0, v1, i + 1), point(r0, v1, i)]
