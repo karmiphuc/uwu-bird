@@ -154,33 +154,29 @@ function pilaster(
 function capitaGreen(b: City): void {
   const ring = part("CapitaGreen", (h) => h.t > 200);
   const neck = 228;
-  const cage = neck - 14;
-  const steel = 0x66706f;
-  const rim = inset(ring, -0.65);
-  const floors = Math.round(cage / 4);
-  const upper = (Math.round(floors * 0.75) * cage) / floors;
-  walls(b, "gloss", ring, 0, upper, 0x3c4a4c);
-  walls(b, "gloss", ring, upper, cage, 0x48595c);
+  const cage = neck - 30;
+  const steel = 0xb5b9b6;
+  const rim = inset(ring, -0.85);
+  const floors = Math.round(cage / 4.4);
+  walls(b, "gloss", ring, 0, cage, 0x213238);
   b.prism(ring, 0, cage);
   for (let i = 1; i <= floors; i += 1) {
     const y = (i * cage) / floors;
-    band(b, rim, y - 0.6, y, 0x9aa3a2, false);
+    band(b, rim, y - 0.9, y, steel, false);
   }
   for (const [p, q, l] of edges(rim)) {
     b.at(p[0], 0, p[1], Math.atan2(p[1] - q[1], q[0] - p[0]), () => {
       for (let i = 1; i < floors; i += 1) {
         const y = (i * cage) / floors;
-        // Only the edge of the outer pane catches the light, above the projecting slab.
-        b.face("glass", V(0, y, -0.08), V(l, 0, 0), V(0, y >= upper ? 0.85 : 0.4, 0), 0xc2ced0);
         if (rand(i, p[0]) > 0.18) continue;
         const w = l * (0.24 + 0.36 * rand(i, p[1]));
         const x0 = (l - w) * rand(i, l);
-        b.box("plain", x0 + w / 2, y + 1.07, -0.29, w, 0.55, 0.24, { color: 0x445640 });
+        b.box("plain", x0 + w / 2, y, -0.29, w, 0.55, 0.24, { color: 0x445640, skip: "y" });
         for (let dx = 1; dx < w; dx += 2.2)
           b.panel(
             "broadLeaf",
             x0 + dx,
-            y + 2.02,
+            y + 1.15,
             -0.12,
             2.1,
             1.4 + rand(dx, i),
@@ -190,65 +186,60 @@ function capitaGreen(b: City): void {
             },
           );
       }
-      const bays = Math.round(l / 2.4);
+      const bays = Math.round(l / 5.6);
       for (let i = 0; i < bays; i += 1) {
         const x = (i * l) / bays;
-        b.box("plain", x, 0, -0.34, 0.2, cage, 0.6, { color: steel, skip: "yYz" });
-        // Double the fin count near the crown and carry the fine steelwork above the roof.
-        for (const dx of [0, l / (2 * bays)]) {
-          const base = dx ? upper : cage;
-          b.box("plain", x + dx, base, -0.22, 0.11, neck - base - 0.08, 0.36, {
-            color: dx ? 0x829190 : steel,
-            skip: "y",
-          });
-        }
+        b.box("plain", x, 0, -0.37, 0.32, cage, 0.96, { color: 0x949e9d, skip: "yYz" });
+        b.box("plain", x, cage, -0.1, 0.32, neck - cage - 0.1, 0.42, { color: steel, skip: "y" });
+        b.box("plain", x + l / (2 * bays), cage, -0.05, 0.14, neck - cage - 0.1, 0.22, {
+          color: steel,
+          skip: "y",
+        });
       }
       // Glass is opaque here. Catch the light at the pane edges and leave the garden in view.
-      for (let i = 1; i <= 4; i += 1) {
-        const y = mix(cage, neck, i / 4);
-        b.face("glass", V(0, y - 0.4, -0.13), V(l, 0, 0), V(0, 0.3, 0), 0xd8ebee);
-        b.box("plain", l / 2, y - 0.14, 0, l, 0.14, 0.18, { color: steel, skip: "xX" });
+      for (let i = 1; i <= 8; i += 1) {
+        const y = mix(cage, neck, i / 8);
+        b.face("glass", V(0, y - 0.52, -0.2), V(l, 0, 0), V(0, 0.3, 0), 0xd8ebee);
+        b.box("plain", l / 2, y - 0.22, 0.16, l, 0.22, 0.32, { color: steel });
       }
     });
   }
-  for (const step of [0, 1]) {
+  for (const step of [0, 1, 2]) {
     const y = cage + 4 * step;
-    const setback = 3 + 4 * step;
+    const setback = 7 + 4 * step;
     const garden = inset(ring, setback);
     fronts(b, garden, y, y + 3.5, verdant, 2.4, 3.5, 0x657375);
     band(b, inset(ring, setback - 0.5), y + 3.5, y + 4, 0x9aa3a2, false);
     b.prism(garden, y, y + 4);
-    for (const { p, k } of round(inset(ring, setback + 1.5), 3.2))
-      shrub(b, p[0], y + 4, p[1], 3 + rand(k) * 1.8, k % 3 ? 0xc6d6a0 : 0xaec088, k);
+    for (const { p, k } of round(inset(ring, setback + 1.5), 5))
+      shrub(b, p[0], y + 4, p[1], 1.6 + rand(k), k % 3 ? 0xc6d6a0 : 0xaec088, k);
   }
   const [x, z] = middle(ring);
-  for (let k = 0; k < 9; k += 1) {
-    const a = (k / 9) * TAU;
-    shrub(b, x + Math.sin(a) * 10, cage + 8, z + Math.cos(a) * 10, 4 + rand(k) * 2, 0xbccd96, k);
+  for (let k = 0; k < 4; k += 1) {
+    const a = 1.95 + ((k + 0.5) / 4) * TAU;
+    b.bar(
+      "plain",
+      V(x + Math.sin(a) * 9, cage + 11.5, z + Math.cos(a) * 9),
+      V(x + Math.sin(a) * 3, neck - 1, z + Math.cos(a) * 3),
+      1.15,
+      0xb5243a,
+      8,
+    );
   }
   b.lathe(
     "plain",
     x,
     z,
     [
-      [2.4, cage + 8],
-      [2.5, neck - 4],
-      [2.6, neck - 3],
+      [0, neck - 3],
+      [3.8, neck - 3],
+      [1.45 * 3.3, neck],
     ],
     24,
     0x992336,
   );
   // Split the bell on the axis towards the bay. Each half arches gently up at its rim.
   for (const side of [-1, 1]) {
-    const reach = side * 3.3 * 1.45;
-    b.bar(
-      "plain",
-      V(x, cage + 8, z),
-      V(x + Math.cos(1.95) * reach, neck, z - Math.sin(1.95) * reach),
-      1.65,
-      0xb5243a,
-      12,
-    );
     const petal = (u: number, v: number, depth = 0): Vector3 => {
       const a = 1.95 + (side < 0 ? u - 1 : u) * Math.PI;
       const r = 1.45 * (3.3 + 2 * v + 5.7 * v ** 2.6) - depth;
@@ -273,23 +264,27 @@ function capitaGreen(b: City): void {
 function capitaSpring(b: City): void {
   const ring = part("CapitaSpring", (h) => h.t > 200);
   const [low, high] = [86, 108];
-  block(b, ring, 32, low, FINS, 0x767c84);
-  block(b, ring, high, 276, FINS, 0x767c84);
-  const core = inset(ring, 6) as Outline;
-  block(b, core, low, high, OFFICE, 0x44494d);
-  for (let y = low; y < high - 4; y += 5.5)
-    lid(b, "concrete", inset(ring, 1.5) as Outline, y + 0.4, 0xa9a69e);
-  for (const { p, out, k } of round(inset(ring, 3) as Outline, 5.5))
-    for (let y = low; y < high - 4; y += 5.5)
-      shrub(
-        b,
-        p[0] + out[0] * rand(k, y) * 2,
-        y + 0.4,
-        p[1] + out[1] * rand(k, y) * 2,
-        3.4 + rand(k, y, 1) * 1.6,
-        0x9aab72,
-        k + y,
-      );
+  block(b, ring, 32, low, FINS, 0x92918e);
+  block(b, ring, high, 276, FINS, 0x92918e);
+  const core = inset(ring, 6);
+  fronts(b, core, low, high, OFFICE, 3, 5.5, 0x44494d);
+  b.prism(core, low, high);
+  const deck = (low + high) / 2;
+  band(b, inset(ring, 2), deck - 0.45, deck, 0xa9a69e);
+  for (const { p, k } of round(inset(ring, 3.5), 9))
+    shrub(b, p[0], k % 2 ? deck : low, p[1], 2.4 + rand(k), 0x9aab72, k);
+  // Groups of three spread from close feet to evenly spaced heads.
+  for (const { p, along, k } of round(inset(ring, 0.55), 3.4)) {
+    const lean = (1 - (k % 3)) * 1.1;
+    b.bar(
+      "plain",
+      V(p[0] + along[0] * lean, low - 0.1, p[1] + along[1] * lean),
+      V(p[0], high + 0.1, p[1]),
+      0.38,
+      0xb8b7b1,
+      6,
+    );
+  }
   for (const { p, k } of round(inset(ring, 5) as Outline, 5))
     shrub(b, p[0], 276, p[1], 3.5 + rand(k, 9) * 2.5, 0x9aab72, k);
   const fins = (y0: number, y1: number, wide: number): void => {
@@ -313,7 +308,6 @@ function capitaSpring(b: City): void {
       );
     }
   };
-  fins(low - 5, high + 5, 3.4);
   fins(274, 284, 2);
 }
 
@@ -1060,7 +1054,7 @@ function collyerQuay(b: City): void {
 
 /** White slabs over ribbons of glass, with extra piers at the double storeys. */
 function framedTower(b: City): void {
-  const white = 0xc3c8cb;
+  const white = 0xb8b9b6;
   const [drum, tall, low] = [158, 100, 70].map((t) => part("Hitachi Tower", (h) => h.t === t)) as [
     Outline,
     Outline,
@@ -1085,28 +1079,22 @@ function framedTower(b: City): void {
       const left = 0.55 * span - start;
       const right = 0.85 * span - start;
       b.at(p[0], 0, p[1], Math.atan2(p[1] - q[1], q[0] - p[0]), () => {
-        for (const x of [0.35 - start, left, right])
+        for (const x of bay ? [0.22 - start, left] : [0.22, left, right])
           if (x >= 0 && x < l)
-            b.box("plain", x, base, 0.14, 0.7, top - base, 0.4, { color: white, skip: "z" });
-        for (const y of [21, 60, 99])
-          if (y >= base && y + 7.9 <= top)
-            for (const x of [0.275, 0.7, 0.925]) {
+            b.box("plain", x, base, 0.21, 0.36, top - base, 0.5, { color: white, skip: "z" });
+        // The shader starts the glass 42% of the way through the solid eighth of a storey.
+        for (let i = Math.round((base - 16) / storey); i < floors; i++) {
+          const y = 16 + (i + 1 + 0.125 * 0.42) * storey;
+          b.box("plain", l / 2, y - 0.5, 0.18, l, 0.5, 0.36, { color: white, skip: "z" });
+          if (i % 10 === 0 && i + 2 < floors)
+            for (const x of bay ? [0.275] : [0.275, 0.7, 0.925]) {
               const at = x * span - start;
               if (at >= 0 && at < l)
-                b.box("plain", at, y, 0.1, 0.45, 7.9, 0.32, { color: white, skip: "z" });
+                b.box("plain", at, y - 0.2, 0.15, 0.24, 2 * storey, 0.32, {
+                  color: white,
+                  skip: "z",
+                });
             }
-        // The shader starts its 62% window 42% of the way through the remaining wall.
-        const a = Math.max(0, left);
-        const c = Math.min(l, right);
-        for (let i = Math.round((base - 16) / storey); i < floors; i++) {
-          const y = 16 + (i + 1 + 0.38 * 0.42) * storey;
-          b.face("plain", V(0, y - 0.75, 0.14), V(l, 0, 0), V(0, 0.75, 0), white);
-          b.face("plain", V(a, y - 1.15, 0.14), V(c - a, 0, 0), V(0, 0.4, 0), white);
-          for (const [x, w] of [
-            [0, a],
-            [c, l - c],
-          ] as const)
-            if (w > 0) b.face("gloss", V(x, y - 1.7, 0.06), V(w, 0, 0), V(0, 0.95, 0), 0x46637f);
         }
       });
     }
@@ -2596,12 +2584,15 @@ function haunches(b: City, way: IBridge): void {
     const distance = Math.min(...piers.map((p) => Math.abs(z - p)));
     // Over the abutment beside Merlion Park the kerb meets the wall at once.
     if (!foot && run > 0 && z > -13) return rim;
-    return 1.1 + 2.1 * Math.max(0, 1 - (2 * distance) / span) ** 2;
+    const rise = Math.max(0, 1 - (2 * distance) / span) ** 2;
+    return foot ? 1.1 + 2.1 * rise : 1 + 3.4 * rise;
   };
   // The underside and both returns share the same arch through map seams.
   const n = 4 * (way.p.length / 3 - 1);
-  const color = 0x82887a;
-  skin(b, "concrete", (u, v) => at(u, (2 * v - 1) * (half - 0.36), -depth(u)), n, 1, { color });
+  const color = foot ? 0x82887a : 0x696d60;
+  skin(b, "concrete", (u, v) => at(u, (2 * v - 1) * (half - 0.36), -depth(u)), n, 1, {
+    color: foot ? color : 0x494b43,
+  });
   for (const s of [-1, 1]) {
     const edge = (u: number, v: number, offset = 0): Vector3 => {
       const a = (v * Math.PI) / 2;
@@ -2623,33 +2614,65 @@ function haunches(b: City, way: IBridge): void {
     }
   }
 
+  // One recessed wall under the inner edge of the west carriageway. Leave both banks open.
+  if (!foot && run < 0) {
+    const steps = way.p.length / 3 - 1;
+    for (let i = 0; i < steps; i += 1) {
+      const p = at(i / steps, half - 1, -0.4);
+      const q = at((i + 1) / steps, half - 1, -0.4);
+      if (!isWater(p.x, p.z) || !isWater(q.x, q.z)) continue;
+      const r = at((i + 1) / steps, half - 1.2, -0.4);
+      const t = at(i / steps, half - 1.2, -0.4);
+      for (const [a, c] of [
+        [p, q],
+        [r, t],
+      ] as const)
+        b.quad(
+          "plain",
+          [a.clone().setY(WATER.level), c.clone().setY(WATER.level), c, a],
+          [],
+          0x2a2b27,
+        );
+      b.prism(
+        [p, q, r, t].map((v) => [v.x, v.z]),
+        WATER.level,
+        Math.min(p.y, q.y),
+      );
+    }
+  }
+
   for (const z of piers) {
     const t = (z - from) / run;
     if (t < 0 || t >= 1) continue;
-    const off = (foot ? 1 : -1) * (half - 0.12 - 2.25);
+    const width = foot ? 4.5 : 6;
+    const length = foot ? 4.5 : 7;
+    const off = foot ? half - 0.12 - 2.25 : -half + 0.55 + length / 2;
     const c = at(t, off, 0);
     if (!isWater(c.x, c.z)) continue;
     const q = at(t + 0.001, off, 0);
     const yaw = Math.atan2(-(q.z - c.z), q.x - c.x);
-    const top = c.y - 1.8;
+    const top = c.y - (foot ? 1.8 : 3);
     b.at(c.x, 0, c.z, yaw, () => {
-      b.box("plaster", 0, -4, 0, 4.5, top + 4, 4.5, { color: 0xbcb8b0, skip: "Yy" });
-      b.solid(0, -4, 0, 4.5, top + 4, 4.5);
+      b.box(foot ? "plaster" : "concrete", 0, -4, 0, width, top + 4, length, {
+        color: foot ? 0xbcb8b0 : 0x68655d,
+        skip: "Yy",
+      });
+      b.solid(0, -4, 0, width, top + 4, length);
       if (!foot) {
         const y = WATER.level - 0.15;
         b.lathe(
           "concrete",
           0,
-          2.5,
+          1,
           [
-            [3.5, y],
-            [3.5, y + 0.7],
-            [3.2, y + 1],
+            [4, y],
+            [4, y + 0.7],
+            [3.7, y + 1],
             [0, y + 1],
           ],
           16,
-          0x8b8172,
-          2.2,
+          0x615b50,
+          1.8,
         );
       }
     });
@@ -2840,35 +2863,32 @@ function esplanadeBridge(b: City): void {
         }
       }
       if (foot) continue;
-      // Keep the lamp and banner spacing through splits in the road.
+      // Keep the lamp spacing through splits in the road.
       const start = south * at(0, 0, 0).z;
       const run = south * at(1, 0, 0).z - start;
       for (let d = Math.ceil(start / 15) * 15; d < start + run; d += 15)
         for (const s of [-1, 1]) {
           const u = (d - start) / run;
-          if (d % 60 === 0) {
-            const base = at(u + 1 / long, s * (half - 0.6), 0.03);
-            const wide = at(u + 1.9 / long, s * (half - 0.6), 0.03)
-              .sub(base)
-              .setY(0)
-              .setLength(0.9);
-            b.tube("metal", [base, base.clone().add(V(0, 6.6, 0))], 0.04, 5, 0xb9bfc3);
-            const low = base.clone().add(V(0, 1.5, 0));
-            b.face("plaster", low, wide, V(0, 5, 0), 0xd1d1ca);
-            const back = V(-wide.z, 0, wide.x).setLength(0.035);
-            b.face("plaster", low.add(wide).sub(back), wide.clone().negate(), V(0, 5, 0), 0xd1d1ca);
-          }
-          b.tube(
-            "metal",
-            Array.from({ length: 9 }, (_, i) => {
-              const a = (i / 8) * 1.45;
-              const bow = 6 * south * (1 - Math.cos(a));
-              return at(u, s * (half - 0.6) + bow, 12.5 * Math.sin(a));
-            }),
-            (t) => mix(0.07, 0.025, t),
-            6,
-            0xb9bfc3,
-          );
+          const twin = d % 60 === 0;
+          const base = at(u, s * (half - 0.8), 0.03);
+          const along = at(u + 0.001, s * (half - 0.8), 0).sub(base);
+          b.at(base.x, base.y, base.z, Math.atan2(-along.z, along.x), () => {
+            for (const side of twin ? [-1, 1] : [0]) {
+              const x = side * 0.32;
+              if (twin)
+                b.box("plaster", x, -0.05, 0, 0.46, 6.05, 0.26, { color: 0xd1d1ca, skip: "y" });
+              // Each arm starts inside its panel and fans out over the traffic.
+              const footY = twin ? 5.85 : 0;
+              const arm = Array.from({ length: 9 }, (_, i) => {
+                const a = (i / 8) * (Math.PI / 2);
+                const bow = 1 - Math.cos(a);
+                return V(x + side * 2 * bow, mix(footY, 12, Math.sin(a)), -s * 5.3 * bow);
+              });
+              b.tube("metal", arm, (t) => mix(0.1, 0.04, t), 6, 0xb9bfc3);
+              const tip = arm[8] as Vector3;
+              b.box("metal", tip.x, tip.y - 0.08, tip.z, 0.24, 0.15, 0.56, { color: 0x565958 });
+            }
+          });
         }
     }
   }

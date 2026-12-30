@@ -365,16 +365,16 @@ function boatQuay(b: City): void {
       const river = ring.length === 4 && nx > 0.8 && mx > -591 && mz < 40 && (mz < 0 || mx > -570);
       // Count from the tall house, in street order rather than map order.
       const plot = Math.round((mz + 163.2) / 5.1);
-      const bend = river && mz < -176 && mz > -191.1;
+      const bend = river && mz < -176 && mz > -204;
       const low = bend && mz > -181.5;
       const gable = river && plot === 0;
       const flat = river && plot === 3;
       const upstream = river && mz < -176;
       const paint = upstream
         ? low
-          ? 0x808178
+          ? 0xbcb8b0
           : bend
-            ? 0x858981
+            ? 0xb6b2aa
             : 0x75786f
         : river
           ? ([0xb4b4ae, 0xa9adb0, 0xc2b9a4][Math.abs(plot) % 3] as number)
@@ -386,88 +386,137 @@ function boatQuay(b: City): void {
       const yaw = Math.atan2(nx, nz);
       const tile = 0xb4603c;
       if (bend) {
-        // One frontage across the two taller plots. Local x follows the river upstream.
-        if (mz < -186.4) return;
+        // Local x follows the river upstream. The taller row runs to the stair.
+        if (h.t < eaves) b.prism(ring, h.t, eaves);
         b.at(-584.1, 0, -176.1, Math.atan2(15, -3.7), () => {
+          const front = 2.7;
+          const span = 28.26;
+          // The two upstream awning perches now sit on the rail above the shops.
+          if (mz < -186.4) {
+            if (mz < -191.1 && i % 4 === 1)
+              b.perch(
+                `awning:${i}`,
+                Math.hypot(mx + 584.1, mz + 176.1) + 0.3,
+                4.34,
+                front + 0.56,
+                0,
+              );
+            return;
+          }
           const grey = paint;
           const left = low ? 0 : 5.55;
-          const right = low ? 5.55 : 15.45;
+          const right = low ? 5.55 : span;
           const mid = (left + right) / 2;
           const width = right - left;
-          // Bring the lower eaves forward of the taller roofs on the back plots.
-          const houseFront = 2.7;
-          const front = low ? 4.8 : houseFront;
-          b.solid(mid, 0, front / 2, width, eaves, front);
           if (low) {
-            b.at(mid, 0, front, 0, () =>
-              shopfront(b, width, eaves, i, grey, String(i), 0x7da88f, grey),
-            );
-            b.bar(
-              "metal",
-              V(0.2, 0, front + 0.32),
-              V(0.2, eaves, front + 0.32),
-              0.075,
-              0x484943,
-              6,
-            );
-            b.at(right, 0, (front + houseFront) / 2, Math.PI / 2, () => {
-              for (const x of [-0.47, 0.47])
-                b.panel("windows", x, 4.4, 0.05, 0.77, 1.05, windowCell(i + x), {
-                  color: 0x343936,
-                });
-              b.box("plaster", 0, 3.75, 0.16, 1.86, 0.12, 0.4, { color: 0xaba89f });
+            // One recessed shop per plot, under a single fascia and balcony.
+            const back = front - 0.4;
+            b.face("plain", V(0, 0, back), V(span, 0, 0), V(0, 3, 0), 0x191714);
+            b.solid(span / 2, 0, back / 2, span, 3, back);
+            for (const centre of [0.2, 5.55, 10.58, 15.45, 20.57, span - 0.2]) {
+              b.box("plaster", centre, 0, front - 0.2, 0.4, 3, 0.4, { color: TRIM, skip: "yYz" });
+              b.solid(centre, 0, front - 0.2, 0.4, 3, 0.4);
+            }
+            b.face("plaster", V(0, 0, 0), V(0, 0, back), V(0, 3.36, 0), grey);
+            b.face("plaster", V(span, 0, back), V(0, 0, -back), V(0, 3.36, 0), grey);
+            b.box("wood", span / 2, 3, front - 0.12, span, 0.36, 0.56, {
+              color: 0x432e25,
+              skip: "zY",
             });
-          } else {
-            b.box("plaster", mid, 0, front / 2, width, eaves, front, { color: grey, skip: "yYz" });
-            for (const y of [4.55, 7.25]) {
-              b.box("plaster", mid, y - 1.25, front + 0.16, width - 0.1, 0.16, 0.4, {
-                color: 0xa4a69e,
-                skip: "z",
+            b.solid(span / 2, 3, front + 0.08, span, 0.36, 0.16);
+            b.box("plaster", span / 2, 3.36, front + 0.34, span, 0.2, 0.68, {
+              color: TRIM,
+              skip: "z",
+            });
+            b.solid(span / 2, 3.36, front + 0.34, span, 0.2, 0.68);
+            b.box("plaster", span / 2, 4.22, front + 0.56, span, 0.12, 0.18, { color: TRIM });
+            b.solid(span / 2, 3.56, front + 0.56, span, 0.78, 0.18);
+            for (let k = 0; k <= 60; k++)
+              b.box("plaster", 0.1 + ((span - 0.2) * k) / 60, 3.56, front + 0.56, 0.1, 0.66, 0.1, {
+                color: TRIM,
+                skip: "yY",
               });
-              for (let k = 0; k < 4; k += 1) {
-                const x = left + ((k + 0.5) * width) / 4;
+          }
+          b.solid(mid, 3, front / 2, width, eaves - 3, front);
+          b.box("plaster", mid, 3.36, front / 2, width, eaves - 3.36, front, {
+            color: grey,
+            skip: low ? "yYzX" : "yYz",
+          });
+          if (!low) {
+            b.face("plaster", V(right, 7.4, 0), V(0, 0, -4.48), V(0, eaves - 7.4, 0), grey);
+            b.box("plaster", mid, 6, front + 0.16, width - 0.1, 0.16, 0.4, {
+              color: TRIM,
+              skip: "z",
+            });
+          }
+          const windows = low ? 2 : 9;
+          for (const y of low ? [4.5] : [4.75, 7.25]) {
+            for (let k = 0; k < windows; k += 1) {
+              const x = left + ((k + 0.5) * width) / windows;
+              b.panel(
+                "windows",
+                x,
+                y,
+                front + 0.05,
+                1.08,
+                low ? 1.42 : 1.94,
+                windowCell(i + k + (y > 7 ? 4 : 0)),
+                {
+                  color: 0x303633,
+                },
+              );
+              for (const side of [-1, 1])
                 b.panel(
-                  "windows",
-                  x,
+                  "shutters",
+                  x + side * 0.83,
                   y,
-                  front + 0.05,
-                  1.08,
-                  1.94,
-                  windowCell(i + k + (y > 7 ? 4 : 0)),
+                  front + 0.12,
+                  0.52,
+                  low ? 1.48 : 2,
+                  shutter(k % 4),
                   {
-                    color: 0x303633,
+                    color: y > 7 ? 0x8c996f : low ? 0x7da88f : 0x74b7a9,
+                    flip: side > 0,
                   },
                 );
-                for (const side of [-1, 1])
-                  b.panel("shutters", x + side * 0.83, y, front + 0.12, 0.52, 2, shutter(k), {
-                    color: y > 7 ? 0x86916f : 0x86ad99,
-                    flip: side > 0,
-                  });
-                b.box("plaster", x, y - 1.09, front + 0.2, 1.34, 0.12, 0.48, {
-                  color: 0xbcb8b0,
-                  skip: "zy",
-                });
-              }
+              b.box("plaster", x, y - (low ? 0.83 : 1.09), front + 0.2, 1.34, 0.12, 0.48, {
+                color: 0xbcb8b0,
+                skip: "zy",
+              });
             }
           }
-          b.box("wood", mid, eaves - 0.14, front + 0.19, width + 0.1, 0.14, 0.42, {
+          b.box("wood", mid, eaves - 0.14, front + 0.2, width, 0.14, 0.4, {
             color: 0x322722,
+            skip: "z",
           });
           // Follow the staggered back lane. The ridge comes forward with the
           // shorter plots so the last slope meets the adjoining tiled roof.
           const ridge = low
             ? [V(-0.23, 12.8, -13), V(mid, 12.8, -13), V(5.39, 12.8, -13)]
-            : [V(5.39, 12.4, -5.5), V(mid, 13.6, -3.8), V(right, 13.6, -3.8)];
+            : [
+                V(5.39, 12.4, -5.5),
+                V(10.5, 13.6, -3.8),
+                V(15.45, 13.6, -3.8),
+                V(20.57, 13.6, -3.5),
+                V(right, 11.8, -2),
+              ];
           const rear = low
             ? [V(-0.42, 7.8, -26.15), V(2.42, 7.8, -26.22), V(5.28, 7.8, -26.29)]
-            : [V(5.28, 9.6, -27.21), V(10.41, 11.35, -22.25), V(15.49, 12.8, -16.98)];
-          for (const half of [0, 1] as const) {
-            const x = left + (half * width) / 2;
-            const across = V(width / 2, 0, 0);
+            : [
+                V(5.28, 9.6, -27.21),
+                V(10.41, 11.35, -22.25),
+                V(15.49, 12.8, -16.98),
+                V(20.6, 11.35, -11.39),
+                V(right, 8.65, -4.48),
+              ];
+          for (let bay = 0; bay < ridge.length - 1; bay++) {
+            const last = bay === ridge.length - 2;
+            const peak = ridge[bay] as Vector3;
+            const end = ridge[bay + 1] as Vector3;
+            const x = bay === 0 ? left : peak.x;
+            const across = V((last ? right : end.x) - x, 0, 0);
             const a = V(x, eaves, front);
             const c = low ? V(x, 7.8, 0) : a;
-            const peak = ridge[half] as Vector3;
-            const end = ridge[half + 1] as Vector3;
             if (low) b.face("roof", a, across, c.clone().sub(a), tile);
             skin(
               b,
@@ -477,12 +526,12 @@ function boatQuay(b: City): void {
               1,
               { color: tile },
             );
-            if (low && half) {
+            if (low && last) {
               b.bar("plaster", a, c, 0.09, TRIM, 6);
               b.bar("plaster", c, peak, 0.09, TRIM, 6);
             }
-            const l = rear[half] as Vector3;
-            const r = rear[half + 1] as Vector3;
+            const l = rear[bay] as Vector3;
+            const r = rear[bay + 1] as Vector3;
             skin(
               b,
               "roof",
@@ -491,29 +540,16 @@ function boatQuay(b: City): void {
               1,
               { color: tile },
             );
-            b.quad(
-              "plain",
-              [r.clone().setY(low ? 7.4 : 9), l.clone().setY(low ? 7.4 : 9), l, r],
-              [],
-              grey,
-            );
-            // Only the return beyond the adjoining house is exposed.
-            const profile = half
-              ? low
-                ? [
-                    a.clone().add(across),
-                    c
-                      .clone()
-                      .lerp(a, houseFront / front)
-                      .add(across),
-                  ]
-                : [a.clone().add(across), end, r]
-              : [l, peak, c, a];
+            const bottom = low || last ? 7.4 : 9;
+            b.quad("plain", [r.clone().setY(bottom), l.clone().setY(bottom), l, r], [], grey);
+            // Close the two ends, leaving shared roof edges open.
+            if (bay && (low || !last)) continue;
+            const profile = last ? [a.clone().add(across), end, r] : [l, peak, c, a];
             for (let j = 1; j < profile.length; j++) {
               const p = profile[j - 1] as Vector3;
               const q = profile[j] as Vector3;
               if (p.z === q.z) continue;
-              const base = low ? 0 : eaves;
+              const base = low && p.z < 0 ? 0 : eaves;
               const u = p.clone().setY(base);
               const v = q.clone().setY(base);
               b.quad("plain", q.y === base ? [p, u, v, q] : [v, q, p, u], [], grey);

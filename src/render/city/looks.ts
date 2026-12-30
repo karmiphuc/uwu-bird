@@ -30,7 +30,7 @@ export const SMOKE = glaze(1.5, 4, 0.94, 0.74, 1, 0.06, 1, 0.8, 0x3a4248);
 export const uob = glaze(2.9, 4.05, 0.58, 0.52, 1, 0.08, 0, 0.35, 0x2f383c);
 const facet = glaze(3, 4.2, 1, 0.66, 2, 0.03, 0.8, 0.9, 0x66757e);
 const republic = glaze(3.1, 4.2, 0.94, 0.8, 2, 0.05, 0.8, 0.88, 0x5e809f);
-export const FINS = glaze(1.2, 4.2, 0.5, 0.96, 1, 0.02, 0.8, 0.8, 0x2f363c);
+export const FINS = glaze(1.2, 4.2, 0.78, 0.985, 1, 0.01, 0.35, 0.38, 0x555553);
 /** Continuous pale slabs between ribbons of dark glass. */
 export const verdant = glaze(4.8, 4, 1, 0.9, 1, 0, 0.25, 0.54, 0x344e4e);
 /** Dark green glass between slender upright ribs. */
@@ -39,7 +39,7 @@ const grille = glaze(2.6, 3.6, 1, 0.66, 1, 0.045, 0, 0.25, 0x20262e);
 const georgeGlass = glaze(1.5, 4.2, 1, 0.72, 1, 0.02, 0.8, 0.45, 0x596066);
 const ribbon = glaze(6, 4, 1, 0.56, 4, 0.03, 0, 0.85, 0x4a6680);
 export const STRIPES = glaze(6, 5.2, 1, 0.52, 4, 0.02, 0.3, 0.7, 0x3f5a70);
-const cage = glaze(1.5, 3.95, 1, 0.72, 1, 0.03, 0.3, 0.5, 0x2c4a68);
+const cage = glaze(4.5, 3.95, 1, 0.875, 1, 0.012, 0.3, 0.5, 0x46647c);
 /** White panels with a dark joint at every storey. */
 const jointed = glaze(9, 3.95, 1, 0.1, 6, 0.01, 0.2, 0.3, 0x59636e);
 export const CREAM = glaze(6, 3.6, 1, 0.42, 5, 0.02, 0, 0.7, 0x1d2022);
