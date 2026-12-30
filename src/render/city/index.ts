@@ -16,6 +16,7 @@ import { buildQuayside } from "./quayside.js";
 import { createTraffic } from "./traffic.js";
 import { type ITextureSource, type SurfaceKey, createSurfaces, loadTextures } from "./materials.js";
 import { buildRooms } from "./rooms.js";
+import { buildSkyline } from "./skyline.js";
 import { buildTowers, tileOf } from "./towers.js";
 import { buildTrees } from "./trees.js";
 import { createWater, mirrored } from "./water.js";
@@ -37,6 +38,7 @@ export async function createCity(
   root.name = "city";
   buildGround(b);
   buildTowers(b);
+  buildSkyline(b);
   buildCivic(b);
   buildMarina(b);
   buildGardens(b);

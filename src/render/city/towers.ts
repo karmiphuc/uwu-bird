@@ -7,6 +7,7 @@ import { inRing } from "../../world/solids.js";
 import { rand } from "./builder.js";
 import { ALOFT, STRIDE, STYLES } from "./facade.js";
 import type { City } from "./furniture.js";
+import { dressed } from "./looks.js";
 
 const V = (x: number, y: number, z: number): Vector3 => new Vector3(x, y, z);
 type P2 = readonly [number, number];
@@ -214,10 +215,17 @@ function flatRoof(b: City, r: Ring, holes: readonly Ring[], h: IBuilding): void 
       [1, 0.2],
       [0, 0.2],
     ] as const;
+    // The parapet carries the wall on upward: the pier between two windows, a storey nobody has.
+    const blank = h.s * STRIDE + 1;
     b.quad(
-      "concrete",
+      "facade",
       [V(p[0], h.t, p[1]), V(q[0], h.t, q[1]), V(q[0], top, q[1]), V(p[0], top, p[1])],
-      uv,
+      [
+        [blank - 0.001, ALOFT],
+        [blank + 0.001, ALOFT],
+        [blank + 0.001, ALOFT + 0.002],
+        [blank - 0.001, ALOFT + 0.002],
+      ],
       h.c,
     );
     b.quad(
@@ -299,10 +307,12 @@ function building(b: City, raw: IBuilding): void {
   // The mall under the hotel towers is all glass; the map only says "building".
   const [x, z] = [(raw.p[0] as number) / 10, (raw.p[1] as number) / 10];
   const mall = x > 480 && x < 690 && z > 60 && z < 620 && raw.t > 6;
+  // The map paints a glass tower in the colour it has from afar; its frames are darker.
+  const frames = raw.s === 0 || raw.s === 1 || raw.s === 14 ? 0.55 : 1;
   const h: IBuilding = {
     ...raw,
     ...(mall ? { s: 14 } : {}),
-    c: mall ? 0xb6c6ca : weathered(raw.c),
+    c: mall ? 0xb6c6ca : new Color(weathered(raw.c)).multiplyScalar(frames).getHex(),
     ...(raw.rc === undefined ? {} : { rc: weathered(raw.rc) }),
   };
   const r = ringOf(h.p);
@@ -349,10 +359,6 @@ function building(b: City, raw: IBuilding): void {
 export const SUPERTREE = 0x7ed631;
 /** Parts on the map that the landmark files build by hand. */
 const SCULPTED = new Set(["The Canopy", "DBS Foundation Outdoor Theatre"]);
-/** What the photographs show and the map does not say: style and paint. */
-const SEEN: Readonly<Record<string, readonly [style: number, color: number]>> = {
-  "Esplanade Theatres on the Bay": [2, 0xb48f80],
-};
 export function buildTowers(b: City): void {
   for (const h of BUILDINGS) {
     // A plain shaft on the map right beside the Merlion, which no photograph shows.
@@ -365,8 +371,8 @@ export function buildTowers(b: City): void {
     )
       continue;
     b.district = tileOf("town", (h.p[0] as number) / 10, (h.p[1] as number) / 10);
-    const seen = SEEN[h.n];
-    building(b, seen === undefined ? h : { ...h, c: seen[1], s: seen[0] });
+    const seen = dressed(h);
+    if (seen !== undefined) building(b, seen);
   }
   for (const h of BEYOND) {
     b.district = tileOf("beyond", (h.p[0] as number) / 10, (h.p[1] as number) / 10, 2400);

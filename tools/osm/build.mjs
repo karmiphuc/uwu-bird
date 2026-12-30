@@ -174,7 +174,9 @@ const add = (item, ground) => {
   const paint = ["#f0dcc4", "#dfe9e4", "#f4ead0", "#e9cfc4", "#dfe6f0", "#f3efe6", "#e6dcc0", "#cfe0dc"][Math.floor(pick * 8)];
   const tag = colourOf(t["building:colour"] ?? item.of?.t["building:colour"]);
   const tint = found?.[2] ?? (tag !== undefined ? lighten(tag) : terrace ? paint : ["#e6e0d4", "#d9dcdc", "#efe9dd", "#cfd6d8", "#e2d4c2"][Math.floor(pick * 5)]);
-  buildings.push({ n: t.name ?? "", b: Math.round(base * 10) / 10, t: r1(top), s: style, c: Number.parseInt(tint.slice(1), 16), r: terrace ? 2 : roof, ...(roof > 0 && num(t["roof:height"]) ? { rh: num(t["roof:height"]) } : {}), ...(t["roof:direction"] ? { rd: num(t["roof:direction"]) } : {}),
+  // Which building a part belongs to: src/render/city/looks.ts knows the towers by this name.
+  const owner = item.of === undefined ? (t.name ? "" : top > 30 ? `w${item.e.id}` : "") : (item.of.t.name ?? `w${item.of.e.id}`);
+  buildings.push({ n: t.name ?? "", ...(owner && owner !== t.name ? { o: owner } : {}), b: Math.round(base * 10) / 10, t: r1(top), s: style, c: Number.parseInt(tint.slice(1), 16), r: terrace ? 2 : roof, ...(roof > 0 && num(t["roof:height"]) ? { rh: num(t["roof:height"]) } : {}), ...(t["roof:direction"] ? { rd: num(t["roof:direction"]) } : {}),
     ...(terrace ? { old: 1 } : {}), ...(colourOf(t["roof:colour"]) ? { rc: Number.parseInt(colourOf(t["roof:colour"]).slice(1), 16) } : {}), p: flat(outer, top > 60 ? 0.12 : 0.2), ...(holes.length ? { h: holes.map((h) => flat(h, 0.2)) } : {}) });
 };
 for (const o of outlines) {

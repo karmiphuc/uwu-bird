@@ -1,7 +1,7 @@
 // Fronts of the real towers, drawn by rule and not from a picture: windows, mullions, spandrels and
 // blinds stay sharp at any distance, and melt into their own average colour before they can shimmer.
 // The texture coordinate counts bays and storeys; the style rides on it in steps of STRIDE.
-import { DataTexture, NearestFilter, type Texture } from "three";
+import { Color, DataTexture, NearestFilter, type Texture } from "three";
 import {
   attribute,
   float,
@@ -39,10 +39,14 @@ interface IStyle {
   /** Panes across one window, and the frame between them as a share of a pane. */
   readonly panes: number;
   readonly frame: number;
-  /** 1 = the wall between the windows is glass too. */
+  /** 1 = the wall between the windows is coated glass or metal too. */
   readonly gloss: number;
   /** How much of the sky the glass gives back. */
   readonly mirror: number;
+  /** What the glass makes of a white sky. */
+  readonly glass: number;
+  /** Share of the panes that are closed by a panel in the colour of the wall. */
+  readonly dash: number;
 }
 const style = (
   bay: number,
@@ -53,26 +57,30 @@ const style = (
   frame: number,
   gloss: number,
   mirror: number,
-): IStyle => ({ bay, floor: storey, frame, gloss, h, mirror, panes, w });
-/** In the order tools/osm/build.mjs numbers them. */
-export const STYLES: readonly IStyle[] = [
-  style(3, 4.1, 0.97, 0.74, 2, 0.045, 1, 0.72), // curtain
-  style(3, 4, 0.96, 0.7, 2, 0.05, 1, 0.5), // dark
-  style(6, 3.9, 1, 0.48, 4, 0.04, 0, 0.5), // bands
-  style(3.2, 3.8, 0.56, 0.52, 1, 0.06, 0, 0.4), // punched
-  style(1.6, 3.9, 0.62, 0.86, 1, 0.05, 0, 0.45), // fins
-  style(5.4, 3.9, 0.8, 0.72, 3, 0.05, 0, 0.45), // grid
-  style(4.2, 3.3, 0.72, 0.62, 2, 0.05, 0, 0.35), // hotel
-  style(3.6, 3, 0.6, 0.48, 3, 0.07, 0, 0.3), // flats
-  style(4, 4.2, 0.9, 0.7, 2, 0.05, 0.3, 0.4), // green
+  glass = 0x55636a,
+  dash = 0,
+): IStyle => ({ bay, dash, floor: storey, frame, glass, gloss, h, mirror, panes, w });
+/** In the order tools/osm/build.mjs numbers them; looks.ts adds the towers known from photographs. */
+export const STYLES: IStyle[] = [
+  style(3, 4.1, 0.97, 0.74, 2, 0.045, 1, 0.9, 0x5f8296), // curtain
+  style(3, 4, 0.96, 0.7, 2, 0.05, 1, 0.85, 0x4a5a64), // dark
+  style(6, 3.9, 1, 0.48, 4, 0.04, 0, 0.7), // bands
+  style(3.2, 3.8, 0.56, 0.52, 1, 0.06, 0, 0.6), // punched
+  style(1.6, 3.9, 0.62, 0.86, 1, 0.05, 0, 0.6), // fins
+  style(5.4, 3.9, 0.8, 0.72, 3, 0.05, 0, 0.6), // grid
+  style(4.2, 3.3, 0.72, 0.62, 2, 0.05, 0, 0.5), // hotel
+  style(3.6, 3, 0.6, 0.48, 3, 0.07, 0, 0.4), // flats
+  style(4, 4.2, 0.9, 0.7, 2, 0.05, 0.3, 0.6), // green
   style(2, 3.9, 0.5, 0.6, 2, 0.1, 0, 0.12), // colonial
   style(7, 5, 0.72, 0.5, 4, 0.04, 0, 0.35), // mall
   style(3, 3.8, 0.84, 0.82, 5, 0.3, 0, 0.2), // louvre
   style(3.4, 4.4, 0.42, 0.58, 2, 0.1, 0, 0.15), // classic
   style(3.2, 3.8, 0.46, 0.5, 2, 0.09, 0, 0.2), // brick
-  style(1.5, 4, 0.86, 0.8, 1, 0.05, 0.75, 0.6), // mullion
+  style(1.5, 4, 0.86, 0.8, 1, 0.05, 0.75, 0.85, 0x6b8390), // mullion
   style(6, 4, 0.3, 0.3, 2, 0.06, 0, 0.2), // plain
 ];
+/** Adds a front of its own and gives its number. */
+export const glaze = (...of: Parameters<typeof style>): number => STYLES.push(style(...of)) - 1;
 
 /** Share of a pixel `wide` that lies on [0, on] of every unit: a box filter, exact at any size. */
 const pulse = (x: Num, on: Num, wide: Num) => {
@@ -89,13 +97,21 @@ const hash = (a: Num, b: Num, salt: number) =>
 
 function table(): DataTexture {
   const n = STYLES.length;
-  const data = new Uint8Array(n * 2 * 4);
+  const data = new Uint8Array(n * 3 * 4);
+  const c = new Color();
   STYLES.forEach((s, i) => {
-    const a = [s.w, s.h, s.panes / 8, s.frame, s.gloss, s.mirror, 0, 1];
-    a.slice(0, 4).forEach((v, k) => (data[i * 4 + k] = Math.round(v * 255)));
-    a.slice(4).forEach((v, k) => (data[(n + i) * 4 + k] = Math.round(v * 255)));
+    c.set(s.glass);
+    // Roots, so that dark glass keeps its colour in a byte.
+    const rows = [
+      [s.w, s.h, s.panes / 8, s.frame],
+      [s.gloss, s.mirror, s.dash, 1],
+      [Math.sqrt(c.r), Math.sqrt(c.g), Math.sqrt(c.b), 1],
+    ];
+    rows.forEach((row, j) =>
+      row.forEach((v, k) => (data[(j * n + i) * 4 + k] = Math.round(v * 255))),
+    );
   });
-  const t = new DataTexture(data, n, 2);
+  const t = new DataTexture(data, n, 3);
   t.minFilter = NearestFilter;
   t.magFilter = NearestFilter;
   t.needsUpdate = true;
@@ -109,8 +125,11 @@ export function facadeMaterial(grime: Texture): MeshStandardNodeMaterial {
   const u = at.x.sub(kind.mul(STRIDE));
   const v = at.y;
   const look = table();
-  const a = texture(look, vec2(kind.add(0.5).div(STYLES.length), 0.25));
-  const c = texture(look, vec2(kind.add(0.5).div(STYLES.length), 0.75));
+  const row = (k: number) => texture(look, vec2(kind.add(0.5).div(STYLES.length), (k + 0.5) / 3));
+  const a = row(0);
+  const c = row(1);
+  const root = row(2).rgb;
+  const tinted = root.mul(root);
   const du = max(fwidth(at.x), 0.002);
   const dv = max(fwidth(v), 0.002);
   // The street storey is a tall lobby behind clear glass.
@@ -120,7 +139,6 @@ export function facadeMaterial(grime: Texture): MeshStandardNodeMaterial {
   const gloss = c.r;
   const x = u.sub(float(1).sub(w).mul(0.5));
   const y = v.sub(float(1).sub(h).mul(0.42));
-  const open = pulse(x, w, du).mul(pulse(y, h, dv));
   const panes = max(a.b.mul(8), 1);
   const px = fract(x).div(w).mul(panes);
   const bars = pulse(px.add(a.a.mul(0.5)), a.a, du.div(w).mul(panes));
@@ -128,6 +146,10 @@ export function facadeMaterial(grime: Texture): MeshStandardNodeMaterial {
   const far = smoothstep(0.35, 1.1, max(du, dv));
   const roomU = floor(x);
   const roomV = floor(y);
+  const shut = step(hash(roomU, roomV, 8.3), c.b).mul(float(1).sub(lobby));
+  const open = pulse(x, w, du)
+    .mul(pulse(y, h, dv))
+    .mul(float(1).sub(mix(shut, c.b, far)));
   const luck = mix(hash(roomU.add(kind.mul(7)), roomV, 1.7), float(0.5), far);
   const blind = mix(
     step(float(1).sub(luck.mul(luck).mul(0.85)), fract(y).div(h)),
@@ -142,18 +164,24 @@ export function facadeMaterial(grime: Texture): MeshStandardNodeMaterial {
   const worn = float(1)
     .sub(smoothstep(0.42, 0.75, wallDirt.r).mul(0.16))
     .sub(wallDirt.g.mul(0.14));
-  const wall = mix(paint.mul(worn), paint.mul(0.4), gloss);
-  const inside = mix(vec3(0.035, 0.045, 0.05), paint.mul(0.34), gloss).mul(luck.mul(0.7).add(0.65));
-  const shaded = mix(inside, vec3(0.2, 0.195, 0.18), blind.mul(float(1).sub(gloss.mul(0.7))));
+  const wall = mix(paint.mul(worn), paint, gloss);
+  // Glass is a tinted mirror; behind clear panes some rooms are lighter than others.
+  const inside = tinted.mul(
+    luck
+      .sub(0.5)
+      .mul(mix(float(0.7), float(0.22), gloss))
+      .add(1),
+  );
+  const shaded = mix(inside, vec3(0.3, 0.29, 0.27), blind.mul(float(1).sub(gloss)).mul(0.3));
   // A deep reveal: the lintel's shade lies on the top of the pane.
   const reveal = float(1).sub(
     smoothstep(0.78, 1, fract(y).div(h)).mul(float(1).sub(gloss)).mul(float(1).sub(far)).mul(0.55),
   );
-  const pane = mix(shaded.mul(reveal), mix(paint.mul(0.55), vec3(0.32, 0.33, 0.34), gloss), bars);
+  const pane = mix(shaded.mul(reveal), paint.mul(0.6), bars);
   const glass = open.mul(float(1).sub(bars));
   material.colorNode = mix(wall, pane, open);
   material.roughnessNode = mix(mix(float(0.8), float(0.2), gloss), float(0.06), glass);
-  material.metalnessNode = mix(gloss.mul(0.45), c.g, glass);
+  material.metalnessNode = mix(gloss.mul(0.55), c.g, glass);
   // No two panes hang quite true: each gives back its own bit of sky.
   const tilt = vec3(hash(roomU, roomV, 3.1), hash(roomU, roomV, 5.3), hash(roomU, roomV, 9.7))
     .sub(0.5)

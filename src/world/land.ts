@@ -5,6 +5,8 @@ import city from "./data/city.json" with { type: "json" };
 /** A house or a part of one. `p` is the outline as x, z, x, z ... in decimetres. */
 export interface IBuilding {
   readonly n: string;
+  /** The building this is a part of; without a name on the map, its number there. */
+  readonly o?: string;
   /** Lowest and highest point, metres. */
   readonly b: number;
   readonly t: number;
