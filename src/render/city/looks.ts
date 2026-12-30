@@ -38,6 +38,8 @@ const cage = glaze(9, 3.95, 1, 0.56, 6, 0.02, 0.6, 0.75, 0x263442);
 /** White panels with a dark joint at every storey. */
 const jointed = glaze(9, 3.95, 1, 0.1, 6, 0.01, 0.2, 0.3, 0x59636e);
 export const CREAM = glaze(6, 3.6, 1, 0.42, 5, 0.02, 0, 0.7, 0x1d2022);
+/** Pale clear glass in large panes. */
+export const CLEAR = glaze(3.5, 7.2, 0.98, 0.98, 1, 0.02, 1, 0.4, 0x7d9896);
 /** Smooth metal panels without a window, and the same with small deep windows. */
 export const PANELS = glaze(3, 4, 0.004, 0.004, 1, 0.01, 0.35, 0.1);
 export const METAL_GRID = glaze(2.6, 4.1, 0.82, 0.58, 1, 0.05, 0.35, 0.75, 0x2c363d);
@@ -155,7 +157,7 @@ export const LOOKS: Readonly<Record<string, Look>> = {
   Maybank: (h) => (h.b === 0 ? { c: 0xcfc9bc, s: slots } : false),
   BOC: (h) => ({ c: 0xf1f0ec, s: h.t < 30 ? BLANK : squares, t: Math.min(h.t, 168) }),
   "Six Battery Road": (h) =>
-    h.t < 20 ? { c: 0xa3a8a6, s: SMOKE, t: 15 } : { c: 0x554736, s: granite },
+    h.t < 20 ? { c: 0x4a433f, s: granite, t: 12 } : { c: 0x5a5049, s: granite },
   // Reclad in blue glass in 2024.
   "Singapore Land Tower": { c: 0x8c98a2, s: reclad },
   "Chevron House": { c: 0xeceeee, s: whiteBand },

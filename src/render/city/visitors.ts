@@ -63,7 +63,7 @@ import {
 import { MeshBasicNodeMaterial, MeshStandardNodeMaterial, type Node } from "three/webgpu";
 import { RIGS } from "../../entities/people/rig.generated.js";
 import type { IPillar, ISolids, PersonClip, PersonKind } from "../../world/contracts.js";
-import { BRIDGES, QUAYS, isGrass, isRoad, isWater } from "../../world/land.js";
+import { BRIDGES, QUAYS, isGrass, isRoad, isWater, WALK, rise } from "../../world/land.js";
 import { ANCHORS, MERLION, PIGEON_SPOTS, SUN } from "../../world/layout.js";
 import { insideSolid } from "../../world/solids.js";
 import { rand } from "./builder.js";
@@ -212,6 +212,18 @@ export function visitors(world: ISolids): IVisitor[] {
   // Diners and passers-by among the sheds and the terrace houses of Boat Quay.
   gather([-578, -190, -561, -60], 34, [-540, -120], 0.15);
   gather([-578, -60, -545, 40], 22, [-530, 0], 0.15);
+
+  // Up and down the raised walk across from there, on both sides of its trees.
+  for (let k = 0; k < 22; k += 1) {
+    const [from, d] = [12 + luck() * 88, k % 3 ? 1.2 + luck() * 2 : 7 + luck() * 2.5];
+    const at = (s: number): readonly [number, number, number] => {
+      const [x, z] = [WALK.x + WALK.dx * s - WALK.dz * d, WALK.z + WALK.dz * s + WALK.dx * d];
+      return [x, rise(x, z), z];
+    };
+    const [x, y, z] = at(from);
+    if (k % 4) all.push({ clip: "walk", kind: kind(), to: at(from + 16), x, y, yaw: 0, z });
+    else all.push({ clip: "stand_phone", kind: kind(), x, y, yaw: luck() * 6.3, z });
+  }
 
   /** Somebody who strolls from a to b and back, if the way is clear. */
   const stroll = (a: readonly [number, number], b: readonly [number, number]): boolean => {

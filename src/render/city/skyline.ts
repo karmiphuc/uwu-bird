@@ -8,6 +8,7 @@ import { ALOFT, STRIDE, STYLES } from "./facade.js";
 import type { City } from "./furniture.js";
 import {
   BLANK,
+  CLEAR,
   CREAM,
   FINANCIAL,
   FINS,
@@ -638,19 +639,53 @@ function uobHall(b: City): void {
   fronts(b, ring, 22, 24, BLANK, 6, 4, pale);
   lid(b, "concrete", ring, 24, 0xaaa79f);
   const back = inset(ring as P2[], 7);
-  fronts(b, back, 24, 29, STRIPES, 6, 5, stone);
+  fronts(b, back, 24, 29, GRID, 4.2, 5, stone);
   lid(b, "concrete", back, 29, 0xaaa79f);
   b.prism(ring, 0, 24);
   b.prism(back, 24, 29);
   for (const [p, q, l] of edges(ring)) {
     if (l < 12) continue;
-    const n = Math.round(l / 9.5);
     const yaw = Math.atan2(p[1] - q[1], q[0] - p[0]);
     b.at(p[0], 0, p[1], yaw, () => {
-      for (let k = 0; k <= n; k += 1)
-        b.box("concrete", 1 + (k * (l - 2)) / n, 0, -0.6, 1.7, 14, 1.7, { color: pale });
+      // Two pairs of piers carry it; all between them is glass.
+      for (const t of [0.1, 0.17, 0.83, 0.9])
+        b.box("concrete", l * t, 0, -0.6, 1.9, 14, 1.9, { color: pale });
+      for (let x = l * 0.2; x < l * 0.52; x += 1.5)
+        b.box("gloss", x, 0, -0.5, 0.75, 13.8, 0.1, { color: 0x6f8a83 });
     });
   }
+}
+
+/** The glass box that hangs at the foot of Six Battery Road, white stays across it, and a brown block beside it. */
+function batteryFoot(b: City): void {
+  const at = (t: number, out: number): P2 => [
+    -277.4 - 57.6 * t - 0.42 * out,
+    111.5 + 26.7 * t - 0.907 * out,
+  ];
+  const box = outward([at(0.53, 1.5), at(1.01, 1.5), at(1.01, -9), at(0.53, -9)]);
+  fronts(b, box, 1, 22.6, CLEAR, 3.5, 7.2, 0xd3dcda);
+  lid(b, "concrete", box, 22.6, 0xc9cfce);
+  b.prism(box, 0, 22.6);
+  const p = (t: number, y: number): Vector3 =>
+    new Vector3(...([at(t, 1.7)[0], y, at(t, 1.7)[1]] as const));
+  const white = 0xe8ecea;
+  for (const y of [1, 11.8, 22.6]) b.bar("metal", p(0.53, y), p(1.01, y), 0.16, white, 5);
+  for (let k = 0; k <= 6; k += 1)
+    b.bar("metal", p(0.53 + k * 0.08, 1), p(0.53 + k * 0.08, 22.6), 0.1, white, 5);
+  for (let k = 0; k < 3; k += 1) {
+    const [s, m, e] = [0.53 + k * 0.16, 0.61 + k * 0.16, 0.69 + k * 0.16];
+    for (const [low, high] of [
+      [1, 11.8],
+      [11.8, 22.6],
+    ] as const) {
+      b.bar("metal", p(s, high), p(m, low), 0.12, white, 5);
+      b.bar("metal", p(m, low), p(e, high), 0.12, white, 5);
+    }
+  }
+  const brown = outward([at(1.02, 0.4), at(1.27, -3), at(1.27, -20), at(1.02, -20)]);
+  fronts(b, brown, 0, 21.8, BLANK, 6, 4, 0x4b3a36);
+  lid(b, "concrete", brown, 21.8, 0x6d6a66);
+  b.prism(brown, 0, 21.8);
 }
 
 /**
@@ -1545,6 +1580,7 @@ export function buildSkyline(b: City): void {
   place(-30, 735, financialTerrace);
   place(-216, 295, framedTower);
   place(-245, 345, creamTowers);
+  place(-310, 128, batteryFoot);
   place(-740, 110, georgeStreet);
   place(-20, -120, esplanadeBridge);
   place(-125, -712, stamford);

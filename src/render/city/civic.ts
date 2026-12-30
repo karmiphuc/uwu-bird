@@ -1718,7 +1718,7 @@ function cliffordPier(b: City): void {
 function cricketClub(b: City): void {
   b.district = "hero-cricket";
   const cream = 0xe6dfcf;
-  const tile = 0xa65b3d;
+  const tile = 0xb87650;
   b.at(-264, 0, -234, -0.518, () => {
     const block = (x0: number, z0: number, x1: number, z1: number, top: number): Outline => {
       const ring = outward([

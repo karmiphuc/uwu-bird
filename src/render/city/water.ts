@@ -159,7 +159,9 @@ export function createWater(
   const tilt = slope(p, 19, 0.011, 0.006)
     .mul(0.13)
     .add(slope(turned, 6.3, -0.021, 0.017).mul(near.mul(0.2).add(0.12)))
-    .add(slope(p, 1.9, 0.05, 0.036).mul(near.mul(0.2)));
+    .add(slope(p, 1.9, 0.05, 0.036).mul(near.mul(0.2)))
+    // The river lies stiller than the bay.
+    .mul(smoothstep(-430, -300, p.x).mul(0.45).add(0.55));
   const normal = normalize(vec3(tilt.x, 1, tilt.y));
   const material = new MeshStandardNodeMaterial({ metalness: 0, roughness: 0.12 });
   material.name = "Bay";
@@ -173,7 +175,7 @@ export function createWater(
   const river = float(1).sub(smoothstep(-160, 20, p.x));
   material.colorNode = mix(
     mix(vec3(0.018, 0.029, 0.019), vec3(0.034, 0.048, 0.033), drift),
-    mix(vec3(0.026, 0.03, 0.015), vec3(0.038, 0.042, 0.021), drift),
+    mix(vec3(0.036, 0.036, 0.016), vec3(0.05, 0.05, 0.023), drift),
     river,
   );
   const facing = saturate(dot(normal, eye.div(away)));

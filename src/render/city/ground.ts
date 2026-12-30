@@ -35,7 +35,7 @@ import {
   vec3,
 } from "three/tsl";
 import { MeshBasicNodeMaterial, MeshPhysicalNodeMaterial, type Node } from "three/webgpu";
-import { BRIDGES, FAR, LAND, PAINT, QUAYS, TALL, isWater } from "../../world/land.js";
+import { BRIDGES, FAR, LAND, PAINT, QUAYS, TALL, WALK, isWater, rise } from "../../world/land.js";
 import { MERLION } from "../../world/layout.js";
 import { SUN_DIRECTION } from "../sky.js";
 import { rand } from "./builder.js";
@@ -68,7 +68,7 @@ function groundMaterial(t: CityTextures, shore: boolean): MeshPhysicalNodeMateri
   const patches = texture(t["grime.webp"], vec2(p.x.div(23), p.y.div(19))).r;
   const wide = texture(t["grime.webp"], vec2(p.x.div(171), p.y.div(139))).r;
 
-  const tar = texture(t["asphalt.webp"], p.div(4)).rgb.mul(vec3(0.62, 0.64, 0.68));
+  const tar = texture(t["asphalt.webp"], p.div(4)).rgb.mul(vec3(0.95, 0.96, 0.99));
   const slabs = mix(
     texture(t["bay-pavement.webp"], p.div(1.3)).rgb,
     texture(t["bay-pavement.webp"], vec2(p.x.add(p.y.mul(0.6)), p.y.sub(p.x.mul(0.6))).div(6.7))
@@ -80,10 +80,11 @@ function groundMaterial(t: CityTextures, shore: boolean): MeshPhysicalNodeMateri
   const course = band(fract(p.x.add(p.y).div(9.9)).sub(0.5).mul(9.9), -0.33, 0.33).mul(0.16);
   const paving = slabs.mul(tone).mul(float(1).sub(course));
   const turf = (size: number) => texture(t["tex-grass.webp"], p.div(size)).rgb;
-  const grass = turf(1.7)
-    .mul(0.45)
-    .add(turf(7.9).mul(0.55))
-    .mul(mix(vec3(0.26, 0.31, 0.15), vec3(0.34, 0.37, 0.19), smoothstep(0.35, 0.7, wide)));
+  const blades = turf(1.7).mul(0.45).add(turf(7.9).mul(0.55));
+  // Mown lawns under this sun are pale and dusty, not the green of the picture.
+  const grass = mix(vec3(blades.dot(vec3(0.25, 0.65, 0.1))), blades, 0.42).mul(
+    mix(vec3(0.62, 0.68, 0.42), vec3(0.76, 0.8, 0.52), smoothstep(0.35, 0.7, wide)),
+  );
 
   const onRoad = inside(road);
   const onLawn = inside(lawn).mul(float(1).sub(onRoad));
@@ -326,6 +327,19 @@ export function createLand(t: CityTextures): Mesh[] {
     meshes.push(mesh);
   }
   meshes.push(horizon(t), farTowns());
+  // The raised walk across from Boat Quay; its material leaves the water out, as it does for the shore.
+  const walk = new PlaneGeometry(WALK.long, WALK.foot + 8, 79, 27);
+  const at = walk.getAttribute("position");
+  for (let i = 0; i < at.count; i += 1) {
+    const [s, d] = [at.getX(i) + WALK.long / 2, at.getY(i) + (WALK.foot + 8) / 2 - 0.9];
+    const [x, z] = [WALK.x + WALK.dx * s - WALK.dz * d, WALK.z + WALK.dz * s + WALK.dx * d];
+    at.setXYZ(i, x, rise(x, z) || -0.05, z);
+  }
+  walk.computeVertexNormals();
+  const raised = new Mesh(walk, looks[1]);
+  raised.name = "city:ground-walk|shore";
+  raised.receiveShadow = true;
+  meshes.push(raised);
   return meshes;
 }
 
@@ -380,8 +394,10 @@ export function rail(b: City, line: Line, base = 0, color = 0xb9bdbd): void {
     const long = Math.hypot(q[0] - p[0], q[1] - p[1]);
     const parts = Math.max(1, Math.ceil(long / 9));
     for (let k = 0; k < parts; k += 1) {
-      const at = (t: number, y: number): Vector3 =>
-        V(p[0] + (q[0] - p[0]) * t, base + y, p[1] + (q[1] - p[1]) * t);
+      const at = (t: number, y: number): Vector3 => {
+        const [x, z] = [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t];
+        return V(x, base + y + rise(x, z), z);
+      };
       const [s, e] = [k / parts, (k + 1) / parts];
       b.district = tileOf("rail", p[0] + (q[0] - p[0]) * s, p[1] + (q[1] - p[1]) * s);
       for (const y of [0.3, 0.52, 0.74, 0.96]) b.bar("steel", at(s, y), at(e, y), 0.016, color, 4);
@@ -398,6 +414,12 @@ export function rail(b: City, line: Line, base = 0, color = 0xb9bdbd): void {
 /** The river's bank across from Boat Quay: old dark stone under a white rail. */
 const farBank = (x: number, z: number): boolean =>
   x > -547 && x < -250 && z > -252 && z < 34 && !(x < -500 && z > -100);
+/** Boat Quay's own side, up to the river's bend. */
+const nearBank = (x: number, z: number): boolean =>
+  x > -640 && x < -500 && z > -262 && z < 41 && !farBank(x, z);
+/** The stair that is cut into the far bank's wall beside the bridge. */
+const STAIR = { x: -532.2, z: -228.9, yaw: Math.atan2(-0.518, -0.855) } as const;
+const inStair = (x: number, z: number): boolean => x > -533.7 && x < -529 && z < -228.2 && z > -236;
 
 function buildQuays(b: City): void {
   for (const q of QUAYS) {
@@ -407,7 +429,7 @@ function buildQuays(b: City): void {
       if (long < 0.01) continue;
       b.district = tileOf("quay", ax, az);
       // The lines run with the water at (dz, -dx), which is the side `face` shows for the way back.
-      const parts = Math.ceil(long / 12);
+      const parts = Math.ceil(long / (rise(ax, az) + rise(bx, bz) > 0 ? 4 : 12));
       for (let k = 0; k < parts; k += 1) {
         const [s, t] = [k / parts, (k + 1) / parts];
         const p = V(ax + (bx - ax) * s, 0, az + (bz - az) * s);
@@ -419,6 +441,19 @@ function buildQuays(b: City): void {
           const stone = farBank(p.x, p.z) ? 0x5b564d : plain ? 0x9b968b : 0x7f8080;
           const key = plain ? "concrete" : "stone";
           b.face(key, V(r.x, BED, r.z), p.clone().sub(r), V(0, -BED, 0), stone);
+          const [h, g] = [rise(r.x, r.z), rise(p.x, p.z)];
+          if (h + g > 0)
+            b.quad(
+              "stone",
+              [r, p, V(p.x, g, p.z), V(r.x, h, r.z)],
+              [
+                [0, 0],
+                [r.distanceTo(p) / 3, 0],
+                [r.distanceTo(p) / 3, g / 3],
+                [0, h / 3],
+              ],
+              stone,
+            );
         }
       }
     }
@@ -430,7 +465,7 @@ function buildQuays(b: City): void {
     const side = sideways(line);
     const at = (i: number, out: number, y: number): Vector3 => {
       const [p, s] = [line[i], side[i]] as [Line[number], Line[number]];
-      return V(p[0] - s[0] * out, y, p[1] - s[1] * out);
+      return V(p[0] - s[0] * out, y + rise(p[0], p[1]), p[1] - s[1] * out);
     };
     let run = 0;
     for (let i = 0; i + 1 < line.length; i += 1) {
@@ -450,7 +485,8 @@ function buildQuays(b: City): void {
           ],
           color,
         );
-      lip(0.08, 0.05, -0.5, 0.05, 0x8f8b84);
+      const old = nearBank(...(line[i] as [number, number]));
+      lip(0.08, 0.05, -0.5, 0.05, old ? 0x6a6357 : 0x8f8b84);
       lip(0.08, -0.42, 0.08, 0.05, 0x7b7771);
       lip(-0.5, 0.05, -0.5, 0, 0x7b7771);
     }
@@ -497,8 +533,8 @@ function steps(
     // Centuries of tides: no two old stones lie quite level or in line.
     const [a, c] = old
       ? [
-          out + (rand(i, Math.round(out * 7)) - 0.5) * 0.34,
-          (rand(i, Math.round(out * 5), 2) - 0.5) * 0.13,
+          out + (rand(i, Math.round(out * 7)) - 0.5) * 0.42,
+          (rand(i, Math.round(out * 5), 2) - 0.5) * 0.16,
         ]
       : [out, 0];
     return V(p[0] - s[0] * a, y + (out > 0 ? c : 0), p[1] - s[1] * a);
@@ -520,7 +556,7 @@ function steps(
       ];
       const [f, g] = [near + wide, i + 1];
       const tone = old
-        ? [top, 0x5c564b, 0x7d766a, 0x4e4a3e, 0x6a6152][Math.floor(rand(i, k, 3) * 5)]
+        ? [top, 0x6b6252, 0x9a907e, 0x5d5647, 0x7d725f][Math.floor(rand(i, k, 3) * 5)]
         : top;
       b.quad(key, [at(g, f, y), at(i, f, y), at(i, near, y), at(g, near, y)], uv(wide / 3), tone);
       const foot = y - drop - 0.02;
@@ -541,14 +577,38 @@ function buildRails(b: City): void {
     rail(b, inland(line));
   for (const line of shores((x, z) => x > -65 && x < 13 && z > 26 && z < 209))
     rail(b, inland(line));
-  for (const line of shores(farBank)) rail(b, inland(line), 0, 0xf0f0ea);
+  for (const line of shores((x, z) => farBank(x, z) && !inStair(x, z)))
+    rail(b, inland(line), 0, 0xf0f0ea);
 }
 /** Granite steps go down into the bay before the Merlion, who stands on a round bastion of his own;
  * Boat Quay has a bank of rough old stone. */
 function buildSteps(b: City): void {
   b.district = "quay-bank";
-  for (const shore of shores((x, z) => x > -640 && x < -470 && z > -262 && z < 60))
-    steps(b, shore, "stone", 8, 0.21, 0.55, 0x6f695e, 0x37332c);
+  for (const shore of shores(nearBank))
+    steps(b, shore, "stone", 10, 0.17, 0.42, 0x94897a, 0x564e41);
+  b.at(STAIR.x, 0, STAIR.z, STAIR.yaw, () => {
+    for (let k = 0; k < 12; k += 1)
+      b.box("stone", 0, BED, 0.18 + 0.36 * k, 4.4, WALK.high - 0.27 * (k + 1) - BED, 0.36, {
+        color: k % 2 ? 0x5e564a : 0x6b6254,
+      });
+  });
+  // What stands on the raised walk stands on solids.
+  for (let s = 0; s < WALK.long; s += 9) {
+    const back = 6.6 * Math.min(1, Math.max(0, (s + 5 - 129) / 9));
+    for (const [from, to] of [
+      [0, WALK.flat],
+      [WALK.flat, 14],
+      [14, WALK.foot],
+    ] as const) {
+      const at = (t: number, d: number): readonly [number, number] => [
+        WALK.x + WALK.dx * t - WALK.dz * (d + back),
+        WALK.z + WALK.dz * t + WALK.dx * (d + back),
+      ];
+      const ring = [at(s, from), at(s + 9, from), at(s + 9, to), at(s, to)];
+      const high = rise(...at(s + 4.5, (from + to) / 2));
+      if (high > 0.1) b.prism(ring, 0, high);
+    }
+  }
   const shore = shores((x, z) => x > -1 && x < 14 && z > -14 && z < 27)[0];
   if (shore === undefined) throw new Error("No shore before the Merlion in city.json");
   b.district = "quay-steps";

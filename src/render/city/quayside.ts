@@ -2,7 +2,7 @@
 // along the promenades and roads, shrubs in the parks, and the crow's nest.
 import { Vector3 } from "three";
 import { ANCHORS, CROW_NEST, FULLERTON, MERLION, PIGEON_SPOTS, WATER } from "../../world/layout.js";
-import { BUILDINGS, PAINT, QUAYS, isGrass, isRoad, isWater } from "../../world/land.js";
+import { BUILDINGS, PAINT, QUAYS, isGrass, isRoad, isWater, rise } from "../../world/land.js";
 import { inRing } from "../../world/solids.js";
 import { shopSign, shutter, windowCell } from "./atlas.js";
 import { rand } from "./builder.js";
@@ -184,7 +184,7 @@ function tallHouse(b: City): void {
     b.at((p[0] + q[0]) / 2, 0, (p[1] + q[1]) / 2, Math.atan2(p[1] - q[1], q[0] - p[0]), () => {
       const w = long / 2;
       const broad = long > 15;
-      b.face("plaster", V(-w, 0, 0), V(long, 0, 0), V(0, top, 0), broad ? 0x6d5852 : 0xe9e7e2);
+      b.face("plaster", V(-w, 0, 0), V(long, 0, 0), V(0, top, 0), broad ? 0x84736e : 0xe9e7e2);
       if (broad) return;
       for (let f = 0; f < 4; f += 1) {
         const y = 1 + f * 4;
@@ -214,7 +214,7 @@ function tallHouse(b: City): void {
   // A dark roof terrace under its own shade.
   b.at(-598, top, -166.5, 0.25, () => {
     b.box("metal", 0, 2.6, 0, 19, 0.25, 9.4, { color: 0x3a3d3c });
-    b.box("plain", 3, 0, 0, 10, 2.6, 7, { color: 0x4a3230 });
+    b.box("concrete", 3, 0, 0, 10, 2.6, 7, { color: 0x2b2624 });
     for (const x of [-9, 0, 9])
       for (const z of [-4.4, 4.4]) b.box("metal", x, 0, z, 0.16, 2.6, 0.16, { color: 0x3a3d3c });
   });
@@ -250,10 +250,10 @@ function boatQuay(b: City): void {
           long,
           h.t,
           i,
-          nearEnd(p) ? 0x9ba39c : housePaint(h),
+          nearEnd(p) ? 0x868a81 : housePaint(h),
           String(i),
           nearEnd(p) ? (i % 2 ? 0x8fb894 : 0x7cb8a4) : undefined,
-          nearEnd(p) ? 0x9ba39c : undefined,
+          nearEnd(p) ? 0x868a81 : undefined,
         ),
       );
       // The riverside: parasols where there is paving in front.
@@ -271,6 +271,8 @@ function boatQuay(b: City): void {
   }
 }
 
+/** How high the lowest of these roofs lies. */
+const HIGH = 3.35;
 /** The dark dining sheds that stand shoulder to shoulder on the river's edge of Boat Quay. */
 function sheds(b: City): void {
   let i = 0;
@@ -279,7 +281,7 @@ function sheds(b: City): void {
       if (x < -640 || x > -470 || z < -212 || z > 90) continue;
       // The land lies on the side away from (dz, -dx).
       const at = (d: number, s = 0): P2 => [x - dz * d + dx * s, z + dx * d + dz * s];
-      const [px, pz] = at(2.2);
+      const [px, pz] = at(2);
       const clear = [-2.4, 0, 2.4].every((s) =>
         [0.6, 2.6, 4.6].every((d) => {
           const [qx, qz] = at(d, s);
@@ -288,35 +290,40 @@ function sheds(b: City): void {
       );
       // Only where the terrace houses stand behind.
       const houses = [12, 17, 22].some((d) => !open(...at(d)));
-      if (!clear || !free(px, pz, 5) || !houses) continue;
+      if (!clear || !free(px, pz, 5) || !houses || rise(px, pz) > 0) continue;
       i += 1;
       b.district = tileOf("near", px, pz, 128);
-      const roof = [0x2c2725, 0x3f2529, 0x262a28, 0x463f3a][i % 4] as number;
+      const roof = [0x1c1917, 0x241416, 0x171a19, 0x241f1c][i % 4] as number;
       b.at(px, 0, pz, Math.atan2(-dz, dx), () => {
-        b.box("plain", 0, 2.85, 0, 5.5, 0.12, 3.7, { color: roof });
-        b.box("plain", 0, 2.45, 1.86, 5.4, 0.42, 0.06, { color: roof });
+        // No two owners built to the same height.
+        const lift = HIGH + (i % 3) * 0.16;
+        b.box("concrete", 0, lift, 0, 5.62, 0.14, 4.1, { color: roof });
+        b.box("concrete", 0, lift - 0.75, 1.9, 5.5, 0.75, 0.06, { color: roof });
+        b.box("concrete", 0, lift - 0.42, -1.95, 5.5, 0.3, 0.05, {
+          color: i % 3 === 1 ? 0x3c1418 : 0x15130f,
+        });
         // What hangs and stands at the river's side: maroon cloth, a white screen, a menu, ferns.
-        b.box("metal", 0, 2.55, -1.86, 5.5, 0.3, 0.06, { color: 0x2a2526 });
         if (i % 3 === 0)
           for (const flip of [false, true])
             skin(
               b,
               "plain",
-              (u, v) => V(mix(2.7, -2.7, u), mix(2, 2.9, v), mix(-2.7, -1.85, v)),
+              (u, v) => V(mix(2.7, -2.7, u), mix(2.3, lift, v), mix(-2.75, -1.95, v)),
               1,
               1,
-              { color: 0x4b2831, flip },
+              { color: 0x2c1218, flip },
             );
-        if (i % 4 === 1) b.box("plaster", 2.5, 0, -0.2, 0.08, 2.5, 2.8, { color: 0xd9d6cc });
+        if (i % 4 === 1) b.box("plaster", 2.5, 0, -0.2, 0.08, lift - 0.5, 2.8, { color: 0xd9d6cc });
+        if (i % 5 === 2) b.box("plaster", -1, 0, -1.7, 2.4, lift - 0.6, 0.06, { color: 0xcfccc2 });
         if (i % 4 === 3) b.box("plain", -1.9, 0, -1.55, 1.2, 1.9, 0.08, { color: 0x3a6fa8 });
         b.box("wood", 1.4, 0, 1.3, 1.9, 1.1, 0.6, { color: 0x4a332a });
         for (const sx of [-2.6, 2.6])
           for (const sz of [-1.7, 1.7])
-            b.box("metal", sx, 0, sz, 0.1, 2.85, 0.1, { color: 0x2b2b2b });
+            b.box("metal", sx, 0, sz, 0.1, lift, 0.1, { color: 0x2b2b2b });
         // A rail and planters on the water's side.
         b.box("metal", 0, 0.95, -1.8, 5.5, 0.07, 0.07, { color: 0x2f2f2f });
         b.box("plain", 0, 0, -1.8, 5.2, 0.5, 0.3, { color: 0x4f4640 });
-        b.solid(0, 2.8, 0, 5.5, 0.2, 3.7);
+        b.solid(0, lift, 0, 5.5, 0.14, 4.1);
         for (const tx of [-1.5, 1.2]) {
           table(b, tx, 0, "hawker", i);
           for (const [cx, cz] of [
@@ -339,9 +346,28 @@ function sheds(b: City): void {
           }
         }
         shrub(b, i % 2 ? -1.6 : 1.4, 0.4, -1.8, 0.7, 0x7f8f58, i);
-        if (i % 5 === 0) b.perch(`shed:${i}`, 0, 2.98, 0.4, 0);
+        if (i % 5 === 0) b.perch(`shed:${i}`, 0, lift + 0.15, 0.4, 0);
       });
     }
+  // Upstream they end at an old wall that carries the way up to the bridge, with a white stair to it.
+  b.district = tileOf("near", -585, -209, 128);
+  b.at(-584.5, 0, -209.3, Math.atan2(0.971, -0.238), () => {
+    b.box("concrete", 0, 0, 0, 10, 3.1, 3.6, { color: 0x4f4335 });
+    b.solid(0, 0, 0, 10, 3.1, 3.6);
+    // The stair: down along the wall's face, on the side of the sheds.
+    for (let k = 0; k < 12; k += 1)
+      b.box("concrete", -5.2 - k * 0.3, 0, 0.9, 0.3, 3.1 - k * 0.25, 1.3, { color: 0x9a968c });
+    for (const y of [0.45, 0.8, 1.1])
+      b.bar("steel", V(-5, 3.1 + y, 1.6), V(-8.8, y, 1.6), 0.035, 0xeceae4, 5);
+    for (const x of [-6, -7.4, -8.8]) {
+      const foot = (3.1 * (8.8 + x)) / 3.8;
+      b.box("steel", x, foot, 1.6, 0.06, 1.12, 0.06, { color: 0xeceae4 });
+    }
+    for (const y of [3.5, 3.85, 4.2])
+      b.box("steel", 0, y, 1.7, 10, 0.05, 0.05, { color: 0xeceae4 });
+    for (let x = -5; x <= 5; x += 1.25)
+      b.box("steel", x, 3.1, 1.7, 0.06, 1.12, 0.06, { color: 0xeceae4 });
+  });
 }
 
 /** Points every `step` metres along a line x, z, x, z ... with the direction there. */
@@ -412,7 +438,10 @@ function lamps(b: City): void {
     n += 1;
     b.district = tileOf("near", x, z);
     if (promenade(x, z)) mast(b, x, z, yaw, n);
-    else lamp(b, x, z, yaw, height, n % 9 === 0 ? `streetlamp:${n}` : undefined);
+    else
+      b.at(0, rise(x, z), 0, 0, () =>
+        lamp(b, x, z, yaw, height, n % 9 === 0 ? `streetlamp:${n}` : undefined),
+      );
   };
   for (const q of QUAYS)
     for (const [x, z, dx, dz] of along(q, 27))

@@ -34,7 +34,7 @@ import {
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { MeshStandardNodeMaterial } from "three/webgpu";
 import { ANCHORS, FULLERTON, type ITree, ROOST, TREES } from "../../world/layout.js";
-import { LAND, STREET_TREES, WOODS, isGrass, isWater } from "../../world/land.js";
+import { LAND, STREET_TREES, WOODS, isGrass, isWater, rise } from "../../world/land.js";
 import { rand } from "./builder.js";
 import type { City } from "./furniture.js";
 import { type CityTextures, leafMaterial } from "./materials.js";
@@ -838,12 +838,23 @@ function streetTrees(
       continue;
     // Young trees stand along the river across from Boat Quay.
     const young = x > -560 && x < -440 && z > -262 && z < -100 ? 0.78 : 1;
+    // Those on the raised walk are low and broad, but for one that looks over them all.
+    const bank = rise(x, z);
+    const lofty = Math.hypot(x + 502, z + 202.8) < 1.5;
     const tall =
-      young *
-      (([0.62, 0.75, 1][kind] as number) + rand(x, z) * ([0.72, 0.55, 0.65][kind] as number));
-    const wide = tall * (0.9 + rand(x, z, 2) * 0.25) * (kind === 2 ? 1.25 : 1.05);
+      bank > 0
+        ? lofty
+          ? 1.75
+          : 0.86 + rand(x, z) * 0.1
+        : young *
+          (([0.62, 0.75, 1][kind] as number) + rand(x, z) * ([0.72, 0.55, 0.65][kind] as number));
+    const wide =
+      tall *
+      (0.9 + rand(x, z, 2) * 0.25) *
+      (bank > 0 ? (lofty ? 0.75 : 1.3) : kind === 2 ? 1.25 : 1.05);
+    const foot = bank > 0 && !lofty ? bank - 1.3 : bank;
     const m = new Matrix4().compose(
-      V(x, 0, z),
+      V(x, foot, z),
       new Quaternion().setFromAxisAngle(up, rand(x, z, 4) * TAU),
       V(wide, tall, wide),
     );
@@ -851,7 +862,7 @@ function streetTrees(
     const lists = tiles.get(key) ?? [[], [], []];
     lists[kind]?.push(m);
     tiles.set(key, lists);
-    b.pillar(x, 0, z, ([0.22, 0.2, 0.32][kind] as number) * wide, 6 * tall);
+    b.pillar(x, bank, z, ([0.22, 0.2, 0.32][kind] as number) * wide, 6 * tall);
   }
   const out: Mesh[] = [];
   const placed: ITile[] = [];
@@ -871,7 +882,8 @@ function streetTrees(
         // No two trees of a street are the same green: some are lime, some olive, some nearly blue.
         const luck = rand(m.elements[12] as number, m.elements[14] as number, 9);
         const hue = GREENS[Math.floor(luck * GREENS.length)] as readonly [number, number, number];
-        mesh.setColorAt(n, paint.setRGB(...hue));
+        const light = rise(m.elements[12] as number, m.elements[14] as number) > 0 ? 1.55 : 1;
+        mesh.setColorAt(n, paint.setRGB(...hue).multiplyScalar(light));
       });
       mesh.computeBoundingSphere();
       mesh.name = `${name}:${key}`;

@@ -100,3 +100,26 @@ export function isGrass(x: number, z: number, margin = 0): boolean {
     is("grass", x - d, z + d)
   );
 }
+
+/** The walk before the parliament stands higher than the river's other side; its lawn falls back to the street. */
+export const WALK = {
+  /** Where it starts, the way it runs and how far. */
+  x: -455.2,
+  z: -121.7,
+  dx: -0.6109,
+  dz: -0.7917,
+  long: 158,
+  /** Height, its flat width, and where the lawn behind has come down. */
+  high: 1.7,
+  flat: 11,
+  foot: 19,
+} as const;
+export function rise(x: number, z: number): number {
+  const [u, v] = [x - WALK.x, z - WALK.z];
+  const s = u * WALK.dx + v * WALK.dz;
+  // The wall steps back beside the bridge.
+  const inland = -u * WALK.dz + v * WALK.dx - 6.6 * Math.min(1, Math.max(0, (s - 129) / 9));
+  if (inland < -1 || inland > WALK.foot || s < 0 || s > WALK.long) return 0;
+  const back = (WALK.foot - inland) / (WALK.foot - WALK.flat);
+  return WALK.high * Math.min(1, back, s / 9, (WALK.long - s) / 9);
+}

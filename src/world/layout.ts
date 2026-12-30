@@ -126,7 +126,7 @@ export const ANCHORS: readonly IAnchor[] = [
   { id: "lovers-3", kind: "mat", x: -221, y: 0, z: -56, yaw: 0.7 },
   // Boat Quay: a wedding shoot in front of the shophouses.
   { id: "wedding", kind: "stand", x: -574, y: 0, z: -92, yaw: HALF },
-  { id: "photographer", kind: "stand", x: -569, y: 0, z: -92, yaw: -HALF },
+  { id: "photographer", kind: "stand", x: -570.6, y: 0, z: -92, yaw: -HALF },
   { id: "phone-man", kind: "stand", x: -566, y: 0, z: -36, yaw: HALF },
   // Lau Pa Sat: seat a faces local +X, seat b faces -X over the same table.
   ...LAU_PA_SAT.tables.zs.flatMap((z, row) =>

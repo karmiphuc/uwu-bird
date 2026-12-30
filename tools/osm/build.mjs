@@ -309,7 +309,13 @@ const piers = things.filter((e) => e.tags?.man_made === "pier" && e.type === "wa
 const black = (s) => `<g fill="#000" stroke="#000">${s}</g>`;
 const white = (s) => `<g fill="#fff" stroke="none">${s}</g>`;
 const pierArt = piers.map((e) => (closed(e) ? poly(shape(e)) : `<path d="${d(line(e))}" fill="none" stroke-width="4"/>`)).join("");
-const water = await raster(LAND, N, white(waters.map(poly).join("")) + black(pierArt));
+// Boat Quay's bank of old stone climbs inland from the mapped water line; the steps are drawn in ground.ts.
+const STONES = [[-583, -222.3], [-580.1, -220.2], [-559, -134.2], [-562.5, -105.2], [-565, -82.7], [-562.5, -48.2], [-559.7, -32.7], [-544.7, 8.3], [-526.2, 41.4]];
+// A stair cut into the wall across from there, beside the bridge.
+const STAIR = [[-536.5, -236.6], [-536, -227.6], [-533.9, -227.9], [-530.6, -229.9], [-533.2, -234.4]];
+// The wall runs straight on to it.
+const CORNER = [[-499.5, -179.9], [-533.6, -228.2], [-538, -228], [-535, -223]];
+const water = await raster(LAND, N, white(waters.map(poly).join("") + poly({ holes: [], outers: [STAIR] }) + poly({ holes: [], outers: [CORNER] })) + `<path d="${d(STONES)}" fill="none" stroke="#fff" stroke-width="8.4" stroke-linejoin="round"/>` + black(pierArt));
 // The wide mouth of the road between the club's car park and the frangipani.
 const ROUND = [[-314.6, -282], [-315, -262], [-316, -246], [-317, -237], [-323.5, -236], [-324.4, -250], [-326.5, -262], [-329, -282]];
 const road = await raster(LAND, N, `<g fill="none" stroke="#fff">${roads.map((e) => stroke(e)).join("")}</g>` + white(poly({ holes: [], outers: [ROUND] })));
@@ -320,7 +326,8 @@ const notLawn = black(buildingArt + plaza.map((e) => poly(shape(e))).join("") + 
 // Merlion Park is paved up to the water.
 const PARK = [[-34, -26], [36, -26], [36, 14], [14, 30], [-6, 60], [-34, 60]];
 // Grass the map does not know, by the Padang: beside the club's car park, under the frangipani, before the museum.
-const BEDS = [[[-307.5, -278], [-313.2, -277], [-314.4, -262], [-313.4, -246], [-311.2, -244], [-311.4, -266]], [[-322.8, -233], [-324.2, -243], [-325.6, -254], [-333, -261], [-347.5, -259], [-347.5, -253], [-335, -254], [-329.4, -249], [-327, -233]], [[-336, -227], [-341, -222], [-351, -216], [-349, -207], [-341, -205], [-334, -212]]];
+// The last one lies behind the raised walk by the river.
+const BEDS = [[[-453.5, -135], [-520.5, -222], [-514, -227], [-447, -140]], [[-307.5, -278], [-313.2, -277], [-314.4, -262], [-313.4, -246], [-311.2, -244], [-311.4, -266]], [[-322.8, -233], [-324.2, -243], [-325.6, -254], [-333, -261], [-347.5, -259], [-347.5, -253], [-335, -254], [-329.4, -249], [-327, -233]], [[-336, -227], [-341, -222], [-351, -216], [-349, -207], [-341, -205], [-334, -212]]];
 const lawn = await raster(LAND, N, white(greens.map(shape).map(poly).join("")) + notLawn + black(poly({ holes: [], outers: [PARK] })) + BEDS.map((ring) => white(poly({ holes: [], outers: [ring] }))).join(""));
 const solid = await raster(LAND, N, white(buildingArt));
 // Empty ground far from any house, road or walk is grass: the reclaimed land south of the towers.
@@ -444,11 +451,11 @@ for (const [x, z] of PADANG) plant(x, z, 2, 0);
 const mapped = trees.length / 3;
 for (let x = -118; x < -84; x += 11) for (let z = 205; z < 300; z += 11) plant(x + hash(x, z) * 4, z + hash(z, x) * 4, 2, 7);
 const along = (pts, step, off, use) => { let carry = 0; for (let i = 1; i < pts.length; i += 1) { const [a, b] = [pts[i - 1], pts[i]]; const len = Math.hypot(b[0] - a[0], b[1] - a[1]); for (let s = step - carry; s < len; s += step) { const t = s / len; use(a[0] + (b[0] - a[0]) * t - ((b[1] - a[1]) / len) * off, a[1] + (b[1] - a[1]) * t + ((b[0] - a[0]) / len) * off); } carry = (carry + len) % step; } };
-// The river's banks, as photographs show them: two rows of young trees before the parliament and big
-// crowns behind them; small ones along the quay under the towers; bushy ones between the old houses.
+// The river's banks, as photographs show them: a second row of low trees before the parliament and big
+// crowns behind it; small ones along the quay under the towers; bushy ones between the old houses.
 const bank = (points, gap, off, kind, most = 1) => along(points, gap, off, (x, z) => { if (hash(x, z) < most) plant(x, z, kind, gap * 0.6); });
 const PARLIAMENT = [[-533.9, -223.7], [-455.2, -121.7]];
-bank(PARLIAMENT, 6.2, -3.4, 0); bank(PARLIAMENT, 7, -9.5, 0); bank(PARLIAMENT, 12, -17, 2);
+bank(PARLIAMENT, 9, -12.5, 0); bank(PARLIAMENT, 14, -20, 2);
 bank([[-535.2, -236.2], [-546.2, -250.5]], 6.2, -3.4, 0); bank([[-535.2, -236.2], [-546.2, -250.5]], 7, -10, 2);
 bank([[-465, 104.8], [-347, 127.8]], 8.5, 5, 0, 0.75);
 bank([[-565, -82.7], [-562.5, -48.2], [-559.7, -32.7], [-544.7, 8.3], [-526.2, 41.4], [-488.6, 83.3]], 10, 9, 0, 0.75);

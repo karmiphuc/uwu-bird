@@ -290,7 +290,7 @@ function pitched(b: City, r: Ring, h: IBuilding, planes: readonly Slope[]): void
   const color =
     h.rc ??
     (key === "roof"
-      ? ([0xac7656, 0xa0684b, 0x936049][Math.floor(rand(h.t, r.length) * 3)] as number)
+      ? ([0xb06c42, 0xa45f3a, 0x96573a][Math.floor(rand(h.t, r.length) * 3)] as number)
       : 0xb9c0c2);
   planes.forEach((a, i) => {
     let part = r;
