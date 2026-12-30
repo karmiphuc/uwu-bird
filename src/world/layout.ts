@@ -175,7 +175,7 @@ export const TREES: readonly ITree[] = [
   // The fan palms that stand behind the Merlion.
   { x: -3, z: 20, height: 10.2, crown: 2.6, fan: true, kind: "palm" },
   { x: -8.2, z: 16.6, height: 10.2, crown: 2.6, fan: true, kind: "palm" },
-  { x: -18.5, z: 11.8, height: 7.2, crown: 3, kind: "lime" },
+  { x: -24.8, z: 16.8, height: 7.2, crown: 3, kind: "lime" },
   { x: -20, z: -0.6, height: 7.6, crown: 1.9, kind: "loose" },
   { x: -21, z: -7.2, height: 8.7, crown: 1.9, kind: "loose" },
   { x: -34, z: 6, height: 8.5, crown: 2.1, kind: "loose" },
