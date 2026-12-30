@@ -1,5 +1,5 @@
 import { useUiIntent, useUiState } from "@threenative/ui";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { GameState } from "../state.js";
 
 const KEYS: readonly (readonly [string, string])[] = [
@@ -17,6 +17,24 @@ const KEYS: readonly (readonly [string, string])[] = [
   ["Esc", "pause"],
 ];
 const lock = (): void => void document.querySelector("canvas")?.requestPointerLock?.();
+const BEST = "uwu-bird.best";
+/** The best rampage on this computer; 0 where the browser keeps nothing. */
+const readBest = (): number => {
+  try {
+    return Number(localStorage.getItem(BEST)) || 0;
+  } catch {
+    return 0;
+  }
+};
+const writeBest = (score: number): void => {
+  try {
+    localStorage.setItem(BEST, String(score));
+  } catch {
+    // A private window: the record lasts until the page is closed.
+  }
+};
+const second =
+  "pointer-events-auto rounded-md px-4 py-3 text-lg font-bold hover:bg-white/15 focus-visible:outline-3 focus-visible:outline-white";
 const button =
   "pointer-events-auto rounded-md bg-lume px-6 py-3 text-lg font-bold text-ink hover:bg-white focus-visible:outline-3 focus-visible:outline-white";
 
@@ -47,6 +65,17 @@ export function Menu() {
     return () => document.removeEventListener("pointerlockchange", changed);
   }, [send]);
   const ending = s?.phase === "ending";
+  const [best, setBest] = useState(readBest);
+  // The record this rampage had to beat: `best` itself moves as soon as it falls.
+  const [before, setBefore] = useState(best);
+  const result = ending && s.round === "rampage" ? s.score : -1;
+  useEffect(() => {
+    if (result < 0) return;
+    const old = readBest();
+    setBefore(old);
+    if (result > old) writeBest(result);
+    setBest(Math.max(old, result));
+  }, [result]);
   // The button of the ending needs a free mouse.
   useEffect(() => {
     if (ending && document.pointerLockElement !== null) document.exitPointerLock();
@@ -68,12 +97,37 @@ export function Menu() {
             Keep flying
           </button>
           <button
-            className="pointer-events-auto rounded-md px-4 py-3 text-lg font-bold hover:bg-white/15"
+            className={second}
             data-tn-interactive
             onClick={() => send("restart")}
             type="button"
           >
             Start again
+          </button>
+        </div>
+      </div>
+    );
+  const rampage = (label: string, look: string) => (
+    <button className={look} data-tn-interactive onClick={() => go("rampage")} type="button">
+      {label}
+    </button>
+  );
+  if (s.phase === "ending" && s.round === "rampage")
+    return (
+      <div className={side}>
+        <div>
+          <h1 className="text-6xl font-bold tabular-nums">{s.score} points</h1>
+          <p className="mt-3 text-lg">
+            {s.score > before && before > 0
+              ? `A new record. The old one was ${before}.`
+              : `Your best: ${best}.`}{" "}
+            Longest chain: ×{s.chainBest}.
+          </p>
+        </div>
+        <div className="flex gap-3">
+          {rampage("Three more minutes", button)}
+          <button className={second} data-tn-interactive onClick={() => go("start")} type="button">
+            Back to the list
           </button>
         </div>
       </div>
@@ -86,14 +140,12 @@ export function Menu() {
           Every job on your list is done. {s.score} points, {Math.floor(s.minutes)} min{" "}
           {Math.round((s.minutes % 1) * 60)} s, and nobody will ever sleep in again.
         </p>
-        <button
-          className={`${button} self-start`}
-          data-tn-interactive
-          onClick={() => go("start")}
-          type="button"
-        >
-          Keep annoying people
-        </button>
+        <div className="flex gap-3">
+          <button className={button} data-tn-interactive onClick={() => go("start")} type="button">
+            Keep annoying people
+          </button>
+          {rampage("Three-minute rampage", second)}
+        </div>
       </div>
     );
   return (
@@ -106,14 +158,15 @@ export function Menu() {
         </p>
       </div>
       <Keys />
-      <button
-        className={`${button} self-start`}
-        data-tn-interactive
-        onClick={() => go("start")}
-        type="button"
-      >
-        Wake them up
-      </button>
+      <div>
+        <div className="flex gap-3">
+          <button className={button} data-tn-interactive onClick={() => go("start")} type="button">
+            Wake them up
+          </button>
+          {rampage("Three-minute rampage", second)}
+        </div>
+        {best > 0 ? <p className="mt-3 text-base">Best rampage: {best} points</p> : null}
+      </div>
       <p className="text-sm">Map data © OpenStreetMap contributors, openstreetmap.org/copyright</p>
     </div>
   );

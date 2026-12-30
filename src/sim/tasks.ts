@@ -47,6 +47,10 @@ export class Tasks {
     task.done = task.have >= task.need;
     return task.done;
   }
+  /** Whether `key` has been counted for this task. */
+  has(id: TaskId, key: string): boolean {
+    return this.#seen.has(`${id}:${key}`);
+  }
   get finished(): boolean {
     return this.list.every((t) => t.done);
   }

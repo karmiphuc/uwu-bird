@@ -117,10 +117,12 @@ export async function createCity(
     pillars: b.pillars,
     root,
     setLamp,
+    film: people.film,
+    hit: people.hit,
     water: isWater,
-    update(camera, bird, _elapsed, dt) {
+    update(camera, bird, elapsed, dt) {
       traffic.update(camera, dt);
-      people.update(camera.position);
+      people.update(camera.position, elapsed);
       grass.pushers[0]?.set(bird.x, bird.y, bird.z, 0.45);
       grass.update(camera);
       trees.update(camera);

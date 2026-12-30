@@ -53,7 +53,15 @@ export interface ISlipper {
   over: boolean;
 }
 export type ResidentEvent =
-  | { type: "snap"; target: ITarget; points: number; romance: number; first: boolean }
+  | {
+      type: "snap";
+      target: ITarget;
+      points: number;
+      romance: number;
+      first: boolean;
+      /** Set when it was not the bird but an angry neighbour who did it. */
+      by?: ITarget;
+    }
   | { type: "kiss"; target: ITarget }
   | { type: "calm"; target: ITarget }
   | { type: "throw"; target: ITarget; member: number }
@@ -70,6 +78,8 @@ export const RULES = {
   throwRange: 24,
   hit: 0.34,
   dodge: 1.5,
+  /** How far an angry shout carries, and what it does to a light sleeper right beside it. */
+  shout: { reach: 23, power: 0.62 },
 } as const;
 export interface IBirdPoint {
   x: number;
@@ -303,19 +313,25 @@ export class Residents {
   }
 
   /** A sound at a point: `reach` in metres, `power` is the share of a light sleeper's patience it eats up close. */
-  noise(x: number, y: number, z: number, reach: number, power: number): void {
+  noise(x: number, y: number, z: number, reach: number, power: number, by?: ITarget): void {
     for (const t of this.targets) {
       const d = Math.hypot(t.x - x, t.y - y, t.z - z);
       if (d >= reach || t.mood === "startled" || t.mood === "angry") continue;
       const near = 1 - (d / reach) ** 1.5;
       if (t.kind === "lovers") {
         // One clear call is enough: with lovers it is all about when.
-        if (power * near > 0.055) this.#snap(t);
+        if (power * near > 0.055) this.#snap(t, by);
       } else {
         t.meter = Math.min(1, t.meter + (power * near * 1.35) / t.calmness);
-        if (t.meter >= 1) this.#snap(t);
+        if (t.meter >= 1) this.#snap(t, by);
       }
     }
+  }
+  /** A new morning: everybody is calm and every joke is fresh again. */
+  reset(): void {
+    for (const t of this.targets)
+      Object.assign(t, { times: 0, meter: 0, left: 0, mocked: false, mood: "calm" });
+    this.slippers.length = this.events.length = 0;
   }
   /** The bird did something to them directly: a dropping, a stolen puff. */
   offend(id: string): void {
@@ -323,7 +339,7 @@ export class Residents {
     if (t !== undefined && t.mood !== "startled" && t.mood !== "angry") this.#snap(t);
   }
 
-  #snap(t: ITarget): void {
+  #snap(t: ITarget, by?: ITarget): void {
     const romance = t.kind === "lovers" ? (t.mood === "kissing" ? 1 : t.meter) : 0;
     const base =
       t.kind === "lovers"
@@ -341,7 +357,14 @@ export class Residents {
     this.#mood(t, "startled", RULES.startled);
     t.nextThrow = 0.7;
     t.mocked = false;
-    this.events.push({ type: "snap", target: t, points, romance, first: t.times === 1 });
+    this.events.push({
+      type: "snap",
+      target: t,
+      points,
+      romance,
+      first: t.times === 1,
+      ...(by === undefined ? {} : { by }),
+    });
   }
   #mood(t: ITarget, mood: Mood, left: number): void {
     t.mood = mood;
@@ -362,8 +385,11 @@ export class Residents {
           }
         }
       } else if (t.left <= 0) {
-        if (t.mood === "startled") this.#mood(t, "angry", RULES.angry);
-        else {
+        if (t.mood === "startled") {
+          this.#mood(t, "angry", RULES.angry);
+          // The shouting does the bird's work: half-woken neighbours are up as well.
+          this.noise(t.x, t.y, t.z, RULES.shout.reach, RULES.shout.power, t);
+        } else {
           if (t.mood === "angry") this.events.push({ type: "calm", target: t });
           t.meter = 0;
           this.#mood(t, "calm", 0);

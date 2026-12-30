@@ -55,14 +55,15 @@ export default game;
 game.ui.onIntent((intent) => {
   if (intent === "restart") {
     // A new morning: without this the reloaded city stays paused in the middle of the old game.
-    const { controls, muted, best } = game.state.getState();
+    const { controls, muted } = game.state.getState();
     game.resume();
-    game.state.set({ ...INITIAL_STATE, controls, muted, best });
+    game.state.set({ ...INITIAL_STATE, controls, muted });
     void game.goto("play");
   }
   if (intent === "pause") game.pause();
   if (intent === "resume") game.resume();
-  if (intent === "start") game.state.set({ phase: "play" });
+  if (intent === "start") game.state.set({ phase: "play", round: "list" });
+  if (intent === "rampage") game.state.set({ phase: "play", round: "rampage" });
   game.state.set({
     // `game.ui.connected` is true only once the UI announced itself, which is what tells an
     // overlay that never came up apart from a game whose HUD is simply empty.

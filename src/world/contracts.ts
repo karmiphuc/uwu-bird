@@ -42,6 +42,15 @@ export interface ICity extends ISolids {
   update(camera: PerspectiveCamera, bird: Vector3, elapsed: number, dt: number): void;
   /** Turns a sleeper's bedroom lamp on or off. `id` is an `ISleeperWindow` id. */
   setLamp(id: string, on: boolean): void;
+  /** Passers-by within `reach` turn to a point and film it for a while. Says how many. */
+  film(x: number, y: number, z: number, reach: number): number;
+  /** Something fell on a passer-by's head: who it was and where the head is. He scolds the bird. */
+  hit(
+    x: number,
+    y: number,
+    z: number,
+    bird: { x: number; z: number },
+  ): { name: string; x: number; y: number; z: number } | undefined;
 }
 
 export type PersonKind =

@@ -3,6 +3,8 @@ import type { GameState } from "../state.js";
 
 const TONE = { good: "text-lume", joke: "text-warn", bad: "text-[#ffb3a7]" } as const;
 const pill = "rounded-md bg-black/55 px-3 py-1.5";
+const clock = (s: number): string =>
+  `${Math.floor(Math.ceil(s) / 60)}:${String(Math.ceil(s) % 60).padStart(2, "0")}`;
 
 /** To-do list, points, feathers, the way to the next job, the nearest victim, the song and what people shout. */
 export function Hud() {
@@ -19,19 +21,30 @@ export function Hud() {
           {b.text}
         </div>
       ))}
-      <div className={`absolute left-5 top-5 w-72 text-sm ${pill}`}>
-        <div className="mb-1 font-bold">Singapore is {s.awake}% awake</div>
-        {s.tasks.map((t) => (
-          <div className={`flex gap-2 ${t.done ? "text-white/60 line-through" : ""}`} key={t.id}>
-            <span className="grow">{t.text}</span>
-            {t.done || t.need === 1 ? null : (
-              <span className="tabular-nums">
-                {t.have}/{t.need}
-              </span>
-            )}
+      {s.round === "rampage" ? (
+        <div className={`absolute left-5 top-5 ${pill}`}>
+          <div
+            className={`text-3xl font-bold tabular-nums ${s.timeLeft < 15 ? "text-[#ffb3a7]" : ""}`}
+          >
+            {clock(s.timeLeft)}
           </div>
-        ))}
-      </div>
+          <div className="text-sm">left to annoy everybody</div>
+        </div>
+      ) : (
+        <div className={`absolute left-5 top-5 w-72 text-sm ${pill}`}>
+          <div className="mb-1 font-bold">Singapore is {s.awake}% awake</div>
+          {s.tasks.map((t) => (
+            <div className={`flex gap-2 ${t.done ? "text-white/60 line-through" : ""}`} key={t.id}>
+              <span className="grow">{t.text}</span>
+              {t.done || t.need === 1 ? null : (
+                <span className="tabular-nums">
+                  {t.have}/{t.need}
+                </span>
+              )}
+            </div>
+          ))}
+        </div>
+      )}
       {s.guideDistance < 0 ? null : (
         <div
           className={`absolute left-1/2 top-5 flex -translate-x-1/2 items-center gap-2 text-sm ${pill}`}
@@ -61,7 +74,18 @@ export function Hud() {
           </div>
         ))}
       </div>
+      {s.chain < 2 ? null : (
+        <div className={`absolute right-72 top-5 w-24 text-center ${pill}`}>
+          <div className="text-3xl font-bold text-lume">×{s.chain}</div>
+          <div className="my-1 h-1.5 overflow-hidden rounded bg-white/25">
+            <i className="block h-full bg-lume" style={{ width: `${s.chainLeft * 100}%` }} />
+          </div>
+        </div>
+      )}
       <div className="absolute inset-x-0 bottom-6 flex flex-col items-center gap-2">
+        {s.hint === "" ? null : (
+          <div className={`text-base font-bold text-warn ${pill}`}>{s.hint}</div>
+        )}
         {s.songStep === 0 ? null : (
           <div className={`text-center ${pill}`}>
             <div className="text-2xl font-bold">{"UWU ".repeat(s.songStep)}</div>

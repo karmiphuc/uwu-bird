@@ -1,4 +1,4 @@
-import { Scene, type SceneFrame, debugValue } from "@threenative/core";
+import { CameraShake, Scene, type SceneFrame, debugValue } from "@threenative/core";
 import type { IPhysicsContext } from "@threenative/physics";
 import { MathUtils, type PerspectiveCamera, Vector3 } from "three";
 import { Crowd, Droppings } from "../entities/Crowd.js";
@@ -7,19 +7,24 @@ import { Koel } from "../entities/Koel.js";
 import { type SoundName, Sounds, loadSounds } from "../entities/Sounds.js";
 import { loadPeople } from "../entities/people/index.js";
 import { Song } from "../sim/call.js";
+import { CHAIN, Chain, type Prank } from "../sim/chain.js";
 import { Flight, type IControls, angleTo } from "../sim/flight.js";
 import { FOOD_NAME, Pigeons } from "../sim/pigeons.js";
 import { type IBirdPoint, type ITarget, Residents } from "../sim/residents.js";
 import { type TaskId, Tasks } from "../sim/tasks.js";
-import { type GameState, type IBubble, type INews, INITIAL_STATE } from "../state.js";
+import { Tricks } from "../sim/tricks.js";
+import { type GameState, type IBubble, type INews, INITIAL_STATE, type Round } from "../state.js";
 import type { ICity, IPeople } from "../world/contracts.js";
-import { ROOST, SLEEPER_WINDOWS, WATER } from "../world/layout.js";
+import { BRIDGES } from "../world/land.js";
+import { MERLION, ROOST, SLEEPER_WINDOWS, WATER } from "../world/layout.js";
 import { insideSolid } from "../world/solids.js";
 import { createCity } from "../render/city/index.js";
 import { type GameCtx, type IStage, createStage, loadStage } from "./stage.js";
 
 const LOOK_SPEED = 0.0023;
 const SNAP = 1.6;
+/** Seconds of a rampage. */
+const RAMPAGE = 180;
 const SHOUTS: Record<ITarget["kind"], readonly string[]> = {
   sleep: [
     "Wah lau eh! Six a.m. leh!",
@@ -41,6 +46,14 @@ const SHOUTS: Record<ITarget["kind"], readonly string[]> = {
     "Who teach you sing one?!",
   ],
 };
+/** What a passer-by says under a direct hit. */
+const SPLAT = [
+  "Aiyo! My hair!",
+  "New shirt leh!",
+  "Which bird?! WHICH BIRD?!",
+  "Wah, so lucky ah me.",
+  "I just washed!",
+] as const;
 /** The man on the park bench sleeps without a bedside lamp. */
 const hasLamp = (t: ITarget): boolean => SLEEPER_WINDOWS.some((w) => w.id === t.id);
 const clamp = (v: number, a: number, b: number): number => Math.max(a, Math.min(b, v));
@@ -85,6 +98,15 @@ export class Play extends Scene<GameState, IPhysicsContext> {
     const flocks = new Flocks(pigeons);
     ctx.add(flocks.root);
     const tasks = new Tasks();
+    const chain = new Chain();
+    const tricks = new Tricks(city, BRIDGES);
+    const shake = new CameraShake({
+      amplitude: new Vector3(0.03, 0.05, 0),
+      rotationAmplitude: new Vector3(0, 0, 0.025),
+      frequency: 7,
+      decay: 7,
+      curve: Math.sin,
+    });
     const camera = ctx.camera as PerspectiveCamera;
     camera.near = 0.05;
     camera.far = 4000;
@@ -145,6 +167,9 @@ export class Play extends Scene<GameState, IPhysicsContext> {
       }
       camera.position.copy(eye).addScaledVector(back, room);
       camera.lookAt(eye.x - back.x, eye.y - back.y, eye.z - back.z);
+      const jolt = shake.update(dt);
+      camera.position.add(jolt.position);
+      camera.rotateZ(jolt.rotation.z);
       // With nothing close, a farther near plane: 5 cm leaves far towers no depth to tell a band from its wall.
       const { x, y, z } = camera.position;
       camera.near = room > 0.9 && y > 1.5 && !insideSolid(city, x, y, z, 0.9) ? 0.4 : 0.05;
@@ -163,7 +188,7 @@ export class Play extends Scene<GameState, IPhysicsContext> {
     > = {
       sleepers: () =>
         residents.targets.filter(
-          (t) => t.id.startsWith("sleep-") && t.id < "sleep-5" && t.times === 0,
+          (t) => t.id.startsWith("sleep-") && t.id < "sleep-5" && !tasks.has("sleepers", t.id),
         ),
       kiss: () => residents.targets.filter((t) => t.kind === "lovers"),
       zen: () => residents.targets.filter((t) => t.id === "zen"),
@@ -184,7 +209,19 @@ export class Play extends Scene<GameState, IPhysicsContext> {
                 : [{ x: p.x, y: p.y, z: p.z, name: p.name }],
             ),
     };
-    const seen = new Set<string>();
+    // A rampage leads to whoever has not been annoyed yet.
+    const victims = (): readonly { x: number; y: number; z: number; name: string }[] => {
+      const fresh = residents.targets.filter((t) => t.times === 0);
+      return fresh.length > 0 ? fresh : (places.food?.() ?? []);
+    };
+    let seen = new Set<string>();
+    let round: Round = "list";
+    let playing = false;
+    let timeLeft = 0;
+    /** The list's points and lookouts, put aside during a rampage. */
+    let aside: { score: number; seen: Set<string> } | undefined;
+    /** Pranks done at least once: their lessons are over. */
+    const knows = new Set<Prank>();
     let minutes = 0;
     let ended = false;
     let score = 0;
@@ -194,13 +231,24 @@ export class Play extends Scene<GameState, IPhysicsContext> {
     let beatWait = 0;
     let newsId = 0;
     let news: (INews & { left: number })[] = [];
-    let bubbles: { target: ITarget; text: string; left: number }[] = [];
+    let bubbles: { id: string; text: string; left: number; head(out: Vector3): void }[] = [];
+    const shout = (id: string, lines: readonly string[], head: (out: Vector3) => void): void => {
+      const text = lines[Math.floor(ctx.random() * lines.length)] ?? "Oi!";
+      bubbles = [...bubbles.filter((b) => b.id !== id), { id, text, left: 4, head }];
+    };
     const say = (text: string, points: number, tone: INews["tone"]): void => {
       score = Math.max(0, score + points);
       news = [{ id: (newsId += 1), text, points, tone, left: 4.5 }, ...news].slice(0, 4);
     };
-    const finish = (done: boolean): void => {
-      if (!done) return;
+    const prank = (kind: Prank, text: string, points: number, tone: INews["tone"]): void => {
+      const worth = chain.add(kind, points);
+      knows.add(kind);
+      // Each step of the chain rings higher.
+      sounds.play("point", 0.5, (chain.times - 1) * 150);
+      say(chain.times > 1 ? `${text} ×${chain.times}` : text, worth, tone);
+    };
+    const job = (id: TaskId, key?: string): void => {
+      if (round !== "list" || !tasks.add(id, key)) return;
       sounds.play("done", 0.6);
       say(tasks.finished ? "SINGAPORE IS AWAKE" : "Task done", tasks.finished ? 2000 : 300, "good");
     };
@@ -210,41 +258,36 @@ export class Play extends Scene<GameState, IPhysicsContext> {
       for (const e of residents.events.splice(0)) {
         if (e.type === "snap") {
           const { target: t } = e;
-          const lines = SHOUTS[t.kind];
-          bubbles = [
-            ...bubbles.filter((b) => b.target !== t),
-            { target: t, text: lines[Math.floor(ctx.random() * lines.length)] ?? "Oi!", left: 4 },
-          ];
-          sounds.play("point", 0.5);
+          shout(t.id, SHOUTS[t.kind], (out) => crowd.head(t, out));
           if (hasLamp(t)) city.setLamp(t.id, true);
-          say(
-            t.kind === "lovers"
-              ? e.romance > 0.82
-                ? `Kiss ruined at the last second: ${t.name}`
-                : `Mood ruined: ${t.name}`
-              : t.kind === "sleep"
-                ? `Awake: ${t.name}`
-                : `Peace broken: ${t.name}`,
-            e.points,
-            "good",
-          );
-          if (["sleep-1", "sleep-2", "sleep-3", "sleep-4"].includes(t.id))
-            finish(tasks.add("sleepers", t.id));
-          if (t.kind === "lovers" && e.romance > 0.82) finish(tasks.add("kiss"));
-          if (t.id === "zen") finish(tasks.add("zen"));
-          if (t.id === "wedding") finish(tasks.add("wedding"));
-          if (t.id === "students") finish(tasks.add("exam"));
+          if (e.by !== undefined) prank("domino", `Domino: ${t.name}`, e.points, "joke");
+          else if (t.kind === "lovers")
+            prank(
+              "love",
+              `${e.romance > 0.82 ? "Kiss ruined at the last second" : "Mood ruined"}: ${t.name}`,
+              e.points,
+              "good",
+            );
+          else if (t.kind === "sleep") prank("wake", `Awake: ${t.name}`, e.points, "good");
+          else prank("peace", `Peace broken: ${t.name}`, e.points, "good");
+          if (["sleep-1", "sleep-2", "sleep-3", "sleep-4"].includes(t.id)) job("sleepers", t.id);
+          if (t.kind === "lovers" && e.romance > 0.82) job("kiss");
+          if (t.id === "zen") job("zen");
+          if (t.id === "wedding") job("wedding");
+          if (t.id === "students") job("exam");
         } else if (e.type === "throw") crowd.throwFrom(e.target, e.member);
         else if (e.type === "calm") {
           if (hasLamp(e.target)) city.setLamp(e.target.id, false);
         } else if (e.type === "dodge") {
-          say("Slipper dodged", 40, "joke");
-          finish(tasks.add("dodge"));
+          prank("dodge", "Slipper dodged", 40, "joke");
+          job("dodge");
         } else if (e.type === "hit") {
           sounds.play("slap", 0.9);
           pigeons.drop();
           feathers -= 1;
-          say("Slipper!", -30, "bad");
+          shake.trigger();
+          const lost = chain.stop();
+          say(lost > 1 ? `Slipper! Chain of ×${lost} broken` : "Slipper!", -30, "bad");
           const n = Math.hypot(e.slipper.vx, e.slipper.vz) || 1;
           flight.hit(-e.slipper.vx / n, -e.slipper.vz / n);
           if (feathers <= 0) {
@@ -261,13 +304,13 @@ export class Play extends Scene<GameState, IPhysicsContext> {
         if (e.type === "steal") {
           koel.hold(foodMesh(e.food.kind));
           sounds.play("peck", 0.7);
-          say(`Stole a ${FOOD_NAME[e.food.kind]}`, e.points, "good");
+          prank("steal", `Stole a ${FOOD_NAME[e.food.kind]}`, e.points, "good");
         } else if (e.type === "eat") {
           koel.hold(undefined);
           sounds.play("peck", 0.7);
           feathers = Math.min(5, feathers + 1);
-          say(`Ate a ${FOOD_NAME[e.kind]}`, e.points, "good");
-          finish(tasks.add("food"));
+          prank("eat", `Ate a ${FOOD_NAME[e.kind]}`, e.points, "good");
+          job("food");
         } else if (e.type === "lost") {
           koel.hold(undefined);
           say(`Lost the ${FOOD_NAME[e.kind]}`, 0, "bad");
@@ -308,11 +351,70 @@ export class Play extends Scene<GameState, IPhysicsContext> {
           },
         },
       });
+    const begin = (next: Round): void => {
+      if (next === "rampage") {
+        aside ??= { score, seen };
+        score = 0;
+        // His own tree is no discovery.
+        seen = new Set(
+          city.perches.flatMap((p) =>
+            p.name !== undefined && Math.hypot(p.x - ROOST.x, p.z - ROOST.z) < SNAP ? [p.name] : [],
+          ),
+        );
+        feathers = 5;
+        timeLeft = RAMPAGE;
+        chain.stop();
+        chain.best = 0;
+        song.stop();
+        pigeons.drop();
+        pigeons.events.length = 0;
+        koel.hold(undefined);
+        residents.reset();
+        for (const w of SLEEPER_WINDOWS) city.setLamp(w.id, false);
+        news = [];
+        bubbles = [];
+        home();
+      } else if (aside !== undefined) {
+        ({ score, seen } = aside);
+        aside = undefined;
+      }
+      round = next;
+    };
+    /** One lesson at a time, only where it can be tried at once. */
+    const lesson = (focus: ITarget | undefined, still: boolean): string => {
+      if (still && flight.distance < 3)
+        return "Space to take off, then hold W and steer with the mouse";
+      if (chain.times === 2 && knows.size < 4)
+        return "Different pranks in a row multiply your points";
+      // The crowd round the Merlion is right under his tree.
+      const crowded = Math.hypot(me.x - MERLION.x, me.z - MERLION.z) < 45 && me.y < 16;
+      if (!still && crowded && !knows.has("poop")) return "X to poop on somebody's head";
+      if (focus === undefined) return "";
+      const d = Math.hypot(focus.x - me.x, focus.y - me.y, focus.z - me.z);
+      if (focus.mood === "angry") {
+        if (still && focus.throws && !knows.has("dodge"))
+          return "Slippers! Take off and keep moving";
+        return d < 12 && !focus.mocked && !knows.has("laugh") ? "Q to laugh at them" : "";
+      }
+      const flat = Math.hypot(focus.x - me.x, focus.z - me.z);
+      if (!still && !knows.has("poop") && flat < 5 && me.y > focus.y + 1.5)
+        return "X over a head to poop on it";
+      if (d > 13 || focus.mood === "startled") return "";
+      if (focus.kind === "lovers") {
+        if (knows.has("love")) return "";
+        return focus.meter > 0.82
+          ? "Now! Click to sing"
+          : "Wait for the romance to fill up, then sing";
+      }
+      if (knows.has("wake") || knows.has("peace")) return "";
+      return song.step === 0 ? "Click to sing" : "Click again when the bar is in the green";
+    };
     const controls: IControls = { yaw, pitch, thrust: 0, bank: 0, dive: false, flap: false };
     return (frame, dt) => {
       const { input } = frame;
-      const { phase } = frame.state.getState();
+      const { phase, round: wanted } = frame.state.getState();
       if (phase !== "play") {
+        playing = false;
         // Title and ending: the morning goes on by itself while the camera circles the tree.
         stepped = performance.now();
         length = dt;
@@ -325,7 +427,11 @@ export class Play extends Scene<GameState, IPhysicsContext> {
         frame.state.set({ loaded: true });
         return;
       }
-      minutes += dt / 60;
+      if (!playing) begin(wanted);
+      playing = true;
+      if (round === "list") minutes += dt / 60;
+      else timeLeft = Math.max(0, timeLeft - dt);
+      chain.update(dt);
       const look = input.vector("look");
       yaw -= look.x * LOOK_SPEED;
       pitch = clamp(pitch - look.y * LOOK_SPEED, -1.25, 1.1);
@@ -349,8 +455,8 @@ export class Play extends Scene<GameState, IPhysicsContext> {
         // However he got there: E, or braking down onto it.
         if (near?.name !== undefined && !seen.has(near.name)) {
           seen.add(near.name);
-          say(`Lookout: ${near.name}`, 60, "good");
-          finish(tasks.add("lookouts", near.name));
+          prank("lookout", `Lookout: ${near.name}`, 60, "good");
+          job("lookouts", near.name);
         }
         if (
           controls.flap ||
@@ -377,8 +483,16 @@ export class Play extends Scene<GameState, IPhysicsContext> {
           residents.noise(flight.x, flight.y, flight.z, result.reach, result.power);
           if (result.step >= 4) pigeons.scare(flight.x, flight.z, 6);
           if (result.full) {
-            say("FULL UWU", 100, "good");
-            finish(tasks.add("full"));
+            prank("song", "FULL UWU", 100, "good");
+            job("full");
+            const fans = city.film(me.x, me.y, me.z, 35);
+            if (fans > 0)
+              prank(
+                "fame",
+                fans === 1 ? "Somebody films you" : `${fans} people film you`,
+                Math.min(400, 40 + fans * 4),
+                "joke",
+              );
           }
         } else if (result.kind === "crack") {
           mark = "crack";
@@ -387,6 +501,8 @@ export class Play extends Scene<GameState, IPhysicsContext> {
       }
       from.copy(to);
       flight.step(dt, controls);
+      for (const t of tricks.update(dt, flight, controls.dive))
+        prank(t.kind, t.text, t.points, "joke");
       to.set(flight.x, flight.y, flight.z);
       // Perching and going home are jumps, not flights.
       if (from.distanceTo(to) > 1.7) from.copy(to);
@@ -412,10 +528,18 @@ export class Play extends Scene<GameState, IPhysicsContext> {
         (x, y, z) => flight.floorAt(x, y, z),
         (x, y, z) => {
           const victim = crowd.under(x, y, z, 0.45);
-          if (victim === undefined) return false;
-          say(`Direct hit: ${victim.name}`, 120, "joke");
+          if (victim === undefined) {
+            const p = city.hit(x, y, z, me);
+            if (p === undefined) return false;
+            prank("poop", `Direct hit: ${p.name}`, 60, "joke");
+            shout(`${p.x}:${p.z}`, SPLAT, (out) => out.set(p.x, p.y, p.z));
+            // Friends are quick with a phone.
+            city.film(p.x, p.y, p.z, 5);
+            return true;
+          }
+          prank("poop", `Direct hit: ${victim.name}`, 120, "joke");
           residents.offend(victim.id);
-          if (victim.id === "phone-man") finish(tasks.add("phone"));
+          if (victim.id === "phone-man") job("phone");
           return true;
         },
         (where) => sounds.at("splat", where.clone(), 0.8, 3),
@@ -426,8 +550,8 @@ export class Play extends Scene<GameState, IPhysicsContext> {
         sounds.play("hen", 0.7);
         const laugh = residents.mock(me.x, me.y, me.z);
         if (laugh !== undefined) {
-          say(`Laughed at: ${laugh.target.name}`, laugh.points, "joke");
-          finish(tasks.add("mock"));
+          prank("laugh", `Laughed at: ${laugh.target.name}`, laugh.points, "joke");
+          job("mock");
         }
       }
       residents.update(dt, me);
@@ -460,13 +584,13 @@ export class Play extends Scene<GameState, IPhysicsContext> {
       bubbles = bubbles.filter((b) => b.left > 0);
       const shown: IBubble[] = [];
       for (const b of bubbles) {
-        crowd.head(b.target, head);
+        b.head(head);
         head.y += 0.25;
         const d = head.distanceTo(camera.position);
         head.project(camera);
         if (head.z < 1 && Math.abs(head.x) < 1.1 && Math.abs(head.y) < 1.1 && d < 60)
           shown.push({
-            id: b.target.id,
+            id: b.id,
             text: b.text,
             x: (head.x + 1) / 2,
             y: (1 - head.y) / 2,
@@ -477,26 +601,36 @@ export class Play extends Scene<GameState, IPhysicsContext> {
       let guide:
         | { name: string; d: number; angle: number; side: "" | "above" | "below" }
         | undefined;
-      for (const task of tasks.list) {
-        if (task.done) continue;
-        for (const p of places[task.id as TaskId]?.() ?? []) {
-          const flat = Math.hypot(p.x - me.x, p.z - me.z);
-          const d = Math.hypot(flat, p.y - me.y);
-          if (guide === undefined || d < guide.d)
-            guide = {
-              name: p.name,
-              d,
-              side: flat > Math.abs(p.y - me.y) ? "" : p.y < me.y ? "below" : "above",
-              angle: -angleTo(yaw, Math.atan2(p.x - me.x, p.z - me.z)),
-            };
-        }
+      const goals =
+        round === "rampage"
+          ? victims()
+          : tasks.list.flatMap((t) => (t.done ? [] : (places[t.id as TaskId]?.() ?? [])));
+      for (const p of goals) {
+        const flat = Math.hypot(p.x - me.x, p.z - me.z);
+        const d = Math.hypot(flat, p.y - me.y);
+        if (guide === undefined || d < guide.d)
+          guide = {
+            name: p.name,
+            d,
+            side: flat > Math.abs(p.y - me.y) ? "" : p.y < me.y ? "below" : "above",
+            angle: -angleTo(yaw, Math.atan2(p.x - me.x, p.z - me.z)),
+          };
       }
-      const over = tasks.finished && !ended;
-      if (over) ended = true;
+      const won = round === "list" && tasks.finished && !ended;
+      if (won) ended = true;
+      const over = won || (round === "rampage" && timeLeft === 0);
       const focus = residents.nearest(me.x, me.y, me.z, yaw);
+      const hint = lesson(focus, still);
+      if (hint.startsWith("Space")) prompt = "";
       frame.state.set({
         loaded: true,
         phase: over ? "ending" : "play",
+        round,
+        timeLeft,
+        chain: chain.times,
+        chainLeft: chain.left / CHAIN.window,
+        chainBest: chain.best,
+        hint,
         minutes,
         lookouts: seen.size,
         guideName: guide?.name ?? "",

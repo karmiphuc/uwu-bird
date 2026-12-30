@@ -1,6 +1,8 @@
 import type { IInputBindingDescription } from "@threenative/core";
 
 export type Phase = "title" | "play" | "ending";
+/** The to-do list in one's own time, or three minutes for as many points as possible. */
+export type Round = "list" | "rampage";
 export interface ITask {
   id: string;
   text: string;
@@ -28,16 +30,24 @@ export interface IBubble {
 /** Everything the interface shows. The game writes it, React and the tests read it. */
 export type GameState = {
   phase: Phase;
+  round: Round;
+  /** Seconds left of a rampage. */
+  timeLeft: number;
   paused: boolean;
   loaded: boolean;
   score: number;
-  best: number;
+  /** Different pranks in the running chain, and how much of its time is left, 0..1. */
+  chain: number;
+  chainLeft: number;
+  chainBest: number;
   feathers: number;
   /** 0..100: how much of Singapore is up. */
   awake: number;
   tasks: ITask[];
   news: INews[];
   bubbles: IBubble[];
+  /** A lesson that fits the moment, gone once learnt. */
+  hint: string;
   /** What E, F would do right now. */
   prompt: string;
   /** Song: step sung, 0..1 place in the beat, and the last mark. */
@@ -73,15 +83,20 @@ export type GameState = {
 };
 export const INITIAL_STATE: GameState = {
   phase: "title",
+  round: "list",
+  timeLeft: 0,
   paused: false,
   loaded: false,
   score: 0,
-  best: 0,
+  chain: 0,
+  chainLeft: 0,
+  chainBest: 0,
   feathers: 5,
   awake: 0,
   tasks: [],
   news: [],
   bubbles: [],
+  hint: "",
   prompt: "",
   songStep: 0,
   songPhase: 0,

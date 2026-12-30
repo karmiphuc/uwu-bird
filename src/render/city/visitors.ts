@@ -15,6 +15,7 @@ import {
   InstancedBufferAttribute,
   InstancedMesh,
   type Material,
+  MathUtils,
   Matrix4,
   Mesh,
   type MeshStandardMaterial,
@@ -54,7 +55,7 @@ import {
   step,
   texture,
   textureLoad,
-  time,
+  uniform,
   uv,
   varying,
   vec3,
@@ -67,7 +68,7 @@ import {
   type Node,
 } from "three/webgpu";
 import { RIGS } from "../../entities/people/rig.generated.js";
-import type { IPillar, ISolids, PersonClip, PersonKind } from "../../world/contracts.js";
+import type { ICity, IPillar, ISolids, PersonClip, PersonKind } from "../../world/contracts.js";
 import { BRIDGES, QUAYS, isGrass, isRoad, isWater, WALK, rise } from "../../world/land.js";
 import { ANCHORS, MERLION, PIGEON_SPOTS, SUN } from "../../world/layout.js";
 import { insideSolid } from "../../world/solids.js";
@@ -92,7 +93,14 @@ const KINDS = [
   "student",
   "sporty",
 ] as const satisfies readonly PersonKind[];
-const CLIPS = { stand_camera: 10, stand_idle: 12, stand_phone: 10, walk: 20 } as const;
+const CLIPS = {
+  angry_stand: 12,
+  film_bird: 16,
+  stand_camera: 10,
+  stand_idle: 12,
+  stand_phone: 10,
+  walk: 20,
+} as const;
 type Clip = keyof typeof CLIPS & PersonClip;
 /** Black, navy, white, reds, denim, olive, mustard. */
 const CLOTHES = [
@@ -105,6 +113,23 @@ const REACH = [10, 48, 480] as const;
 const EVERY = 3;
 /** Two rows of the table follow the joints: a camera held in both hands, a phone in the right palm. */
 const [CAMERA, PHONE, BONES] = [62, 63, 64];
+/** The seconds the crowd lives by. The rules need the same clock as the graphics card to know where a walker is. */
+const clock = uniform(0);
+/** Seconds that somebody films or scolds, and how long a turn on the spot takes. */
+const ACT = { angry_stand: 5, film_bird: 6, turn: 0.45 } as const;
+const CALLED: Record<(typeof KINDS)[number], string> = {
+  auntie: "an auntie",
+  girl: "a girl on holiday",
+  guy: "a guy on holiday",
+  officelady: "an office lady",
+  officeman: "an office man",
+  sporty: "a jogger",
+  student: "a student",
+  studentgirl: "a student",
+  tourist: "a tourist",
+  uncle: "an uncle",
+};
+const fraction = (v: number): number => v - Math.floor(v);
 
 export interface IVisitor {
   kind: number;
@@ -373,7 +398,7 @@ function moment(people: DataTexture, who: Node<"float">) {
   const long = way.length().max(0.001);
   const walks = step(0.01, to.w);
   // Along the way and back: s runs over both halves; he takes most of a second to turn round.
-  const s = fract(time.mul(to.w).div(long.mul(2)).add(play.w)).mul(long.mul(2));
+  const s = fract(clock.mul(to.w).div(long.mul(2)).add(play.w)).mul(long.mul(2));
   const go = float(1).sub(s.div(long).sub(1).abs());
   const turn = smoothstep(long.sub(0.4), long.add(0.4), s)
     .add(smoothstep(long.mul(2).sub(0.4), long.mul(2).add(0.4), s))
@@ -394,7 +419,7 @@ function pose(material: MeshStandardNodeMaterial, bones: DataTexture, people: Da
   const [first, frames, rate, phase] = [now.play.x, now.play.y, now.play.z, now.play.w];
   const body = (point: boolean) =>
     Fn(() => {
-      const f = mod(time.mul(rate).add(phase.mul(97)), frames).toVar();
+      const f = mod(clock.mul(rate).add(phase.mul(97)), frames).toVar();
       const a = int(first.add(floor(f))).toVar();
       const b = int(first.add(mod(floor(f).add(1), frames))).toVar();
       const t = fract(f).toVar();
@@ -603,7 +628,9 @@ function standing(
 export interface IVisitors {
   readonly meshes: readonly Object3D[];
   readonly pillars: readonly IPillar[];
-  update(camera: Vector3): void;
+  update(camera: Vector3, elapsed: number): void;
+  film: ICity["film"];
+  hit: ICity["hit"];
 }
 
 export async function createVisitors(source: IModelSource, world: ISolids): Promise<IVisitors> {
@@ -638,11 +665,14 @@ export async function createVisitors(source: IModelSource, world: ISolids): Prom
     level: number;
     meshes: InstancedMesh[];
     who: InstancedBufferAttribute;
+    /** Drawn only for those who are doing one of these. */
+    clips: readonly Clip[] | undefined;
   }[] = [];
   const add = (
     members: number[],
     level: number,
     parts: readonly (readonly [BufferGeometry, Material])[],
+    clips?: readonly Clip[],
   ): void => {
     if (members.length === 0) return;
     const who = new InstancedBufferAttribute(new Float32Array(members.length), 1);
@@ -657,7 +687,7 @@ export async function createVisitors(source: IModelSource, world: ISolids): Prom
       mesh.receiveShadow = true;
       return mesh;
     });
-    groups.push({ level, members, meshes, who });
+    groups.push({ clips, level, members, meshes, who });
   };
   const pick = (test: (v: IVisitor) => boolean): number[] =>
     all.flatMap((v, i) => (test(v) ? [i] : []));
@@ -693,11 +723,14 @@ export async function createVisitors(source: IModelSource, world: ISolids): Prom
     pick((v) => v.clip === "stand_camera"),
     EVERY,
     [[camera, black]],
+    ["stand_camera"],
   );
+  // Everybody has a phone; it comes out when there is something to film.
   add(
-    pick((v) => v.clip === "stand_phone"),
+    pick(() => true),
     EVERY,
     [[held(PHONE, [[0.074, 0.154, 0.009, 0, 0.035, 0.012]]), black]],
+    ["stand_phone", "film_bird"],
   );
   add(
     pick((v) => v.to !== undefined),
@@ -712,12 +745,160 @@ export async function createVisitors(source: IModelSource, world: ISolids): Prom
   ]) as [number, number, number][];
   const last = new Vector3(Number.NaN, 0, 0);
   let shown = 0;
+
+  const doing = all.map((v) => v.clip);
+  interface IAct {
+    clip: "angry_stand" | "film_bird";
+    from: number;
+    until: number;
+    /** What he looks at. */
+    x: number;
+    z: number;
+    begun: boolean;
+    yaw: number;
+    turn: number;
+    /** His row of the table before all this, and how far along his walk he stood. */
+    row: Float32Array;
+    along: number;
+  }
+  const acts = new Map<number, IAct>();
+  /** What `moment` works out on the graphics card: his place, his heading and how far along his walk. */
+  const now = (i: number): { x: number; y: number; z: number; yaw: number; along: number } => {
+    const [x, y, z, yaw, tx, ty, tz, speed, , , , phase] = data.subarray(
+      i * 16,
+      i * 16 + 12,
+    ) as unknown as number[] as [
+      number,
+      number,
+      number,
+      number,
+      number,
+      number,
+      number,
+      number,
+      number,
+      number,
+      number,
+      number,
+    ];
+    if (speed < 0.01) return { along: 0, x, y, yaw, z };
+    const round = 2 * Math.hypot(tx - x, ty - y, tz - z);
+    const along = fraction((clock.value * speed) / round + phase);
+    const go = 1 - Math.abs(along * 2 - 1);
+    return {
+      along,
+      x: x + (tx - x) * go,
+      y: y + (ty - y) * go,
+      yaw: yaw + (along > 0.5 ? Math.PI : 0),
+      z: z + (tz - z) * go,
+    };
+  };
+  const act = (i: number, clip: IAct["clip"], x: number, z: number, wait: number): void => {
+    const old = acts.get(i);
+    const from = clock.value + wait;
+    acts.set(i, {
+      along: old?.begun ? old.along : -1,
+      begun: false,
+      clip,
+      from,
+      row: old?.row ?? data.slice(i * 16, i * 16 + 16),
+      turn: 0,
+      until: from + ACT[clip],
+      x,
+      yaw: 0,
+      z,
+    });
+  };
+  const perform = (): void => {
+    if (acts.size === 0) return;
+    const t = clock.value;
+    for (const [i, a] of acts) {
+      if (t < a.from) continue;
+      const at = i * 16;
+      if (!a.begun) {
+        const me = now(i);
+        a.begun = true;
+        if (a.along < 0) a.along = me.along;
+        a.yaw = me.yaw;
+        const want = Math.atan2(a.x - me.x, a.z - me.z) - me.yaw;
+        a.turn = Math.atan2(Math.sin(want), Math.cos(want));
+        const seconds =
+          a.clip === "film_bird"
+            ? ACT.film_bird
+            : (models[all[i]?.kind ?? 0]?.animations.find((c) => c.name === a.clip)?.duration ?? 1);
+        const frames = CLIPS[a.clip];
+        const rate = frames / seconds;
+        data.set([me.x, me.y, me.z, me.yaw, me.x, me.y, me.z, 0], at);
+        // The clip starts now: the phone goes up once and comes down once.
+        const phase = ((frames - ((t * rate) % frames)) % frames) / 97;
+        data.set([poses.row(all[i]?.kind ?? 0, a.clip), frames, rate, phase], at + 8);
+        doing[i] = a.clip;
+        last.setScalar(Number.NaN);
+      }
+      if (t < a.until) {
+        const k = Math.min(1, (t - a.from) / ACT.turn, (a.until - t) / ACT.turn);
+        data[at + 3] = a.yaw + a.turn * MathUtils.smoothstep(k, 0, 1);
+        continue;
+      }
+      // Back to what he was doing, a walker from the spot where he stopped.
+      data.set(a.row, at);
+      const speed = a.row[7] as number;
+      if (speed > 0.01) {
+        const [x, y, z, , tx, ty, tz] = a.row as unknown as [
+          number,
+          number,
+          number,
+          number,
+          number,
+          number,
+          number,
+        ];
+        data[at + 11] = fraction(a.along - (t * speed) / (2 * Math.hypot(tx - x, ty - y, tz - z)));
+      }
+      doing[i] = all[i]?.clip ?? "stand_idle";
+      last.setScalar(Number.NaN);
+      acts.delete(i);
+    }
+    people.needsUpdate = true;
+  };
+
   return {
+    film(x, y, z, reach) {
+      let count = 0;
+      all.forEach((_, i) => {
+        if (acts.has(i)) return;
+        const me = now(i);
+        const d = Math.hypot(me.x - x, me.y + 1.5 - y, me.z - z);
+        if (d > reach) return;
+        // The word goes round: the nearest first, nobody at quite the same moment.
+        act(i, "film_bird", x, z, d * 0.025 + Math.random() * 0.6);
+        count += 1;
+      });
+      return count;
+    },
+    hit(x, y, z, bird) {
+      for (let i = 0; i < all.length; i += 1) {
+        if (acts.get(i)?.clip === "angry_stand") continue;
+        const me = now(i);
+        const up = y - me.y;
+        if (up < 1.2 || up > 1.85 || Math.hypot(me.x - x, me.z - z) > 0.4) continue;
+        act(i, "angry_stand", bird.x, bird.z, 0);
+        return {
+          name: CALLED[KINDS[all[i]?.kind ?? 0] ?? "tourist"],
+          x: me.x,
+          y: me.y + 1.7,
+          z: me.z,
+        };
+      }
+      return undefined;
+    },
     meshes: [...groups.flatMap((g) => g.meshes), ...standing(all, models, poses)],
     pillars: all
       .filter((v) => v.to === undefined)
       .map((v) => ({ maxY: v.y + 1.66, minY: v.y, radius: 0.2, x: v.x, z: v.z })),
-    update(lens) {
+    update(lens, elapsed) {
+      clock.value = elapsed;
+      perform();
       // The first pictures, behind the curtain, show one of every shape: a shape first drawn in flight would
       // stop the game while its shader is made.
       const start = (shown += 1) < 5;
@@ -728,6 +909,7 @@ export async function createVisitors(source: IModelSource, world: ISolids): Prom
       for (const g of groups) {
         let count = 0;
         for (const i of g.members) {
+          if (g.clips !== undefined && !g.clips.includes(doing[i] as Clip)) continue;
           const d = far[i] as number;
           const level = REACH.findIndex((reach) => d < reach);
           if (level >= 0 && (g.level === EVERY || g.level === level)) g.who.array[count++] = i;
