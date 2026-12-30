@@ -84,8 +84,8 @@ const classic = glaze(3.2, 4.4, 0.42, 0.58, 2, 0.08, 0, 0.5, 0x3a444a);
 const mullions = glaze(1.6, 4.4, 0.82, 0.94, 1, 0.05, 0.4, 0.8, 0x46545a);
 const officeGlass = glaze(1.5, 4, 0.94, 0.7, 1, 0.05, 1, 0.88, 0x5b7484);
 // Only the fine horizontal joints use the pane pattern. The silver coating spans each facet.
-export const RAFFLES = glaze(8, 4, 1, 0.045, 1, 0, 1, 0.12, 0x4a5257);
-export const RAFFLES_CROWN = glaze(8, 4, 1, 0.035, 1, 0, 1, 0.1, 0x60686c);
+export const RAFFLES = glaze(8, 4, 1, 0.3, 1, 0, 1, 0.12, 0x3a4142);
+export const RAFFLES_CROWN = glaze(8, 4, 1, 0.3, 1, 0, 1, 0.1, 0x596062);
 export const LOUNGE = glaze(5, 4, 1, 0.97, 3, 0.065, 0, 0.2, 0x4a5262);
 export const BLUE_BANDS = glaze(6, 5.2, 1, 0.52, 4, 0.02, 0, 0.7, 0x356488);
 const battery = glaze(6, 3.9, 0.84, 0.4, 4, 0.04, 0, 0.66, 0x55706c);

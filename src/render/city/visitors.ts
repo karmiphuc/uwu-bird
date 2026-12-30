@@ -72,7 +72,6 @@ import { BRIDGES, QUAYS, isGrass, isRoad, isWater, WALK, rise } from "../../worl
 import { ANCHORS, MERLION, PIGEON_SPOTS, SUN } from "../../world/layout.js";
 import { insideSolid } from "../../world/solids.js";
 import { rand } from "./builder.js";
-import { tileOf } from "./towers.js";
 
 export interface IModelSource {
   model<T>(path: string): Promise<T>;
@@ -551,7 +550,9 @@ function standing(
   const areas = new Map<string, { index: number[]; position: number[] }>();
   for (const v of all) {
     if (v.to !== undefined) continue;
-    const key = tileOf("visitors", v.x, v.z);
+    // Small patches: the engine draws a caster once for every page of the shadow map it touches. In the city's
+    // large tiles these people alone made 100 million triangles of one redraw.
+    const key = `visitors${Math.floor(v.x / 10)}_${Math.floor(v.z / 10)}`;
     const area = areas.get(key) ?? { index: [], position: [] };
     areas.set(key, area);
     const row = poses.row(v.kind, v.clip) * BONES * 12;

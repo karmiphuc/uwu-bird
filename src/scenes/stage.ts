@@ -41,7 +41,12 @@ export interface IStage {
  * Left to itself the shadow node picks far larger maps and draws the whole city once per page of them:
  * 230 million triangles in a frame, and 32 fps in flight instead of 61. `tools/stutter.mjs` measures it.
  */
-const SHADOW_DETAIL = { mapSize: 2048, maxLevelRatio: Number.POSITIVE_INFINITY } as const;
+const SHADOW_DETAIL = {
+  mapSize: 2048,
+  maxLevelRatio: Number.POSITIVE_INFINITY,
+  // The maps for what moves are drawn in every picture: 4.0 ms at 2048, 1.2 ms at 1024 (Apple M4).
+  moverMapSize: 1024,
+} as const;
 function aimSun(): void {
   const a = (SUN.azimuth * Math.PI) / 180;
   const e = (SUN.elevation * Math.PI) / 180;

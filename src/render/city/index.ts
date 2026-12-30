@@ -16,6 +16,7 @@ import { buildQuayside } from "./quayside.js";
 import { createTraffic } from "./traffic.js";
 import { type ITextureSource, type SurfaceKey, createSurfaces, loadTextures } from "./materials.js";
 import { buildRooms } from "./rooms.js";
+import { castInPatches } from "./shade.js";
 import { buildSkyline } from "./skyline.js";
 import { buildTowers, tileOf } from "./towers.js";
 import { buildTrees } from "./trees.js";
@@ -55,6 +56,7 @@ export async function createCity(
     if (/^city:(beyond|paint|farland|ground)/.test(mesh.name)) mesh.castShadow = false;
     if (/^city:(beyond|town|quay|bridge|hero)/.test(mesh.name)) mirrored(mesh);
   }
+  fixed.add(...castInPatches(fixed.children));
   const traffic = createTraffic(surfaces);
   root.add(fixed, ...trees.meshes, ...traffic.meshes);
   markStatic(fixed);

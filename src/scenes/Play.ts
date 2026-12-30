@@ -290,6 +290,7 @@ export class Play extends Scene<GameState, IPhysicsContext> {
           crowd,
           flocks,
           stage,
+          renderer: ctx.renderer.raw,
           view: { set: (y: number, p: number): void => void ([yaw, pitch] = [y, p]) },
           visit: (id: string): void => {
             const t = residents.targets.find((other) => other.id === id);

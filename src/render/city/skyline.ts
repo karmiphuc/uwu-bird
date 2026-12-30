@@ -1175,6 +1175,11 @@ function rafflesPlace(b: City): void {
     }
     b.bar("metal", a, c, 0.18, 0x5b7588, 4);
     b.bar("metal", tip, c, 0.18, 0xa1b1be, 4);
+    // A pale joint runs up the wall in a zigzag along the creases.
+    const zigzag = [V(20, 0, 20), left, right, mid, high, ridge, eave].map((v) =>
+      V(v.x, v.y, v.z + 0.15),
+    );
+    zigzag.slice(1).forEach((v, i) => b.bar("plain", zigzag[i] as Vector3, v, 0.26, 0x626966, 4));
   });
 
   // OCBC Centre: each slab projects past the dark ribbon of glass and wraps both ends.
@@ -1336,8 +1341,8 @@ function uobCrowns(b: City): void {
     const rim = edges(outward(ring)).flatMap(([p, q, l]) =>
       [Math.SQRT2 / l, 1 - Math.SQRT2 / l].map((t): P2 => [mix(p[0], q[0], t), mix(p[1], q[1], t)]),
     );
-    const head = top - 1.2;
-    const peak = head - 4.2;
+    const head = top - 2.6;
+    const peak = head - 6;
     const sill = peak - 7.6;
     const depth = 2.25;
     lid(b, "concrete", rim, top, stone);
@@ -1357,67 +1362,57 @@ function uobCrowns(b: City): void {
         const from = -0.46 * l;
         const to = 0.54 * l;
         flat(b, "uob", l * 0.42, top - 7, 0.3, l * 0.22);
-        const half = l * 0.285;
-        const foot = half * 0.69;
+        const half = l * 0.31;
         front(b, [from, 0], [to, 0], head, top, BLANK, 2.9, 4.05, stone);
         front(b, [-half, 0], [half, 0], sill - 4, sill, BLANK, 2.9, 4.05, stone);
         front(b, [from, 0], [-half, 0], sill - 4, head, BLANK, 2.9, 4.05, stone);
         front(b, [half, 0], [to, 0], sill - 4, head, BLANK, 2.9, 4.05, stone);
 
-        // Straight soffit, deep tapered opening and a bank of blades above it.
-        b.face("plain", V(-half, head, -depth), V(2 * half, 0, 0), V(0, 0, depth), 0x655f58);
-        b.face("plain", V(-half, peak, -depth), V(2 * half, 0, 0), V(0, head - peak, 0), 0x303c47);
-        for (let i = 0; i < 7; i++)
-          b.box("metal", 0, peak + 0.6 * i, -0.8, 2 * half, 0.16, 1.3, {
-            color: 0x88939a,
-            skip: "xX",
-          });
-        b.quad(
-          "gloss",
-          [
-            V(-foot, sill, -depth),
-            V(foot, sill, -depth),
-            V(half, peak, -depth),
-            V(-half, peak, -depth),
-          ],
-          [],
-          0x1a2835,
-        );
-        b.face("plain", V(-foot, sill, 0), V(2 * foot, 0, 0), V(0, 0, -depth), stone);
+        // A deep recess with straight sides: glass at the back, a few posts before it.
+        const across = V(2 * half, 0, 0);
+        b.face("plain", V(-half, head, -depth), across, V(0, 0, depth), 0x4c4a47);
+        b.face("plain", V(-half, sill, 0), across, V(0, 0, -depth), stone);
+        b.face("gloss", V(-half, sill, -depth), across, V(0, head - sill, 0), 0x1b252e);
+        for (const t of [-0.6, -0.2, 0.2, 0.6])
+          b.box("metal", t * half, sill, -depth + 0.2, 0.3, peak - sill, 0.3, { color: 0x6d7274 });
         for (const side of [-1, 1]) {
           const x = side * half;
-          const base = side * foot;
-          const z = side < 0 ? 0 : -depth;
-          const back = V(0, 0, side * depth);
-          b.face("plain", V(x, peak, z), back, V(0, head - peak, 0), stone);
-          b.face("plain", V(base, sill, z), back, V(x - base, peak - sill, 0), stone);
-          const point = V(x, peak, 0);
-          sheet(
-            b,
-            [V(Math.min(x, base), sill, 0), V(Math.max(x, base), sill, 0), point, point],
-            BLANK,
+          b.face(
+            "plain",
+            V(x, sill, side < 0 ? 0 : -depth),
+            V(0, 0, side * depth),
+            V(0, head - sill, 0),
             stone,
           );
           const edge = side < 0 ? from : to;
           b.solid((edge + x) / 2, sill, -depth / 2, Math.abs(edge - x), peak - sill, depth);
         }
-        // A shallow glazed gable projects from the spandrel under the sill.
-        const bottom = sill - 3.9;
-        const apex = V(0, sill - 0.45, 1);
-        b.quad("gloss", [V(-half, bottom, 1), V(half, bottom, 1), apex, apex], [], 0x577787);
-        b.face("plain", V(-half, bottom, 0), V(2 * half, 0, 0), V(0, 0, 1), 0x55616b);
-        for (const side of [-1, 1]) {
-          const end = V(side * half, bottom, 1);
-          b.face(
-            "gloss",
-            V(0, apex.y, side < 0 ? 1 : 0),
-            V(side * half, -3.45, 0),
-            V(0, 0, -side),
-            0x7794a2,
-          );
-          b.bar("metal", end, apex, 0.12, 0xb2b8b8, 4);
+        // Its upper half holds a drum: two pale bands, bowed outward, with dark slots between them.
+        const bow = (t: number): Vector3 => V(t * half, 0, 0.25 - 1.7 * t * t);
+        for (let i = 0; i < 10; i += 1) {
+          const [m, n] = [bow(i / 5 - 1), bow((i + 1) / 5 - 1)];
+          const run = n.clone().sub(m);
+          for (const [y, tall] of [
+            [peak, 2.3],
+            [peak + 3, 2.2],
+          ] as const) {
+            const lift = V(0, y, 0);
+            b.face("plain", m.clone().add(lift), run, V(0, tall, 0), 0xa9a7a1);
+            // Seen from the street: the underside, back to the glass.
+            b.quad(
+              "plain",
+              [V(m.x, y, -depth), V(n.x, y, -depth), n.clone().add(lift), m.clone().add(lift)],
+              [],
+              0x5b5853,
+            );
+          }
         }
-        b.bar("metal", V(0, bottom, 1), apex, 0.08, 0xa3acb0, 4);
+        // The floors below push out under a sloping strip of glass.
+        const slope = V(0, 2.6, -1.1);
+        b.face("gloss", V(-half, sill - 3, 1.15), across, slope, 0x46555a);
+        b.face("plain", V(-half, sill - 3, 0), across, V(0, 0, 1.15), 0x55616b);
+        for (const x of [-half, half])
+          b.box("plain", x, sill - 3, 0.35, 0.3, 1.6, 0.7, { color: stone });
       });
     }
   }
