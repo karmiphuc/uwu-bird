@@ -178,8 +178,10 @@ interface ICrown {
   cards: number;
   size: number;
   colors: readonly number[];
+  /** Limbs leave a leader that runs to the top, so leaves hang loose from near the ground up. */
+  leader?: boolean;
 }
-const CROWNS: Record<"rain" | "angsana", ICrown> = {
+const CROWNS: Record<"rain" | "angsana" | "loose" | "lime", ICrown> = {
   angsana: {
     boughs: 5,
     cards: 11,
@@ -189,6 +191,28 @@ const CROWNS: Record<"rain" | "angsana", ICrown> = {
     size: 1.05,
     twigs: 4,
     under: 0.28,
+  },
+  loose: {
+    boughs: 6,
+    cards: 11,
+    // Here and there a spray in yellow flower.
+    colors: [0xcfb0ff, 0xb8a0d4, 0xa892bc, 0xc4a8e4, 0xb09cc4, 0xc0a8d8, 0xffd070],
+    fork: 0.16,
+    leader: true,
+    limbs: 11,
+    size: 1.05,
+    twigs: 3,
+    under: 0.12,
+  },
+  lime: {
+    boughs: 5,
+    cards: 11,
+    colors: [0xfff070, 0xf0ec80, 0xffff88],
+    fork: 0.2,
+    limbs: 5,
+    size: 0.85,
+    twigs: 4,
+    under: 0.3,
   },
   rain: {
     boughs: 6,
@@ -234,7 +258,17 @@ function broadTree(b: City, leaves: Leaves, t: ITree, look: ICrown, seed: number
       0xc9bca8,
     );
   }
-  const heart = V(t.x, t.height * look.under, t.z);
+  const heart = V(t.x, t.height * (look.leader ? 0.5 : look.under), t.z);
+  const crest = V(t.x + (r(6) - 0.5) * 1.6, t.height * 0.93, t.z + (r(7) - 0.5) * 1.6);
+  /** Round a leader: a crown fullest at two fifths of its height, thin at the top. */
+  const loose = (a: number, level: number, out: number): Vector3 => {
+    const wide = t.crown * out * (level < 0.4 ? 0.75 + level * 0.62 : 1.2 - (level - 0.4) * 1.45);
+    return V(
+      t.x + Math.sin(a) * wide,
+      t.height * (look.under + 0.06 + (0.9 - look.under) * level),
+      t.z + Math.cos(a) * wide,
+    );
+  };
   /** The crown's outer skin: flat-topped for a rain tree, rounder for an angsana. */
   const skin = (a: number, out: number): Vector3 => {
     const y = t.height * (look.under + (1 - look.under) * (1 - out ** 2.4) ** 0.6 * 0.97);
@@ -283,7 +317,7 @@ function broadTree(b: City, leaves: Leaves, t: ITree, look: ICrown, seed: number
         up.multiplyScalar(size),
         [normal, normal],
         color,
-        (0.34 + 0.66 * deep ** 1.6) *
+        (look.leader ? 0.5 + 0.5 * deep : 0.34 + 0.66 * deep ** 1.6) *
           (0.62 + 0.38 * Math.min(1, Math.max(0, (o.y - heart.y) / (t.height * 0.22)))),
         1,
       );
@@ -321,14 +355,21 @@ function broadTree(b: City, leaves: Leaves, t: ITree, look: ICrown, seed: number
     );
     // No leaves on it: at the height of the lens they would be seen edge-on, as streaks across the bay.
   }
+  if (look.leader) {
+    limb(b, fork, crest, V(0.2, 0, -0.2), girth * 0.74, girth * 0.12, 10, "bark", 0xd3c6b2);
+    clump(crest, 5);
+  }
   for (let i = 0; i < look.limbs; i += 1) {
-    const a = ((i + (r(i, 11) - 0.5) * 0.5) / look.limbs) * TAU;
+    const a = look.leader
+      ? i * 2.39996 + r(i, 11) * 0.7
+      : ((i + (r(i, 11) - 0.5) * 0.5) / look.limbs) * TAU;
+    const level = (i + 0.5) / look.limbs;
     const out = i === 0 ? 0.12 : 0.62 + r(i, 12) * 0.22;
-    const tip = skin(a, out);
+    const tip = look.leader ? loose(a, level, 0.7 + r(i, 12) * 0.4) : skin(a, out);
     tip.y -= 0.9;
     const limbAt = limb(
       b,
-      fork,
+      look.leader ? fork.clone().lerp(crest, Math.max(0, level * 0.95 - 0.12)) : fork,
       tip,
       V(Math.sin(a) * t.crown * 0.04, t.height * 0.07, Math.cos(a) * t.crown * 0.04),
       girth * 0.56,
@@ -350,7 +391,13 @@ function broadTree(b: City, leaves: Leaves, t: ITree, look: ICrown, seed: number
         0.99,
         Math.max(0.06, out * (0.55 + s * 0.45) + (r(i, j + 30) - 0.3) * 0.42),
       );
-      const end = skin(a2, out2);
+      const end = look.leader
+        ? loose(
+            a2,
+            Math.min(1, Math.max(0, level + (r(i, j + 31) - 0.5) * 0.4)),
+            0.35 + r(i, j + 32) * 0.7,
+          )
+        : skin(a2, out2);
       end.y -= 0.35 + r(i, j + 35) * 0.7;
       const boughAt = limb(
         b,

@@ -15,11 +15,11 @@ const lattice = glaze(1.5, 2.1, 0.9, 0.86, 1, 0.06, 1, 0.7, 0x44708c);
 const balconies = glaze(4.4, 3.5, 1, 0.62, 3, 0.03, 0.4, 0.55, 0x1d3752);
 const sail = glaze(3.2, 3.4, 0.94, 0.78, 2, 0.05, 0.8, 0.85, 0x5f7f94);
 const sailHomes = glaze(6.4, 3.4, 0.8, 0.7, 4, 0.05, 0, 0.8, 0x5f7a78);
-const greenGlass = glaze(1.6, 4.1, 0.95, 0.72, 1, 0.05, 1, 0.9, 0x3a6264);
-const seaGlass = glaze(1.6, 4.1, 0.95, 0.72, 1, 0.05, 1, 0.62, 0x3b4f60);
+const greenGlass = glaze(1.6, 4.1, 0.95, 0.72, 1, 0.05, 1, 0.9, 0x35504f);
+const seaGlass = glaze(1.6, 4.1, 0.95, 0.72, 1, 0.05, 1, 0.6, 0x27454f);
 const paleGlass = glaze(1.6, 4.1, 0.95, 0.66, 1, 0.05, 1, 0.88, 0x6b8e98);
 const asia = glaze(1.5, 4.2, 0.96, 0.78, 1, 0.04, 1, 0.92, 0x3f6a94, 0.16);
-const ocean = glaze(3, 4.3, 1, 0.6, 4, 0.03, 0.5, 0.88, 0x567c74);
+const ocean = glaze(3, 4.3, 1, 0.6, 4, 0.03, 0.5, 0.88, 0x4d6a66);
 /** The tall dark glass of a hall between thin pale bars. */
 export const HALL = glaze(4, 1.25, 0.985, 0.94, 1, 0.02, 1, 0.85, 0x1f3438);
 export const SMOKE = glaze(1.5, 4, 0.94, 0.74, 1, 0.06, 1, 0.8, 0x3a4248);
@@ -27,7 +27,7 @@ const uob = glaze(2.9, 4.05, 0.58, 0.56, 1, 0.06, 0, 0.75, 0x4a5a66);
 const facet = glaze(3, 4.2, 1, 0.66, 2, 0.03, 0.8, 0.9, 0x66757e);
 const republic = glaze(3.1, 4.2, 0.94, 0.8, 2, 0.05, 0.8, 0.88, 0x426c90);
 export const FINS = glaze(1.2, 4.2, 0.5, 0.96, 1, 0.02, 0.8, 0.8, 0x2f363c);
-const garden = glaze(3, 4.2, 0.94, 0.78, 2, 0.04, 0.6, 0.85, 0x74888a);
+const garden = glaze(3, 4.2, 0.94, 0.78, 2, 0.04, 0.6, 0.85, 0x596d6f);
 const grille = glaze(2.6, 3.6, 0.86, 0.74, 1, 0.05, 0, 0.6, 0x3c4348);
 const ribbon = glaze(6, 4, 1, 0.56, 4, 0.03, 0, 0.85, 0x4a6680);
 export const STRIPES = glaze(6, 5.2, 1, 0.52, 4, 0.02, 0.3, 0.7, 0x3f5a70);
@@ -38,7 +38,7 @@ export const PANELS = glaze(3, 4, 0.004, 0.004, 1, 0.01, 0.35, 0.1);
 export const METAL_GRID = glaze(2.1, 4.1, 0.7, 0.5, 1, 0.05, 0.35, 0.75, 0x3e4a54);
 export const GRID = glaze(2.6, 4.1, 0.66, 0.52, 1, 0.06, 0, 0.75, 0x46525c);
 export const OFFICE = glaze(3, 5.5, 0.9, 0.7, 2, 0.05, 0.3, 0.8, 0x39464c);
-const navy = glaze(1.6, 4.1, 0.95, 0.76, 1, 0.05, 1, 0.9, 0x20384a);
+const navy = glaze(1.6, 4.1, 0.95, 0.76, 1, 0.05, 1, 0.9, 0x223d47);
 /** Bare wall. */
 export const BLANK = glaze(6, 4, 0.01, 0.01, 1, 0.01, 0, 0.1);
 const panels = glaze(6, 4, 1, 0.13, 4, 0.02, 0, 0.4, 0x7d8082);
@@ -87,23 +87,23 @@ const marinaSquare = (h: IBuilding): Patch => {
 export const LOOKS: Readonly<Record<string, Look>> = {
   // Marina Bay Financial Centre and the homes beside it: one family of blue glass.
   "Marina Bay Financial Centre Tower 1": (h) => ({
-    c: 0x86a3b6,
+    c: 0x5f86a4,
     s: h.t > 190 ? lattice : financial,
     ...(h.t > 190 ? { cut: [151, 157] as const, r: 1, rd: 155, rh: 32 } : {}),
   }),
   "Marina Bay Financial Centre Tower 2": (h) => ({
-    c: 0x7394ae,
+    c: 0x4f7796,
     s: h.t > 200 ? financial : financialDark,
     ...(h.t > 230 ? { r: 1, rd: 212, rh: 12 } : {}),
   }),
   "Marina Bay Financial Centre Tower 3": (h) => ({
-    c: 0x7394ae,
+    c: 0x4f7796,
     s: h.t > 230 ? financial : financialDark,
     ...(h.t > 240 ? { r: 1, rd: 200, rh: 12 } : {}),
   }),
   "Marina Bay Residences": (h) =>
     h.t > 210
-      ? { c: 0x86a3b6, r: 1, rd: 218, rh: 24, s: financial }
+      ? { c: 0x5f86a4, r: 1, rd: 218, rh: 24, s: financial }
       : { c: 0x54728f, s: balconies },
   w393092728: { c: 0xb9c3c8, s: balconies },
   "Marina Bay Tower": (h) => ({
@@ -121,21 +121,21 @@ export const LOOKS: Readonly<Record<string, Look>> = {
   "Marina One Residences - Park Tower": { c: 0x596a78, s: jungle },
   "Marina One Offices": { c: 0x596a78, s: jungle },
   "IOI Central Boulevard Towers": { c: 0x8aa0ae, s: silver },
-  "Ocean Financial Centre": { c: 0x86a49c, s: ocean },
+  "Ocean Financial Centre": { c: 0x8a9c98, s: ocean },
   "OUE Bayfront": false,
   "OUE Tower": false,
   "NTUC Centre": { c: 0x3d4a4e, s: greenGlass },
   // Raffles Place.
   "UOB Plaza Tower 1": (h) =>
-    h.b >= 260 && h.p.length > 30 ? false : { c: 0xc6c1b6, s: h.b === 260 ? BLANK : uob },
+    h.b >= 260 && h.p.length > 30 ? false : { c: 0xb1aeaa, s: h.b === 260 ? BLANK : uob },
   "UOB Plaza Tower 2": (h) =>
     h.b === 156
       ? false
       : h.b === 140
-        ? { c: 0xc6c1b6, s: BLANK, t: 163 }
-        : { c: 0xc6c1b6, s: uob, t: Math.min(h.t, 148) },
-  "UOB Plaza": { c: 0xc6c1b6, s: uob },
-  w335574380: { c: 0xc6c1b6, s: uob },
+        ? { c: 0xb1aeaa, s: BLANK, t: 163 }
+        : { c: 0xb1aeaa, s: uob, t: Math.min(h.t, 148) },
+  "UOB Plaza": { c: 0xb1aeaa, s: uob },
+  w335574380: { c: 0xb1aeaa, s: uob },
   "One Raffles Place Tower 1": false,
   "One Raffles Place Tower 2": { c: 0x666d6c, rc: 0x98a3a1, s: prow },
   "Republic Plaza": (h) =>
@@ -143,11 +143,11 @@ export const LOOKS: Readonly<Record<string, Look>> = {
       ? false
       : { c: 0x47606f, rc: 0x4a6070, s: h.t < 30 ? granite : republic, t: Math.min(h.t, 262) },
   CapitaSpring: (h) => (h.b > 30 ? false : { c: 0x9da3a9, s: FINS }),
-  CapitaGreen: (h) => ({ c: 0x8fa8a6, s: garden, t: Math.min(h.t, 206) }),
+  CapitaGreen: (h) => ({ c: 0x748886, s: garden, t: Math.min(h.t, 206) }),
   "OCBC Bank": (h) => ({ c: 0xb4aea4, s: h.b > 10 ? grille : h.t > 100 ? BLANK : slots }),
   Maybank: (h) => (h.b === 0 ? { c: 0xcfc9bc, s: slots } : false),
   BOC: (h) => ({ c: 0xf1f0ec, s: h.t < 30 ? BLANK : squares, t: Math.min(h.t, 168) }),
-  "Six Battery Road": { c: 0x5f4d3e, s: granite },
+  "Six Battery Road": { c: 0x4d3f36, s: granite },
   // Reclad in blue glass in 2024.
   "Singapore Land Tower": { c: 0x8c98a2, s: reclad },
   "Chevron House": { c: 0xeceeee, s: whiteBand },
@@ -155,7 +155,7 @@ export const LOOKS: Readonly<Record<string, Look>> = {
   "CIMB Plaza": { c: 0xe6ebee, s: ribbon },
   // Three blocks of glass with open gardens between them; the gardens are in skyline.ts.
   "MYP Centre": (h) => {
-    const look = { c: 0x44545f, s: seaGlass };
+    const look = { c: 0x2a4048, s: seaGlass };
     if (h.t === 22) return look;
     if (h.t === 43) return { ...look, t: 54 };
     if (h.t === 69) return { ...look, b: 62, t: 104 };

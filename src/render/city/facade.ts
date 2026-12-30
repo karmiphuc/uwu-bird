@@ -13,6 +13,7 @@ import {
   min,
   mix,
   normalLocal,
+  normalWorld,
   positionWorld,
   sin,
   smoothstep,
@@ -198,6 +199,13 @@ export function facadeMaterial(grime: Texture): MeshStandardNodeMaterial {
   material.colorNode = mix(wall.mul(mix(float(1), sky, gloss)), pane, open);
   material.roughnessNode = mix(mix(float(0.8), float(0.2), gloss), float(0.06), glass);
   material.metalnessNode = mix(gloss.mul(0.55), c.g, glass);
+  // Seen along the wall, a tower's glass gives back its neighbours and not the bright sky.
+  const along = positionWorld.sub(cameraPosition).normalize().dot(normalWorld).abs();
+  material.aoNode = mix(
+    float(1),
+    mix(float(0.22), float(1), smoothstep(0.05, 0.75, along)),
+    max(gloss, glass),
+  );
   // No two panes hang quite true: each gives back its own bit of sky.
   const tilt = vec3(hash(roomU, roomV, 3.1), hash(roomU, roomV, 5.3), hash(roomU, roomV, 9.7))
     .sub(0.5)

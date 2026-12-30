@@ -363,7 +363,7 @@ function mypGardens(b: City): void {
     [54, 62],
     [104, 112],
   ] as const) {
-    openFloors(b, ring, y0, y1, 6, 0x343c3e, 0xd6d8d4, 8);
+    openFloors(b, inset(ring, 0.85) as Outline, y0, y1, 5, 0x343c3e, 0x93928d, 8);
     lid(b, "concrete", ring, y0, 0xb4b3aa);
     lid(b, "concrete", ring, y1, 0xb4b3aa, true);
     b.prism(ring, y0, y1);
@@ -461,7 +461,7 @@ function financialTerrace(b: City): void {
 
 /** Pale metal walls, each with one tall column of windows: the taller tower of One Raffles Place. */
 function rafflesPlace(b: City): void {
-  const metal = 0xc9c8c1;
+  const metal = 0x9a9591;
   const { bay, floor } = STYLES[METAL_GRID] as (typeof STYLES)[number];
   for (const top of [215, 283]) {
     const ring = part("One Raffles Place", (h) => h.t === top);
@@ -1197,34 +1197,19 @@ function esplanadeBridge(b: City): void {
         }
       }
       if (foot) continue;
-      // Pairs of tall bowed masts with a white banner between them.
-      for (let d = 12; d < long; d += 34) {
-        const t = d / long;
+      // Tall slender masts, all bowed the same way over the road.
+      for (let d = 12; d < long; d += 30)
         for (const s of [-1, 1])
-          for (const o of [0, 1.5])
-            b.tube(
-              "metal",
-              Array.from({ length: 8 }, (_, i) => {
-                const a = (i / 7) * 1.35;
-                return at(
-                  t + o / long,
-                  s * (half - 0.6 - 6.5 * (1 - Math.cos(a))),
-                  12.5 * Math.sin(a),
-                );
-              }),
-              (u) => mix(0.16, 0.07, u),
-              6,
-              0xb9bfc3,
-            );
-        for (const s of [-1, 1]) {
-          const c = at(t + 0.75 / long, s * (half - 0.7), 3.4);
-          const q = at(t + 1.5 / long, s * (half - 0.7), 3.4);
-          b.box("plain", c.x, c.y, c.z, 1.1, 4, 0.06, {
-            color: 0xf0f0ee,
-            yaw: Math.atan2(-(q.z - c.z), q.x - c.x),
-          });
-        }
-      }
+          b.tube(
+            "metal",
+            Array.from({ length: 9 }, (_, i) => {
+              const a = (i / 8) * 1.45;
+              return at(d / long, s * (half - 0.6) + 6 * (1 - Math.cos(a)), 12.5 * Math.sin(a));
+            }),
+            (u) => mix(0.14, 0.05, u),
+            6,
+            0xb9bfc3,
+          );
     }
   }
 }

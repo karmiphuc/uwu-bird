@@ -157,7 +157,7 @@ export const anchor = (id: string): IAnchor => {
 /** The Merlion looks east over the bay. */
 export const MERLION = { x: -1.8, z: 7.3, yaw: HALF } as const;
 
-export type TreeKind = "rain" | "palm" | "angsana" | "frangipani";
+export type TreeKind = "rain" | "palm" | "angsana" | "frangipani" | "loose" | "lime";
 export interface ITree {
   x: number;
   z: number;
@@ -169,14 +169,14 @@ export interface ITree {
 export const TREES: readonly ITree[] = [
   // Merlion Park.
   { x: -38, z: 18, height: 13, crown: 9, kind: "rain" },
-  { x: -24, z: -6, height: 10, crown: 5, kind: "angsana" },
-  { x: -32, z: 1.5, height: 10, crown: 5, kind: "angsana" },
-  { x: -13, z: 31, height: 12.5, crown: 4.6, kind: "angsana" },
-  { x: -17, z: -4, height: 9, crown: 3.8, kind: "angsana" },
-  { x: -13.5, z: 50.5, height: 11.5, crown: 4.6, kind: "angsana" },
-  { x: -20.5, z: 70.5, height: 12.5, crown: 5, kind: "angsana" },
-  { x: -32, z: 101, height: 10.5, crown: 4.6, kind: "angsana" },
-  { x: -43, z: 132, height: 9.5, crown: 4.2, kind: "angsana" },
+  { x: -24, z: -6, height: 7.6, crown: 5, kind: "lime" },
+  { x: -32, z: 1.5, height: 6.8, crown: 5, kind: "lime" },
+  { x: -13, z: 31, height: 12.5, crown: 4.4, kind: "loose" },
+  { x: -16, z: -4, height: 8.4, crown: 4.2, kind: "lime" },
+  { x: -13.5, z: 50.5, height: 9.5, crown: 3.6, kind: "loose" },
+  { x: -20.5, z: 70.5, height: 14.5, crown: 6, kind: "loose" },
+  { x: -32, z: 101, height: 12, crown: 5.2, kind: "loose" },
+  { x: -43, z: 132, height: 10.5, crown: 4.8, kind: "loose" },
   // Esplanade Park.
   { x: -132, z: -239, height: 15, crown: 11, kind: "rain" },
   { x: -152, z: -205, height: 14, crown: 10, kind: "rain" },
@@ -192,9 +192,9 @@ export const TREES: readonly ITree[] = [
   { x: 40, z: -233, height: 10, crown: 2.8, kind: "palm" },
   { x: 63, z: -233, height: 9, crown: 2.8, kind: "palm" },
   // The row before One Fullerton, closed since the palms went.
-  { x: -18, z: 58.5, height: 12.5, crown: 4.6, kind: "angsana" },
-  { x: -28.5, z: 91, height: 11, crown: 4.4, kind: "angsana" },
-  { x: -22, z: 34, height: 13, crown: 4.6, kind: "angsana" },
+  { x: -18, z: 58.5, height: 14, crown: 5.4, kind: "loose" },
+  { x: -28.5, z: 91, height: 13, crown: 5, kind: "loose" },
+  { x: -22, z: 34, height: 14.5, crown: 5, kind: "loose" },
 ];
 /** The house crow's nest is in a crown of Esplanade Park; the koel's own roost looks at the Merlion. */
 export const CROW_NEST = { x: -152, y: 11.6, z: -205 } as const;

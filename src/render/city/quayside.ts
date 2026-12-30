@@ -330,6 +330,35 @@ function* along(
 }
 const inTown = (x: number, z: number): boolean => x > -660 && x < 1300 && z > -640 && z < 900;
 
+/** The bay's western walk, from Merlion Park to Clifford Pier. */
+const promenade = (x: number, z: number): boolean => x > -120 && x < 10 && z > 18 && z < 330;
+/** There: white masts that carry two flat wings of light. */
+function mast(b: City, x: number, z: number, yaw: number, n: number): void {
+  b.at(x, 0, z, yaw, () => {
+    const white = 0xd9dbda;
+    b.cylinder("metal", 0, 0, 0, 0.11, 7.6, 10, white, 0.06);
+    b.box("metal", 0, 5.9, 0, 3, 0.09, 0.42, { color: white });
+    b.box("gloss", 0, 5.87, 0, 2.7, 0.03, 0.34, { color: 0xfff4da });
+    b.pillar(0, 0, 0, 0.12, 7.6);
+    if (n % 5 === 0) b.perch(`mast:${n}`, 0.9, 6, 0, 0);
+  });
+}
+/** Clipped hedges between that walk and the shops. */
+function hedges(b: City): void {
+  for (const q of QUAYS) {
+    let k = 0;
+    for (const [x, z, dx, dz] of along(q, 0.75)) {
+      k += 1;
+      const [px, pz] = [x - dz * 7.4, z + dx * 7.4];
+      if (!promenade(px, pz) || k % 18 > 12 || isWater(px, pz) || !free(px, pz, 1.6)) continue;
+      if (!open(px, pz)) continue;
+      b.district = tileOf("shrubs", px, pz);
+      for (const s of [-0.45, 0.45])
+        shrub(b, px - dz * s, 0, pz + dx * s, 1, k % 3 ? 0xe6e88a : 0xd8dc84, k + s);
+    }
+  }
+}
+
 function lamps(b: City): void {
   let n = 0;
   const taken: P2[] = [];
@@ -347,7 +376,8 @@ function lamps(b: City): void {
     taken.push([x, z]);
     n += 1;
     b.district = tileOf("near", x, z);
-    lamp(b, x, z, yaw, height, n % 9 === 0 ? `streetlamp:${n}` : undefined);
+    if (promenade(x, z)) mast(b, x, z, yaw, n);
+    else lamp(b, x, z, yaw, height, n % 9 === 0 ? `streetlamp:${n}` : undefined);
   };
   for (const q of QUAYS)
     for (const [x, z, dx, dz] of along(q, 27))
@@ -557,9 +587,12 @@ function padang(b: City): void {
 }
 
 /** A wooden river boat with a roof on posts, tyres along its sides and eyes on its bow (local +Z). */
-function bumboat(b: City, x: number, z: number, yaw: number, paint: number): void {
+function bumboat(b: City, x: number, z: number, yaw: number, paint: number, stretch = 0): void {
   b.at(x, WATER.level, z, yaw, () => {
-    const long = 6.4;
+    // The bay's longer boats have a cabin.
+    const cabin = stretch > 0;
+    const g = stretch || 1;
+    const long = 6.4 * g;
     const beam = (t: number): number => 1.65 * (1 - Math.abs(t) ** 3.2) ** 0.7 + 0.08;
     const sheer = (t: number): number =>
       0.95 + 0.75 * Math.max(0, t) ** 2.4 + 0.3 * Math.max(0, -t) ** 2;
@@ -585,13 +618,13 @@ function bumboat(b: City, x: number, z: number, yaw: number, paint: number): voi
           1,
           { color },
         );
-    b.box("wood", 0, 0.5, 0, 3, 0.08, 10.6, { color: 0x6d4a34 });
-    b.box("plain", 0, 2.55, -0.6, 3.3, 0.12, 9.2, { color: 0x5a2219 });
-    b.box("plain", 0, 2.67, -0.6, 2.5, 0.12, 8.8, { color: 0x64281c });
-    b.box("plain", 0, 2.38, -0.6, 3.34, 0.17, 9.24, { color: 0xd9a02c });
+    b.box("wood", 0, 0.5, 0, 3, 0.08, 10.6 * g, { color: 0x6d4a34 });
+    b.box("plain", 0, 2.55, -0.6, 3.3, 0.12, 9.2 * g, { color: 0x5a2219 });
+    b.box("plain", 0, 2.67, -0.6, 2.5, 0.12, 8.8 * g, { color: 0x64281c });
+    b.box("plain", 0, 2.38, -0.6, 3.34, 0.17, 9.24 * g, { color: cabin ? 0x3a1a14 : 0xd9a02c });
     for (let k = 0; k < 7; k += 1)
       for (const s of [-1, 1]) {
-        const at = -5 + k * 1.47;
+        const at = (-5 + k * 1.47) * g;
         b.bar("gloss", V(s * 1.5, 0.8, at), V(s * 1.5, 2.5, at), 0.05, 0x5a2418, 5);
         if (k < 6) b.box("wood", s * 0.85, 0.58, at + 0.75, 1, 0.42, 0.4, { color: 0x8a5a3a });
       }
@@ -615,7 +648,27 @@ function bumboat(b: City, x: number, z: number, yaw: number, paint: number): voi
         ] as const)
           if (at > 1) b.ball("gloss", s * (beam(0.86) + 0.02), 1.05, 0.86 * long, r, color);
       }
-    b.solid(0, 0, 0, 3.4, 2.8, 12);
+    if (cabin) {
+      // The bay's boats: dark timber to the sill, a white awning's edge, orange rings on the side.
+      for (const s of [-1, 1]) {
+        b.box("wood", s * 1.52, 0.85, -0.6, 0.08, 0.7, 8.9 * g, { color: 0x3a1a14 });
+        b.box("wood", s * 1.52, 2.05, -0.6, 0.08, 0.34, 8.9 * g, { color: 0x3a1a14 });
+        for (const at of [-2.2, 2.4])
+          for (let k = 0; k < 10; k += 1) {
+            const [p, q] = [(k / 10) * TAU, ((k + 1) / 10) * TAU];
+            b.bar(
+              "plain",
+              V(s * 1.66, 1.2 + Math.sin(p) * 0.3, at + Math.cos(p) * 0.3),
+              V(s * 1.66, 1.2 + Math.sin(q) * 0.3, at + Math.cos(q) * 0.3),
+              0.07,
+              0xe05a22,
+              5,
+            );
+          }
+      }
+      b.box("plain", 0, 2.79, -0.6, 3.1, 0.07, 9 * g, { color: 0xb9aea0 });
+    }
+    b.solid(0, 0, 0, 3.4, 2.8, 12 * g);
   });
 }
 /** The landing beside the Merlion: a white kiosk and the boats that wait there; others lie at Boat Quay. */
@@ -634,8 +687,8 @@ function landings(b: City): void {
     b.perch("kiosk", 0, 3.24, 0.4, 0);
   });
   const yaw = Math.atan2(-0.337, 0.941);
-  bumboat(b, -16.6, 90, yaw, 0x5d1f16);
-  bumboat(b, -23.4, 109, yaw, 0x4a1a14);
+  bumboat(b, -15.4, 87, yaw, 0x2a1210, 1.05);
+  bumboat(b, -21.6, 104.4, yaw, 0x2a1210, 1.6);
 }
 
 export function buildQuayside(b: City): void {
@@ -644,6 +697,7 @@ export function buildQuayside(b: City): void {
   boatQuay(b);
   sheds(b);
   lamps(b);
+  hedges(b);
   planting(b);
   crowNest(b);
 }

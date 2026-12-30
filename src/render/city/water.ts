@@ -171,14 +171,14 @@ export function createWater(
   // The river carries silt; the bay is deep and green.
   const river = float(1).sub(smoothstep(-160, 20, p.x));
   material.colorNode = mix(
-    mix(vec3(0.007, 0.016, 0.0085), vec3(0.016, 0.028, 0.015), drift),
+    mix(vec3(0.018, 0.029, 0.019), vec3(0.034, 0.048, 0.033), drift),
     mix(vec3(0.026, 0.03, 0.015), vec3(0.038, 0.042, 0.021), drift),
     river,
   );
   const facing = saturate(dot(normal, eye.div(away)));
   // Ripples hide each other at a low angle, so broken water never becomes the full mirror still water is.
   const fresnel = pow(float(1).sub(facing), 5).mul(0.6).add(0.02);
-  if (mirror !== undefined) material.emissiveNode = mirror.reflectionAt(tilt.mul(0.1)).mul(fresnel);
+  if (mirror !== undefined) material.emissiveNode = mirror.reflectionAt(tilt.mul(0.3)).mul(fresnel);
   const surface = new Mesh(waterGeometry(), material);
   surface.position.y = WATER.level;
   surface.receiveShadow = true;

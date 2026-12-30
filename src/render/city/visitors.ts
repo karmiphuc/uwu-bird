@@ -163,7 +163,25 @@ export function visitors(world: ISolids): IVisitor[] {
   const statue = [MERLION.x + 2, MERLION.z] as const;
   gather([0, -21, 37, 0], 80, statue, 0.62);
   gather([-22, -8, 6, 34], 40, statue, 0.5);
-  gather([-28, 34, 14, 66], 12, statue, 0.3);
+  gather([-28, 34, 14, 66], 14, statue, 0.3);
+  // On the granite steps that go down into the bay beside him.
+  for (const q of QUAYS)
+    for (let i = 0; i + 3 < q.length; i += 2) {
+      const [ax, az, bx, bz] = q.slice(i, i + 4) as [number, number, number, number];
+      if ([ax, bx].some((x) => x < -1 || x > 14) || [az, bz].some((z) => z < -14 || z > 27))
+        continue;
+      const long = Math.hypot(bx - ax, bz - az);
+      const [dx, dz] = [(bx - ax) / long, (bz - az) / long];
+      for (let k = 0; k < long * 1.5; k += 1) {
+        const [t, step] = [luck() * long, Math.floor(luck() * 4)];
+        const out = step * 0.85 + 0.45;
+        const [x, z] = [ax + dx * t + dz * out, az + dz * t - dx * out];
+        if (Math.hypot(x - MERLION.x, z - MERLION.z) < 6.4 || !alone(x, z)) continue;
+        const clip: Clip = (["stand_idle", "stand_phone", "stand_camera"] as const)[k % 3]!;
+        const yaw = Math.atan2(dz, -dx) + (luck() - 0.5) * 2;
+        all.push({ clip, kind: kind(), x, y: -0.38 * (step + 1), yaw, z });
+      }
+    }
   gather([20, -245, 90, -205], 10, [60, -150], 0.35);
   gather([-375, 315, -320, 385], 12, [-346, 350], 0.1);
 
