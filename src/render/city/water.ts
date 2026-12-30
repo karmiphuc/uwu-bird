@@ -53,7 +53,7 @@ export function mirrored(object: Object3D): void {
 /** The jet: thousands of drops thrown from the mouth, drawn as streaks along their flight. A close
  * rope at first; the air tears it into beads and mist as it falls. Every drop is a function of time. */
 function spray(): Mesh {
-  const [ROPE, DROPS, MIST] = [1100, 15500, 520];
+  const [ROPE, DROPS, MIST] = [1100, 24000, 620];
   const total = ROPE + DROPS + MIST;
   const seed = new Float32Array(total * 16);
   const kind = new Float32Array(total * 12);
@@ -63,14 +63,14 @@ function spray(): Mesh {
     // The water leaves in gulps: most drops fly with a clump and share its place in the stream.
     if (i % 4 > 0) {
       const clump = i % 90;
-      r[0] = (rand(clump, 5) + r[0] ** 2 * 0.045) % 1;
-      r[1] = rand(clump, 6) + (r[1] - 0.5) * 0.32;
+      r[0] = (rand(clump, 5) + r[0] ** 2 * 0.032) % 1;
+      r[1] = rand(clump, 6) + (r[1] - 0.5) * 0.24;
       r[2] = 0.25 + rand(clump, 7) * 0.5 + (r[2] - 0.5) * 0.35;
       r[3] = rand(clump, 8) * 0.8 + r[3] * 0.2;
     }
     // Half width, how much longer than wide, and how solid.
     const look =
-      i < ROPE ? [0.05, 7, 0.34] : i < ROPE + DROPS ? [0.0058, 2.6, 0.62] : [0.17, 1.7, 0.045];
+      i < ROPE ? [0.045, 6, 0.24] : i < ROPE + DROPS ? [0.0042, 2.6, 0.42] : [0.17, 1.7, 0.085];
     for (let c = 0; c < 4; c += 1) {
       seed.set(r, (i * 4 + c) * 4);
       kind.set(look, (i * 4 + c) * 3);
@@ -107,7 +107,7 @@ function spray(): Mesh {
   const t = age.mul(fall);
   // The rope is gone after a third of the way; mist only forms where it has torn.
   const rope = step(0.045, look.x).mul(step(look.x, 0.1));
-  const loose = float(0.05).add(pow(age, 1.5).mul(0.62));
+  const loose = float(0.06).add(pow(age, 1.3).mul(0.6));
   const around = s.y.mul(Math.PI * 2);
   const off = loose.mul(pow(s.z, 0.8)).mul(mix(float(1), float(0.35), rope));
   // Small drops lose their speed to the air and hang behind.

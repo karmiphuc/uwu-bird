@@ -14,8 +14,8 @@ export const FINANCIAL = glaze(1.5, 4.2, 1, 0.76, 1, 0.03, 1, 0.8, 0x3f7ba6);
 const financialDark = glaze(1.5, 4.2, 1, 0.76, 1, 0.03, 1, 0.75, 0x285278);
 const lattice = glaze(1.5, 2.1, 0.86, 0.8, 1, 0.06, 1, 0.7, 0x4f86a8);
 const balconies = glaze(4.4, 3.5, 1, 0.62, 3, 0.03, 0.4, 0.55, 0x1d3752);
-const sail = glaze(1.6, 3.4, 0.9, 0.7, 1, 0.07, 0.8, 0.7, 0x4c5d60, 0.05);
-const sailHomes = glaze(1.8, 3.4, 0.9, 0.74, 1, 0.08, 0.6, 0.6, 0x24383a, 0.12);
+const sail = glaze(1.6, 3.4, 0.9, 0.7, 1, 0.07, 0.8, 0.7, 0x6f8a98, 0.05);
+const sailHomes = glaze(1.8, 3.4, 0.9, 0.74, 1, 0.08, 0.6, 0.6, 0x4a6470, 0.12);
 const greenGlass = glaze(1.6, 4.1, 0.95, 0.72, 1, 0.05, 1, 0.9, 0x35504f);
 const seaGlass = glaze(1.6, 4.1, 0.95, 0.72, 1, 0.05, 1, 0.6, 0x27454f);
 const paleGlass = glaze(1.6, 4.1, 0.95, 0.66, 1, 0.05, 1, 0.88, 0x6b8e98);
@@ -114,8 +114,8 @@ export const LOOKS: Readonly<Record<string, Look>> = {
   "Marina Bay Tower": (h) => ({
     r: 1,
     ...(h.t > 240
-      ? { c: 0x748284, rd: 316, rh: 18, s: sail }
-      : { c: 0x586866, rd: 290, rh: 8, s: sailHomes }),
+      ? { c: 0x93a6b0, rd: 316, rh: 18, s: sail }
+      : { c: 0x7f929a, rd: 290, rh: 8, s: sailHomes }),
   }),
   "Central Park Tower": { c: 0xb0aa9e, r: 1, rd: 20, rh: 8, s: sailHomes },
   "One Raffles Quay North Tower": { c: 0x3d4a4e, s: greenGlass },

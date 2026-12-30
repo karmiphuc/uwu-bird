@@ -146,7 +146,7 @@ export function visitors(world: ISolids): IVisitor[] {
     z > -20 && z < 3 && Math.abs(x - 6.6 + (z + 19) * 0.33) < 2.8;
   const alone = (x: number, z: number): boolean =>
     !inView(x, z) && all.every((o) => Math.abs(o.x - x) > 0.62 || Math.abs(o.z - z) > 0.62);
-  const kind = (): number => Math.floor(luck() ** 1.35 * KINDS.length);
+  const kind = (): number => Math.floor(luck() ** 0.85 * KINDS.length);
 
   /** Groups of one to four in a rectangle, most of them turned to `look`. */
   const gather = (
@@ -180,7 +180,7 @@ export function visitors(world: ISolids): IVisitor[] {
   const statue = [MERLION.x + 2, MERLION.z] as const;
   gather([0, -21, 37, 0], 230, statue, 0.62);
   gather([-22, -8, 6, 34], 90, statue, 0.5);
-  gather([-28, 34, 14, 66], 45, statue, 0.3);
+  gather([-28, 34, 14, 66], 110, statue, 0.3);
   // On the granite steps that go down into the bay beside him.
   for (const q of QUAYS)
     for (let i = 0; i + 3 < q.length; i += 2) {

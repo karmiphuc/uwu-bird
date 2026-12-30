@@ -397,10 +397,10 @@ const promenade = (x: number, z: number): boolean => x > -120 && x < 10 && z > 1
 function mast(b: City, x: number, z: number, yaw: number, n: number): void {
   b.at(x, 0, z, yaw, () => {
     const white = 0xd9dbda;
-    b.cylinder("metal", 0, 0, 0, 0.11, 7.6, 10, white, 0.06);
+    b.cylinder("metal", 0, 0, 0, 0.11, 6.3, 10, white, 0.06);
     b.box("metal", 0, 5.9, 0, 3, 0.09, 0.42, { color: white });
     b.box("gloss", 0, 5.87, 0, 2.7, 0.03, 0.34, { color: 0xfff4da });
-    b.pillar(0, 0, 0, 0.12, 7.6);
+    b.pillar(0, 0, 0, 0.12, 6.3);
     if (n % 5 === 0) b.perch(`mast:${n}`, 0.9, 6, 0, 0);
   });
 }
@@ -411,7 +411,8 @@ function hedges(b: City): void {
     for (const [x, z, dx, dz] of along(q, 0.75)) {
       k += 1;
       const [px, pz] = [x - dz * 7.4, z + dx * 7.4];
-      if (!promenade(px, pz) || k % 18 > 12 || isWater(px, pz) || !free(px, pz, 1.6)) continue;
+      if (!promenade(px, pz) || pz < 62 || k % 18 > 12 || isWater(px, pz) || !free(px, pz, 1.6))
+        continue;
       if (!open(px, pz)) continue;
       b.district = tileOf("shrubs", px, pz);
       for (const s of [-0.45, 0.45])
@@ -421,6 +422,10 @@ function hedges(b: City): void {
 }
 
 function lamps(b: City): void {
+  // Two masts stand beside the kiosk, as photographs show them.
+  b.district = "near-landing";
+  mast(b, -0.6, 47, 1.9, 1);
+  mast(b, -8, 43, 1.9, 2);
   let n = 0;
   const taken: P2[] = [];
   const put = (x: number, z: number, yaw: number, height: number): void => {
@@ -437,8 +442,9 @@ function lamps(b: City): void {
     taken.push([x, z]);
     n += 1;
     b.district = tileOf("near", x, z);
-    if (promenade(x, z)) mast(b, x, z, yaw, n);
-    else
+    if (promenade(x, z)) {
+      if (z > 62) mast(b, x, z, yaw, n);
+    } else
       b.at(0, rise(x, z), 0, 0, () =>
         lamp(b, x, z, yaw, height, n % 9 === 0 ? `streetlamp:${n}` : undefined),
       );
@@ -738,15 +744,28 @@ function bumboat(b: City, x: number, z: number, yaw: number, paint: number, stre
 /** The landing beside the Merlion: a white kiosk and the boats that wait there; others lie at Boat Quay. */
 function landings(b: City): void {
   b.district = "near-landing";
-  b.at(-10.6, 0, 58.6, Math.atan2(-0.94, -0.34), () => {
-    b.box("plaster", 0, 0, 0, 13, 3.4, 3, { color: 0xc9c6bc });
-    b.box("metal", 0, 3.4, 0, 14, 0.22, 3.6, { color: 0xc4c4be });
+  b.at(3.9, 0, 42.6, Math.atan2(-0.94, -0.34), () => {
+    // White louvred walls under a deep flat edge, a door in the narrow end.
+    b.box("plaster", 0, 0, 0, 13, 3.1, 3, { color: 0xc9cac4 });
+    b.box("metal", 0, 2.95, 0, 14.4, 0.12, 4.4, { color: 0xb4b7b6 });
+    b.box("metal", 0, 3.07, 0, 13.6, 0.5, 3.6, { color: 0xd2d4d2 });
     b.box("plain", 4.6, 3.62, -1.2, 3.4, 0.5, 0.16, { color: 0xb02a2e });
-    for (let k = 0; k < 9; k += 1)
-      for (const s of [-1, 1])
-        b.box("metal", -5.6 + k * 1.4, 0.4, s * 1.52, 1.1, 2.1, 0.06, {
-          color: k % 3 ? 0xb9bcba : 0x3b464b,
-        });
+    const slat = { color: 0xdfe1dd };
+    for (const s of [-1, 1]) {
+      for (let k = 0; k < 9; k += 1) {
+        const x = -5.6 + k * 1.4;
+        if (k % 4 === 2) {
+          b.box("metal", x, 0.1, s * 1.52, 1.1, 2.3, 0.05, { color: 0x3b464b });
+          continue;
+        }
+        b.box("metal", x, 0.3, s * 1.51, 1.16, 2.3, 0.03, { color: 0x8d918f });
+        for (let y = 0.34; y < 2.5; y += 0.17)
+          b.box("metal", x, y, s * 1.54, 1.16, 0.1, 0.07, slat);
+      }
+      b.box("metal", s * 6.51, 0.05, -0.2, 0.05, 2.2, 0.95, { color: 0x4a5355 });
+      for (const z of [-1.08, 0.86])
+        for (let y = 0.34; y < 2.5; y += 0.17) b.box("metal", s * 6.54, y, z, 0.07, 0.1, 0.7, slat);
+    }
     b.solid(0, 0, 0, 13.2, 3.7, 3.2);
     b.perch("kiosk", 0, 3.64, 0.4, 0);
   });

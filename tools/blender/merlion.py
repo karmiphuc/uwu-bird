@@ -81,7 +81,7 @@ arc = angle * 1.32
 # Traced in pixels of the side photograph, 109 to the metre; the hole lies at (372, 818).
 rz, ry = U - .72, Y - 1.47
 fans, leaves = np.zeros_like(X), np.zeros_like(X)
-def frond(points, wide, thick, lift):
+def frond(points, wide, thick, lift, curl=False):
     global fans, leaves
     q = [np.array((.9 + (372 - x) / 109, (975 - y) / 109)) for x, y in points]
     # A smooth line through the three to five points.
@@ -95,23 +95,24 @@ def frond(points, wide, thick, lift):
         w = v - u; t = np.clip(((U - u[0]) * w[0] + (Y - u[1]) * w[1]) / float(w @ w), 0, 1)
         f = (i + t) / (len(line) - 1); half = wide / 109 * (.45 + .55 * step(0, .55, f))
         d = np.minimum(d, np.hypot(U - u[0] - w[0] * t, Y - u[1] - w[1] * t) / half)
-    inside = step(1.07, .9, d)
-    fans = np.maximum(fans * (1 - inside), inside * (lift + thick * np.sqrt(np.clip(1 - (d * .92) ** 2, 0, 1)))); leaves = np.maximum(leaves, step(1.12, 1.02, d))
+    inside = step(1.06, .86, d)
+    high = lift + thick * (np.sqrt(np.clip(1 - (d * .92) ** 2, 0, 1)) if curl else .55 + .45 * np.clip(d, 0, 1) ** 3)
+    fans = fans * (1 - inside) + inside * high; leaves = np.maximum(leaves, step(1.05, .97, d))
 for i, (points, wide) in enumerate((
     (((335, 745), (322, 680), (316, 615)), 21), (((345, 742), (350, 680), (362, 610)), 25), (((352, 738), (375, 680), (412, 625)), 29),
     (((358, 735), (400, 690), (452, 680)), 28), (((360, 738), (420, 712), (474, 746)), 28), (((362, 750), (425, 744), (468, 796)), 28))):
-    frond(points, wide, .13, .02 + .012 * i)
-frond(((358, 772), (408, 776), (440, 818), (424, 862), (384, 876)), 33, .17, .08)
+    frond(points, wide * 1.12, .08, .05 + .016 * i)
+frond(((358, 772), (408, 776), (440, 818), (424, 862), (384, 876)), 36, .16, .09, True)
 fans *= A > .5
 body_s = body - np.maximum(fans, scales(arc, Y, .66, .31, .17) * step(.35, .8, np.abs(angle)) * (1 - leaves))
 body_s = np.maximum(body_s, np.maximum(-Y - .42, Y - 6))
 tail = rod([(-.02, .15, 1.0), (0, .9, 1.13), (0, 1.7, 1.1), (0, 2.5, 1.2)], [.52, .6, .54, .34])
-tail_s = tail - scales(np.arctan2(X, Z - .7) * .62, Y, .4, .24, .12, up=True) * step(2.45, 2.05, Y) * step(.3, .7, Z)
+tail_s = tail - scales(np.arctan2(X, Z - .7) * .62, Y, .46, .3, .17, up=True) * step(2.45, 2.05, Y) * step(.3, .7, Z)
 solid = smin(body_s, tail_s, .1)
 # The hole through the curl, and the dip that leads into it.
-hole = np.sqrt(((Z - .97) / .25) ** 2 + (ry / .33) ** 2)
-solid = smax(solid, -np.maximum((hole - 1.55) * .2, .98 - A), .12)
-solid = smax(solid, -(hole - 1) * .17, .04)
+hole = np.sqrt(((Z - .97) / .15) ** 2 + (ry / .25) ** 2)
+solid = smax(solid, -np.maximum((hole - 2.1) * .14, .98 - A), .12)
+solid = smax(solid, -(hole - 1) * .12, .04)
 # Fluted fin that opens from the curl up to the chest, then the two-lobed tip.
 fan = np.arctan2(X, Y - 1.5)
 fin = ring(at(Y, (2, .34), (3.4, .8), (4, .88)), at(Y, (2, .5), (3.6, .42), (4, .4)), at(Y, (2, 1.0), (4, 1.0)), 2.2)
@@ -123,10 +124,10 @@ solid = smin(solid, smin(big, small, .2), .06)
 
 # --- the mane: a few broad panels over each other. Folds start at the ear, sweep back and end in stepped hems.
 turn = np.arctan2(A, U)
-wide = at(Y, (3, 1.24), (5, 1.27), (6.5, 1.32), (7.4, 1.28), (8, 1.17), (8.3, .98), (8.5, .74), (8.66, .4), (9, .3))
-long_ = at(Y, (3, 1.47), (6.5, 1.5), (7.3, 1.47), (7.87, 1.33), (8.2, 1.17), (8.4, .98), (8.54, .74), (8.66, .4), (9, .3))
-FOLDS = [((3.4, 1.47), (4.65, 1.42), (5.9, 1.53), (7.1, 1.74), (8.0, 1.62), (8.6, 1.5)),
-         ((3.4, 1.78), (4.9, 1.8), (5.75, 1.86), (7.1, 1.96), (8.27, 1.81), (8.6, 1.75)),
+wide = at(Y, (3, 1.24), (5, 1.27), (6.5, 1.32), (7.3, 1.28), (7.85, 1.17), (8.12, .98), (8.3, .74), (8.45, .4), (9, .3))
+long_ = at(Y, (3, 1.47), (6.5, 1.5), (7.2, 1.47), (7.7, 1.33), (8.0, 1.17), (8.2, .98), (8.34, .74), (8.45, .4), (9, .3))
+FOLDS = [((3.4, 1.47), (4.65, 1.42), (5.9, 1.53), (7.1, 1.7), (7.7, 1.5), (8.1, 1.05), (8.4, .7)),
+         ((3.4, 1.78), (4.9, 1.8), (5.75, 1.86), (7.1, 1.94), (7.8, 1.76), (8.2, 1.4), (8.45, 1.1)),
          ((3.4, 2.08), (4.7, 2.08), (5.9, 2.13), (7.1, 2.2), (8.35, 2.08), (8.6, 2.0)),
          ((3.4, 2.32), (5, 2.36), (5.9, 2.5), (7.2, 2.5), (8.35, 2.36), (8.6, 2.3)),
          ((3.4, 2.66), (5, 2.76), (5.9, 2.84), (7.1, 2.82), (8.27, 2.65), (8.6, 2.6)),
@@ -135,7 +136,7 @@ pleat = np.zeros_like(X)                             # each rises to the rear an
 for p, q in zip(FOLDS, FOLDS[1:]):
     u0, u1 = at(Y, *p), at(Y, *q); f = (turn - u0) / (u1 - u0)
     pleat += np.clip(f, 0, 1) ** 1.3 * step(1.0, .86, f) * (f > 0) * .16
-pleat *= step(8.45, 7.9, Y)
+pleat *= step(8.5, 8.15, Y)
 def panel(hem, off, flare, high, soft=.02):
     t = np.clip((Y - hem) / 1.5, 0, 1)
     r = off + flare * (1 - t) ** 2 + pleat * high
@@ -155,53 +156,60 @@ fold = sum(.1 * step(-.03, .05, turn - at(Y, *line)) for line in (
     ((3, .1), (4.0, .3), (4.65, .42), (5.59, 1.16), (6.46, 1.56), (7.2, 1.7)),
     ((5.2, -.1), (5.59, .25), (6.06, .9), (6.6, 1.15), (7.32, 1.42), (7.8, 1.55))))
 mane = mane - (fold - .1) * step(1.75, 1.5, turn) * step(7.7, 7.0, Y)
-face_edge = at(Y, (5.4, .1), (5.65, .34), (6.06, .93), (6.6, 1.16), (7.32, 1.4), (8.0, 1.5), (9, 1.5))
+face_edge = at(Y, (5.4, .1), (5.65, .34), (6.06, .93), (6.6, 1.16), (7.2, 1.4), (7.6, 1.42), (7.95, 1.05), (8.25, .7), (9, .5))
 mane = smax(mane, np.minimum((face_edge - turn) * 1.2, Y - 5.5), .05)
 def flap(x, y, z, w, h, d, lean):
     u, v, q = X - x, Y - y, Z - z + (Y - y) * lean
     return np.maximum(np.maximum(np.abs(u) - w * (1 + .25 * v / h), np.abs(q) - d * (1 - .5 * v / h)), np.abs(v) - h * (1 + .5 * u / w * .4))
 mane = np.minimum(mane, np.minimum(flap(-.34, 8.1, -1.0, .28, .13, .16, 0), flap(.3, 8.16, -.92, .3, .13, .16, 0)))
-mane = smax(mane, np.where(Y > 7.2, egg(0, 7.2, -.1, 1.85, 1.44, 1.85), -9), .05)      # one round crown
+mane = smax(mane, np.where(Y > 7.2, egg(0, 7.1, -.1, 1.85, 1.36, 1.85), -9), .05)      # one round crown
 solid = smin(solid, mane, .03)
-# --- the head
-face = egg(0, 7.3, .22, 1.26, 1.24, 1.2, z=U)
-face = smin(face, egg(0, 7.95, .8, .9, .4, .62), .25)                       # forehead
-face = smin(face, egg(.78, 6.85, .7, .44, .72, .6, A, z=U), .3)              # cheeks
-muzzle = smin(egg(0, 7.2, 1.5, .5, .42, .76, p=2.6), egg(.29, 7.0, 1.72, .33, .3, .46, A, p=2.4), .1)
-muzzle = smin(muzzle, rod([(0, 7.95, 1.3), (0, 7.72, 1.68), (0, 7.5, 2.0)], [.26, .25, .24], flat=1.3), .16)   # bridge
-face = smin(face, muzzle, .16)
-# The eyes look ahead and a little out, deep under a heavy lid.
-ex, ey, ez = A - .6, Y - 7.77, Z - 1.27
+# --- the head, traced on a photograph from the side and checked on two from the front
+face = egg(0, 7.1, .15, 1.27, 1.2, 1.2, z=U)
+face = smin(face, egg(0, 7.72, .52, .98, .5, .72), .25)                     # forehead
+face = smin(face, egg(.8, 6.72, .52, .45, .74, .62, A, z=U), .3)             # cheeks
+muzzle = smin(egg(0, 7.0, 1.32, .56, .44, .72, p=2.6), egg(.32, 6.84, 1.5, .41, .33, .5, A, p=2.4), .1)
+muzzle = smin(muzzle, rod([(0, 7.66, 1.02), (0, 7.5, 1.42), (0, 7.3, 1.76)], [.22, .24, .22], flat=1.25), .1)   # bridge
+face = smin(face, muzzle, .14)
+face = smin(face, egg(0, 7.76, 1.18, .27, .2, .24), .07)                    # the knot between the brows
+# The eyes look ahead and a little out, large and round under a double lid.
+EX, EY, EZ = .62, 7.42, 1.0
+ex, ey, ez = A - EX, Y - EY, Z - EZ
 ahead, aside = ex * .5 + ez * .87, ex * .87 - ez * .5
-face = smax(face, -egg(.68, 7.77, 1.52, .3, .19, .24, A), .1)
+face = smax(face, -egg(EX + .08, EY, EZ + .26, .34, .23, .26, A), .08)
 ball = np.sqrt(ex ** 2 + ey ** 2 + ez ** 2)
-almond = np.abs(ey + .1 * aside) - .135 * (1 - (aside / .26) ** 2)
-face = smin(face, np.maximum(ball - .32, .01 - almond), .06)                     # the lids
-face = np.minimum(face, ball - .25)
-face = np.maximum(face, -np.maximum(np.sqrt(aside ** 2 + ey ** 2) - .075, .16 - ahead))
-face = smin(face, rod([(.16, 7.8, 1.72), (.32, 7.91, 1.66), (.52, 7.96, 1.56), (.72, 7.94, 1.42), (.9, 7.85, 1.24), (1.02, 7.7, 1.06)], [.06, .09, .1, .1, .08, .05], A), .1)   # brow
-face = smin(face, rod([(.34, 7.6, 1.56), (.62, 7.54, 1.48), (.92, 7.64, 1.26)], [.03, .05, .03], A), .1)          # under the eye
-nose = smin(egg(0, 7.42, 2.08, .33, .2, .22), egg(.17, 7.32, 2.06, .15, .16, .2, A), .08)
-face = smin(face, nose, .07)
-face = smax(face, -egg(.14, 7.25, 2.24, .075, .075, .14, A), .03)
-face = smax(face, -rod([(0, 7.14, 2.3), (0, 6.72, 2.2)], [.05, .06]), .05)
+under = [(EX - .3, EY + .02, EZ + .34), (EX - .1, EY - .15, EZ + .34), (EX + .1, EY - .2, EZ + .27), (EX + .28, EY - .16, EZ + .12), (EX + .38, EY - .06, EZ - .02)]
+face = smin(face, rod(under, [.04, .05, .06, .05, .04], A), .04)              # the lower lid
+lid = [(EX - .3, EY + .02, EZ + .34), (EX - .14, EY + .2, EZ + .36), (EX + .08, EY + .24, EZ + .3), (EX + .28, EY + .12, EZ + .14), (EX + .38, EY - .06, EZ - .02)]
+face = smin(face, rod(lid, [.05, .085, .095, .08, .04], A), .025)              # the heavy upper lid
+face = np.minimum(face, ball - .285)
+face = np.maximum(face, -np.maximum(np.sqrt(aside ** 2 + ey ** 2) - .105, .13 - ahead))
+face = smin(face, rod([(.15, 7.5, 1.47), (.3, 7.66, 1.43), (.52, 7.75, 1.34), (.76, 7.71, 1.18), (.97, 7.54, .96), (1.08, 7.36, .8)], [.07, .09, .1, .1, .08, .05], A), .07)   # brow
+face = smin(face, rod([(.36, 7.21, 1.3), (.66, 7.15, 1.22), (.95, 7.25, 1.0)], [.03, .05, .03], A), .1)          # under the eye
+nose = smin(egg(0, 7.25, 1.84, .28, .21, .27), egg(.2, 7.12, 1.84, .15, .15, .22, A), .06)
+face = smin(face, nose, .035)
+face = smax(face, -egg(.18, 7.06, 2.05, .095, .08, .16, A), .025)
+face = smax(face, -rod([(0, 6.94, 2.1), (0, 6.55, 1.98)], [.05, .06]), .06)
 for k in range(4):                                                           # whiskers, on the side of the muzzle
-    p, q = (1.63, 7.2 + .09 * k), (1.27, 7.13 + .09 * k)
+    p, q = (1.5, 6.9 + .085 * k), (1.1, 6.66 + .125 * k)
     t = np.clip(((U - p[0]) * (q[0] - p[0]) + (Y - p[1]) * (q[1] - p[1])) / ((q[0] - p[0]) ** 2 + (q[1] - p[1]) ** 2), 0, 1)
-    face = face + .02 * np.exp(-((U - p[0] - (q[0] - p[0]) * t) ** 2 + (Y - p[1] - (q[1] - p[1]) * t) ** 2) / .026 ** 2) * (A > .3)
-jaw = egg(0, 6.02, 1.5, .56, .33, .5, p=2.8)
-jaw = smin(jaw, rod([(.8, 6.7, 1.0), (.68, 6.25, 1.25), (.3, 6.04, 1.6)], [.24, .22, .2], A), .14)
-jaw = smin(jaw, rod([(0, 5.9, 1.3), (0, 5.45, 1.25), (0, 5.1, 1.2)], [.34, .3, .2]), .2)   # beard
+    face = face + .034 * np.exp(-((U - p[0] - (q[0] - p[0]) * t) ** 2 + (Y - p[1] - (q[1] - p[1]) * t) ** 2) / .024 ** 2) * (A > .3)
+jaw = egg(0, 5.96, 1.28, .6, .28, .5, p=4)
+jaw = smin(jaw, rod([(.86, 6.5, .62), (.76, 6.1, .92), (.34, 5.95, 1.36)], [.26, .24, .2], A), .14)
+jaw = smin(jaw, rod([(0, 5.8, 1.1), (0, 5.4, 1.14), (0, 5.1, 1.18)], [.34, .3, .2]), .2)   # beard
 face = smin(face, jaw, .1)
-face = smax(face, -egg(0, 6.57, 1.75, .74, .25, .88, p=2.4, z=U), .05)        # mouth
-face = smin(face, egg(0, 6.36, 1.35, .32, .1, .45), .04)                      # tongue
+face = smax(face, -smin(egg(0, 6.35, 1.6, .7, .2, .9, p=2.4, z=U), egg(0, 6.38, .92, .86, .28, .46, z=U), .1), .06)        # mouth
+face = smin(face, egg(0, 6.22, 1.1, .32, .1, .45), .04)                      # tongue
+face = smin(face, rod([(0, 6.38, .5), (0, 6.38, 1.42)], [.13, .11]), .01)    # the pipe
 def tooth(x, y, z, w, h, d): return egg(x, y, z, w, h, d, A, p=5)
-for x in (.09, .265): face = np.minimum(face, tooth(x, 6.79, 2.06 - x * .3, .087, .11, .07))
-for x in (.078, .23, .375): face = np.minimum(face, tooth(x, 6.34, 1.9 - x * .35, .076, .1, .07))
-face = smin(face, rod([(.43, 6.84, 1.95), (.44, 6.62, 1.93)], [.09, .025], A), .01)
-ear = smin(egg(1.1, 7.9, .38, .19, .32, .26, A), rod([(1.1, 8.0, .36), (1.03, 8.42, .16)], [.2, .06], A), .1)
-ear = smax(ear, -egg(1.26, 7.98, .5, .15, .27, .15, A), .03)
-face = smin(face, ear, .06)
+for x in (.085, .255): face = np.minimum(face, tooth(x, 6.53, 1.8 - x * .3, .082, .09, .07))
+for x in (.078, .23): face = np.minimum(face, tooth(x, 6.2, 1.67 - x * .35, .074, .08, .06))
+face = smin(face, rod([(.43, 6.58, 1.64), (.44, 6.36, 1.62)], [.09, .025], A), .01)
+face = smin(face, rod([(.4, 6.14, 1.5), (.41, 6.34, 1.5)], [.085, .03], A), .01)
+# Ears: broad triangles with a hollow that opens forward, on the side of the crown.
+ear = smin(egg(1.18, 7.74, .4, .2, .33, .32, A), rod([(1.2, 7.86, .38), (1.22, 8.1, .26)], [.22, .07], A), .1)
+ear = smax(ear, -egg(1.26, 7.82, .62, .13, .27, .24, A), .025)
+face = smin(face, ear, .05)
 solid = smin(solid, face, .1)
 solid = np.maximum(solid, -Y - .4)
 
@@ -250,8 +258,8 @@ def shade(p, nrm):
         if tree.ray_cast(o, d, 1.6)[0] is None: free += w * (1.45 if d.z > .25 else 1 if d.z > -.1 else .4)
     return min(1.12, free / total)
 def pupil(co):
-    aside = (abs(co.x) - .6) * .87 - (-co.y - 1.27) * .5
-    return .1 if math.hypot(aside, co.z - 7.77) < .08 else 1
+    aside = (abs(co.x) - EX) * .87 - (-co.y - EZ) * .5
+    return .1 if math.hypot(aside, co.z - EY) < .108 else 1
 grads = [np.gradient(solid, axis=i) for i in range(3)]
 def lie(co, near):
     """The sculpt's own direction at a spot: the thinned mesh has long triangles that would shade in streaks."""
@@ -271,8 +279,9 @@ def corners(me, out):
             key = (v, round(nv.x, 1), round(nv.y, 1), round(nv.z, 1))
             if key not in seen:
                 co = me.vertices[v].co; open_ = shade(co, nv) ** .8
-                if math.dist((abs(co.x), co.z, -co.y), (.72, 7.77, 1.48)) < .13: open_ *= pupil(co)
-                if abs(co.x) < .66 and 6.36 < co.z < 6.86 and .7 < -co.y < 1.72: open_ *= .2          # the throat
+                if math.dist((abs(co.x), co.z, -co.y), (EX + .12, EY, EZ + .21)) < .15: open_ *= pupil(co)
+                if abs(co.x) < .74 and 6.08 < co.z < 6.62 and .3 < -co.y < 1.42: open_ *= .2          # the throat
+                if abs(co.x) < 1 and math.hypot((-co.y - .97) / .165, (co.z - 1.47) / .27) < 1.06: open_ *= .1   # the hole goes right through
                 seen[key] = len(out["p"]); out["p"].append((co.x, co.z + WAVE, -co.y)); out["n"].append((nv.x, nv.z, -nv.y))
                 # Closed folds go warm and dark, as lime streaks do.
                 out["c"].append(tuple(STONE[i] * (.16 + .84 * open_ ** 1.25) * (1 if i < 1 else 1 - (.03 + .03 * i) * max(0, 1 - open_)) for i in range(3)))

@@ -573,7 +573,9 @@ function buildRails(b: City): void {
       return [x + s[0] * 0.25, z + s[1] * 0.25] as const;
     });
   };
-  for (const line of shores((x, z) => x > 0.5 && x < 35 && z < -9 && z > -26))
+  for (const line of shores(
+    (x, z) => x > 0.5 && x < 35 && z < -9 && z > -26 && !(x < 11.5 && z > -16.5),
+  ))
     rail(b, inland(line));
   for (const line of shores((x, z) => x > -65 && x < 13 && z > 26 && z < 209))
     rail(b, inland(line));
