@@ -239,7 +239,9 @@ export function facadeMaterial(grime: Texture): MeshPhysicalNodeMaterial {
   const heaven = mix(float(0.62), float(1.12), smoothstep(10, 215, positionWorld.y))
     .mul(mix(float(0.8), float(1.18), smoothstep(0.25, 0.75, drift)))
     // The sun stands in the east: what looks away from it mirrors the darker half of the sky.
-    .mul(mix(float(0.55), float(1), smoothstep(-0.95, -0.35, normalWorld.x)));
+    .mul(mix(float(0.55), float(1), smoothstep(-0.95, -0.35, normalWorld.x)))
+    // So does what looks north, where the sky is deepest.
+    .mul(mix(float(0.82), float(1), smoothstep(-0.98, -0.6, normalWorld.z)));
   const sky = mix(float(1), mix(block, heaven, smoothstep(-1.6, 1.6, over)), mirrored);
   // Dark glass is the deeper in colour: only its tint is left.
   const lit = min(streets, sky);

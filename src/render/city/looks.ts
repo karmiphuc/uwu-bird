@@ -39,7 +39,7 @@ const grille = glaze(2.6, 3.6, 1, 0.66, 1, 0.045, 0, 0.25, 0x20262e);
 const georgeGlass = glaze(1.5, 4.2, 1, 0.72, 1, 0.02, 0.8, 0.45, 0x596066);
 const ribbon = glaze(6, 4, 1, 0.56, 4, 0.03, 0, 0.85, 0x4a6680);
 export const STRIPES = glaze(6, 5.2, 1, 0.52, 4, 0.02, 0.3, 0.7, 0x3f5a70);
-const cage = glaze(4.5, 3.95, 1, 0.875, 1, 0.012, 0.3, 0.5, 0x46647c);
+const cage = glaze(4.5, 3.95, 1, 0.56, 3, 0.012, 0.3, 0.4, 0x263f50);
 /** White panels with a dark joint at every storey. */
 const jointed = glaze(9, 3.95, 1, 0.1, 6, 0.01, 0.2, 0.3, 0x59636e);
 export const CREAM = glaze(6, 3.6, 1, 0.42, 5, 0.02, 0, 0.7, 0x1d2022);

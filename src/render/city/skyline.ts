@@ -189,10 +189,13 @@ function capitaGreen(b: City): void {
       const bays = Math.round(l / 5.6);
       for (let i = 0; i < bays; i += 1) {
         const x = (i * l) / bays;
-        b.box("plain", x, 0, -0.37, 0.32, cage, 0.96, { color: 0x949e9d, skip: "yYz" });
-        b.box("plain", x, cage, -0.1, 0.32, neck - cage - 0.1, 0.42, { color: steel, skip: "y" });
+        b.box("plain", x, 0, -0.37, 0.2, cage, 0.9, { color: 0x5d6b6a, skip: "yYz" });
+        b.box("plain", x, cage, -0.1, 0.32, neck - cage - 0.1, 0.42, {
+          color: 0x7f9793,
+          skip: "y",
+        });
         b.box("plain", x + l / (2 * bays), cage, -0.05, 0.14, neck - cage - 0.1, 0.22, {
-          color: steel,
+          color: 0x7f9793,
           skip: "y",
         });
       }
@@ -200,7 +203,7 @@ function capitaGreen(b: City): void {
       for (let i = 1; i <= 8; i += 1) {
         const y = mix(cage, neck, i / 8);
         b.face("glass", V(0, y - 0.52, -0.2), V(l, 0, 0), V(0, 0.3, 0), 0xd8ebee);
-        b.box("plain", l / 2, y - 0.22, 0.16, l, 0.22, 0.32, { color: steel });
+        b.box("plain", l / 2, y - 0.22, 0.16, l, 0.22, 0.32, { color: 0x8fa5a1 });
       }
     });
   }
@@ -1082,9 +1085,9 @@ function framedTower(b: City): void {
         for (const x of bay ? [0.22 - start, left] : [0.22, left, right])
           if (x >= 0 && x < l)
             b.box("plain", x, base, 0.21, 0.36, top - base, 0.5, { color: white, skip: "z" });
-        // The shader starts the glass 42% of the way through the solid eighth of a storey.
+        // The shader starts the glass 42% of the way through the solid part of a storey.
         for (let i = Math.round((base - 16) / storey); i < floors; i++) {
-          const y = 16 + (i + 1 + 0.125 * 0.42) * storey;
+          const y = 16 + (i + 1 + 0.44 * 0.42) * storey;
           b.box("plain", l / 2, y - 0.5, 0.18, l, 0.5, 0.36, { color: white, skip: "z" });
           if (i % 10 === 0 && i + 2 < floors)
             for (const x of bay ? [0.275] : [0.275, 0.7, 0.925]) {
