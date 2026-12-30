@@ -2491,7 +2491,7 @@ function pavilion(b: City): void {
     const a = (i / 6) * (Math.PI / 2);
     return [r * Math.cos(a), 3 + 3.6 * Math.sin(a)];
   });
-  b.lathe("gloss", x, z, [[r, 0.1], ...dome], 36, 0x35565a);
+  b.lathe("gloss", x, z, [[r, 0.1], ...dome], 36, 0x243f43);
   for (let k = 0; k < 18; k += 1) {
     const a = (k / 18) * Math.PI * 2;
     b.tube(

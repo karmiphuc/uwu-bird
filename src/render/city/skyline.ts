@@ -2183,71 +2183,81 @@ function georgeStreet(b: City): void {
 function harbourHotel(b: City): void {
   const ring = part("The Fullerton Bay Hotel", (h) => h.t === 25);
   const [top, storey, back] = [25, 3.7, 1.7];
-  const [blue, slab, brown] = [0x3f5c68, 0xaaa08d, 0x40302e];
+  const [blue, slab, brown] = [0x89a4ae, 0xb2afa5, 0x40302e];
   const core = inset(ring, back) as Outline;
-  fronts(b, core, 0, top - 0.2, SMOKE, 1.5, storey, brown, true);
+  fronts(b, core, 0, 6 * storey, SMOKE, 1.5, storey, brown, true);
   lid(b, "concrete", ring, top, 0xa8a59c);
   b.prism(ring, 0, top);
-  for (const [i, p] of ring.entries()) {
-    const q = ring[(i + 1) % ring.length] as P2;
-    const long = Math.hypot(q[0] - p[0], q[1] - p[1]);
-    // The two fronts seen over the bay: the one to the water, and the one to the pier.
-    const bay = p[0] > -80 && q[0] > -80;
+  for (const [p, q, long] of edges(ring)) {
     const pier = p[1] < 386 && q[1] < 386;
     b.at(p[0], 0, p[1], Math.atan2(p[1] - q[1], q[0] - p[0]), () => {
       // Outside is +z here; x runs from p to q.
       const z = -back / 2;
+      // Three panes per room. Keep the same pitch across the glass corners and roof fascia.
+      const rooms = Math.round((long * 0.8) / 4.5);
+      const corner = Math.round((long * 0.1) / 1.5);
+      const pitch = long / (3 * rooms + 2 * corner);
+      const left = corner * pitch;
+      const right = long - left;
       const pane = (x0: number, x1: number, y0: number, y1: number): void =>
-        b.box("gloss", (x0 + x1) / 2, y0, z, x1 - x0, y1 - y0, back, {
-          color: blue,
-          skip: `zyY${x0 === 0 ? "x" : ""}${x1 === long ? "X" : ""}`,
-        });
-      // Where the balconies are, and the lowest of their floors.
-      const open: readonly (readonly [number, number, number])[] = bay
-        ? [[3, long - 4.5, 0]]
-        : pier
-          ? [[16, long - 14, 3]]
-          : [[4, long - 4, 0]];
-      pane(0, long, top - 2.8, top);
-      for (let k = 1; k <= 6; k += 1)
-        b.box("metal", long / 2, k * storey - 0.2, 0.04, long, 0.1, 0.12, { color: 0x7d8d98 });
-      let x = 0;
+        front(b, [x0, 0], [x1, 0], y0, y1, QUAY_BOW, pitch, storey, blue);
+      pane(0, long, 6 * storey, top);
+      pane(0, left, 0, 6 * storey);
+      pane(right, long, 0, 6 * storey);
+      front(b, [left, 0], [left, -back], storey, 6 * storey, QUAY_BOW, pitch, storey, blue);
+      front(b, [right, -back], [right, 0], storey, 6 * storey, QUAY_BOW, pitch, storey, blue);
+      // The tall porch interrupts the two lowest rows on the pier side only.
+      const [porchLeft, porchRight] = [16, long - 14];
+      for (let k = 1; k <= 6; k += 1) {
+        const y = k * storey - 0.2;
+        const spans: P2[] =
+          pier && k < 3
+            ? [
+                [0, porchLeft],
+                [porchRight, long],
+              ]
+            : [[0, long]];
+        for (const [start, end] of spans) {
+          b.box("concrete", (start + end) / 2, y, 0.18, end - start, 0.2, 0.36, {
+            color: slab,
+            skip: "z",
+          });
+          const from = Math.max(left, start);
+          const to = Math.min(right, end);
+          b.box("concrete", (from + to) / 2, y, z, to - from, 0.2, back, {
+            color: slab,
+            skip: "xXzZ",
+          });
+        }
+      }
+      for (let k = 1; k < 3 * rooms; k += 1) {
+        const x = left + k * pitch;
+        const base = pier && x > porchLeft && x < porchRight ? 3 * storey : storey;
+        const height = 6 * storey - base;
+        b.face("metal", V(x - 0.04, base, 0.04), V(0.08, 0, 0), V(0, height, 0), blue);
+        if (k % 3 === 0)
+          b.box("concrete", x, base, z - 0.1, 0.32, height, back - 0.3, {
+            color: k % 9 === 0 ? 0x925f55 : 0x553c36,
+            skip: "yY",
+          });
+      }
+      const open: readonly (readonly [number, number, number])[] = pier
+        ? [
+            [left, porchLeft, 1],
+            [porchLeft, porchRight, 3],
+            [porchRight, right, 1],
+          ]
+        : [[left, right, 1]];
       for (const [from, to, first] of open) {
-        pane(x, from, 0, top - 2.8);
-        x = to;
-        for (let k = Math.max(1, first); k <= 6; k += 1)
-          b.box(
-            "concrete",
-            (from + to) / 2,
-            k * storey - 0.36,
-            z,
-            to - from + 0.12,
-            0.36,
-            back + 0.7,
-            {
-              color: slab,
-            },
-          );
-        const n = Math.round((to - from) / 4.1);
-        for (let k = 1; k < n; k += 1)
-          b.box(
-            "concrete",
-            mix(from, to, k / n),
-            first * storey,
-            z - 0.1,
-            0.45,
-            (6 - first) * storey,
-            back - 0.3,
-            { color: 0x70473f, skip: "yY" },
-          );
+        if (first === 1) pane(from, to, 0, storey);
         for (let k = first; k < 6; k += 1)
           b.box("glass", (from + to) / 2, k * storey, -0.1, to - from, 1, 0.06, {
             color: 0x6b7f8a,
             skip: "xXy",
           });
-        if (first > 0) {
+        if (first === 3) {
           // White lintel on tall square columns; the hall behind lies in the dark.
-          b.box("plaster", (from + to) / 2, 8.9, 0.1, to - from, 1.9, 1, { color: 0xeeece4 });
+          b.box("plaster", (from + to) / 2, 8.9, 0.1, to - from, 2.05, 1, { color: 0xeeece4 });
           b.box("concrete", (from + to) / 2, 0, z - 0.6, to - from, 8.9, 0.3, { color: 0x14181a });
           for (let k = 0; k <= 6; k += 1)
             b.box("plaster", mix(from + 0.5, to - 0.5, k / 6), 0, -0.2, 0.8, 8.9, 0.8, {
@@ -2255,7 +2265,6 @@ function harbourHotel(b: City): void {
             });
         }
       }
-      pane(x, long, 0, top - 2.8);
     });
   }
   const [x, z] = middle(ring);
@@ -2264,7 +2273,13 @@ function harbourHotel(b: City): void {
     b.box("concrete", 0, 0, 0, 30, 1.2, 11, { color: 0xc9bda6 });
     b.box("glass", 3, 1.2, 0, 20, 0.06, 5, { color: 0x4fb4cc });
     // The canopy continues past the glazed bar over the roof garden.
-    b.box("gloss", -14, 0, 6, 17, 3.4, 9, { color: 0x455454, skip: "yY" });
+    const bar: Outline = [
+      [-22.5, 10.5],
+      [-5.5, 10.5],
+      [-5.5, 1.5],
+      [-22.5, 1.5],
+    ];
+    fronts(b, bar, 0, 3.4, QUAY_BOW, 1.5, storey, blue);
     b.box("plain", -1, 3.4, 6, 45, 0.5, 10, { color: 0xb9ae99 });
     for (const x of [0, 6, 12, 18]) {
       for (const z of [3, 10])
