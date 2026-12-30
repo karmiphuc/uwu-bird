@@ -665,7 +665,7 @@ function oneFullerton(b: City): void {
   ]);
   const roof = (x: number, z: number): number =>
     edge(x) +
-    2.4 * ease(Math.max(0, Math.min(1, (x + 40) / 50))) * ((z + 15) / 30) +
+    0.9 * ease(Math.max(0, Math.min(1, (x + 40) / 50))) * ((z + 15) / 30) +
     (x < 0 ? mix(2.2, 0.5, ease(Math.max(0, Math.min(1, (x + 88) / 55)))) : 0.7) *
       (1 - (z / 17) ** 2);
   const half = (x: number): number =>
@@ -679,7 +679,16 @@ function oneFullerton(b: City): void {
         return V(x, roof(x, z) + lift, z);
       };
       const n = Math.ceil((x1 - x0) / 2);
-      skin(b, "plaster", (u, v) => at(u, v, 0.6), n, 8, { color: 0x9d978d });
+      skin(b, "concrete", (u, v) => at(u, v, 0.6), n, 8, { color: 0x827e78 });
+      // Standing seams run up the metal.
+      for (let k = 1; k < n / 1.5; k += 1)
+        b.tube(
+          "concrete",
+          Array.from({ length: 6 }, (_, j) => at((k * 1.5) / n, j / 5, 0.62)),
+          0.05,
+          4,
+          0x6c6863,
+        );
       skin(b, "metal", (u, v) => at(u, v, 0), n, 8, { color: 0x4a4e50, flip: true });
       for (const v of [0, 1])
         skin(b, "plaster", (u, k) => at(v ? u : 1 - u, v, k * 0.6), n, 1, {
@@ -688,8 +697,8 @@ function oneFullerton(b: City): void {
         });
     };
     sheet(-89.3, -58, 40);
-    sheet(-58, -8, -9);
-    sheet(-8, 88, 40);
+    sheet(-58, 0, -9);
+    sheet(0, 88, 40);
     // The glass leans out from the first floor to the roof, in panes between level bars.
     const line = ring.map(([x, z]): P2 => {
       const [dx, dz] = [x - cx, z - cz];
@@ -704,7 +713,7 @@ function oneFullerton(b: City): void {
         const [a, c] = [k / n, (k + 1) / n].map(
           (t): P2 => [mix(p[0], q[0], t), mix(p[1], q[1], t)],
         ) as [P2, P2];
-        const dip = (x: P2): boolean => x[0] > -58 && x[0] < -8 && x[1] > -8;
+        const dip = (x: P2): boolean => x[0] > -58 && x[0] < 0 && x[1] > -8;
         const high = (x: P2): number => (dip(x) ? 12.2 : roof(x[0], x[1]) - 0.02);
         const lean = (x: P2, y: number): Vector3 =>
           V(x[0] + out[0] * (y - 4.7) * 0.07, y, x[1] + out[1] * (y - 4.7) * 0.07);
@@ -717,7 +726,7 @@ function oneFullerton(b: City): void {
           (u, v) => lean([mix(a[0], c[0], u), mix(a[1], c[1], u)], mix(4.7, flat, v)),
           1,
           1,
-          { color: 0xb9c4c4, front: [HALL, 1, rows] },
+          { color: 0x66757a, front: [HALL, 1, rows] },
         );
         b.quad(
           "gloss",
@@ -744,7 +753,7 @@ function oneFullerton(b: City): void {
               1,
               { color: 0x2a5054 },
             );
-        b.bar("metal", lean(a, 4.7), lean(a, ha), 0.09, 0xc6cccb, 5);
+        b.bar("metal", lean(a, 4.7), lean(a, ha), 0.075, 0x7f898b, 5);
       }
     });
     // Black awnings over the tables of the restaurants on the walk.
@@ -778,19 +787,20 @@ function oneFullerton(b: City): void {
       }
     });
     // The terrace in the dip: a band of teal glass, planters, and a canopy on thin posts.
-    b.box("paving", -33, 11.9, 3, 50, 0.3, 23.6, { color: 0xb9b5ab });
-    front(b, [-58, -8.8], [-8, -8.8], 8.3, 13, HALL, 4, 1.25, 0x567a80);
-    front(b, [-58, 14.6], [-58, -8.8], 12, 13, HALL, 4, 1.25, 0xb9c4c4);
-    b.box("plaster", -37, 16.1, -0.5, 68, 0.4, 21, { color: 0xa5a199 });
-    b.box("plaster", -30, 12.2, 5, 40, 3.9, 9, { color: 0xb7b1a5 });
-    for (let x = -57; x <= -9; x += 6)
-      b.bar("metal", V(x, 12.2, -7.6), V(x, 16.1, -7.6), 0.14, 0xc9cac5, 6);
+    b.box("paving", -29, 13.1, 3, 58, 0.3, 23.6, { color: 0xb9b5ab });
+    front(b, [-58, -8.8], [0, -8.8], 8.3, 13.9, HALL, 4, 1.4, 0x7fb0b8);
+    front(b, [0, -8.8], [0, 14.6], 8.3, 13.9, BLANK, 6, 4, 0x8f8b84);
+    front(b, [-58, 14.6], [-58, -8.8], 12, 13.9, HALL, 4, 1.25, 0x7f898b);
+    b.box("concrete", -32, 17.1, -0.5, 80, 0.3, 19, { color: 0x9b978f });
+    b.box("concrete", -26, 13.4, 5, 50, 3.7, 12, { color: 0x6b6258 });
+    for (let x = -57; x <= 3; x += 5)
+      b.bar("metal", V(x, 13.2, -7.6), V(x, 17.1, -7.6), 0.13, 0xa9aaa6, 6);
     for (let k = 0; k < 22; k += 1)
-      shrub(b, -57 + k * 2.2, 12.2, -7.9, 1.3 + rand(k, 3) * 0.7, 0x9aab72, k);
-    b.solid(-33, 6, 2, 50, 10.4, 21);
+      shrub(b, -54 + k * 2.4, 13.4, -2.6, 1 + rand(k, 3) * 0.9, 0x9aab72, k);
+    b.solid(-29, 6, 2, 58, 11.4, 21);
     for (let i = 0; i < 44; i += 1) {
       const x = -86 + i * 4;
-      if (x > -58 && x < -8) continue;
+      if (x > -58 && x < 0) continue;
       b.solid(x, 5.5, 0, 4, roof(x, 0) - 5.1, half(x) * 1.9);
     }
     b.perch("one-fullerton", -82, roof(-82, 0) + 0.6, 0, 0);

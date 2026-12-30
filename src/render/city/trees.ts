@@ -255,7 +255,7 @@ const CROWNS: Record<"rain" | "angsana" | "loose" | "lime", ICrown> = {
     cards: 5,
     // Here and there a spray in yellow flower.
     colors: [0xe8baff, 0xd8b4ff, 0xc8a8ff, 0xe4c4ff, 0xd0b0ff, 0xf0d4ff, 0xffd890],
-    glow: 1.5,
+    glow: 1.75,
     fork: 0.16,
     leader: true,
     limbs: 9,
@@ -401,7 +401,7 @@ function broadTree(b: City, leaves: Leaves, t: ITree, look: ICrown, seed: number
     // No leaves on it: at the height of the lens they would be seen edge-on, as streaks across the bay.
   }
   if (look.leader) {
-    limb(b, fork, crest, V(0.2, 0, -0.2), girth * 0.74, girth * 0.12, 10, "bark", 0x948978);
+    limb(b, fork, crest, V(0.2, 0, -0.2), girth * 0.6, girth * 0.1, 10, "bark", 0x4a443a);
     clump(crest, 5);
   }
   for (let i = 0; i < look.limbs; i += 1) {
@@ -417,11 +417,11 @@ function broadTree(b: City, leaves: Leaves, t: ITree, look: ICrown, seed: number
       look.leader ? fork.clone().lerp(crest, Math.max(0, level * 0.95 - 0.12)) : fork,
       tip,
       V(Math.sin(a) * t.crown * 0.04, t.height * 0.07, Math.cos(a) * t.crown * 0.04),
-      girth * 0.56,
-      girth * 0.15,
+      girth * (look.leader ? 0.3 : 0.56),
+      girth * (look.leader ? 0.08 : 0.15),
       9,
       "bark",
-      0x948978,
+      look.leader ? 0x4a443a : 0x948978,
     );
     if (i < 3 && i > 0) {
       const p = limbAt(0.55);
@@ -578,7 +578,7 @@ function fanLeaves(b: City, to: Leaves, top: Vector3, seed: number): void {
     const face = side.clone().cross(dir).normalize();
     if (face.y < 0) face.negate();
     const heart = top.clone().addScaledVector(dir, 1.15 + rand(k, seed) * 0.35);
-    b.tube("plain", [top, heart], 0.018, 4, 0x6f8a42);
+    b.tube("concrete", [top, heart], 0.014, 4, 0x33401f);
     for (let i = 0; i < 13; i += 1) {
       const c = ((i - 6) / 6) * 1.75;
       const finger = dir

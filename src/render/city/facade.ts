@@ -195,35 +195,40 @@ export function facadeMaterial(grime: Texture): MeshStandardNodeMaterial {
   const [ragged, bent] = [hash(roomU, kind, 6.1), hash(roomV, kind, 4.7)].map((n) =>
     n.sub(0.5).mul(near),
   ) as [Num, Num];
-  const across = positionWorld.x
-    .mul(0.74)
-    .add(positionWorld.z.mul(0.67))
-    .add(askew.mul(3))
-    .add(bent.mul(5))
-    .div(24);
+  // Float glass is never flat: what stands in it swims in soft waves, storey by storey.
+  const plan = positionWorld.x.mul(0.74).add(positionWorld.z.mul(0.67));
+  const swim = texture(grime, vec2(plan.div(43), positionWorld.y.div(9.5)));
+  const broad = texture(grime, vec2(plan.div(170), positionWorld.y.div(120)));
+  const across = plan
+    .add(askew.mul(0.7))
+    .add(swim.r.sub(0.5).mul(9))
+    .add(broad.g.sub(0.5).mul(22))
+    .div(31);
   const rooftop = hash(floor(across), kind, 2.2)
-    .mul(105)
-    .add(smoothstep(0.3, 0.32, fract(across)).mul(14))
-    .add(ragged.mul(9))
-    .add(8);
-  const over = positionWorld.y.add(askew.mul(16)).sub(rooftop);
+    .mul(118)
+    .add(smoothstep(0.3, 0.34, fract(across)).mul(16))
+    .add(ragged.mul(2))
+    .add(20);
+  const over = positionWorld.y.add(askew.mul(3)).add(swim.g.sub(0.5).mul(16)).sub(rooftop);
   // The towers in the mirror differ too, and the sky in it brightens with height.
-  const block = mix(float(0.36), float(0.68), hash(floor(across.mul(1.7)), kind, 7.9));
+  const block = mix(float(0.34), float(0.6), hash(floor(across.mul(1.7)), kind, 7.9)).mul(
+    mix(float(0.8), float(1.3), swim.r),
+  );
   const drift = texture(
     grime,
     vec2(positionWorld.x.sub(positionWorld.z).div(260), positionWorld.y.div(330)),
   ).r;
-  const heaven = mix(float(0.82), float(1.14), smoothstep(20, 230, positionWorld.y)).mul(
+  const heaven = mix(float(0.62), float(1.12), smoothstep(10, 215, positionWorld.y)).mul(
     mix(float(0.8), float(1.18), smoothstep(0.25, 0.75, drift)),
   );
-  const sky = mix(float(1), mix(block, heaven, smoothstep(-4, 4, over)), mirrored);
+  const sky = mix(float(1), mix(block, heaven, smoothstep(-2.5, 2.5, over)), mirrored);
   const inside = tinted.mul(min(streets, sky)).mul(
     luck
       .sub(0.5)
-      .mul(mix(float(0.8), float(0.2), gloss))
+      .mul(mix(float(0.55), float(0.1), gloss))
       .add(1)
       // Curtain walls differ by whole storeys more than from pane to pane.
-      .add(bent.mul(gloss).mul(0.34)),
+      .add(bent.mul(gloss).mul(0.14)),
   );
   const shaded = mix(inside, vec3(0.3, 0.29, 0.27), blind.mul(float(1).sub(gloss)).mul(0.2));
   // A deep reveal: the lintel's shade lies on the top of the pane.
