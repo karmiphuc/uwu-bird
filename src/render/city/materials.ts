@@ -244,7 +244,7 @@ export function createSurfaces(t: CityTextures) {
     gloss: surface(gloss, 1),
     grassGround: surface(
       stained(t["tex-grass.webp"], grime, {
-        color: 0xb9bd84,
+        color: 0xe4ceba,
         macro: true,
         gloss: 0.12,
         roughness: 0.95,
@@ -255,6 +255,16 @@ export function createSurfaces(t: CityTextures) {
     ),
     lantern: surface(lantern, 1),
     lit: surface(lit, 1, { castShadow: false }),
+    // The statue is washed often: hardly a streak on it.
+    marble: surface(
+      stained(t["bay-plaster.webp"], grime, {
+        bump: 0.4,
+        normal: t["bay-plaster-normal.webp"],
+        roughness: 0.8,
+        dirt: 0.22,
+      }),
+      3.1,
+    ),
     metal: surface(
       stained(t["bay-metal.webp"], grime, { metalness: 0.35, roughness: 0.42, dirt: 0.5 }),
       2,

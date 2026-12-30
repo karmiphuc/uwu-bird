@@ -362,7 +362,7 @@ function broadTree(b: City, leaves: Leaves, t: ITree, look: ICrown, seed: number
         );
         return [
           look.colors[Math.floor(r(seedling, k + 60) * look.colors.length)] ?? 0xffffff,
-          (look.glow ?? 1.1) *
+          (look.glow ?? 1.35) *
             (look.leader ? 0.62 + 0.38 * deep : 0.5 + 0.5 * deep ** 1.6) *
             (0.74 + 0.26 * Math.min(1, Math.max(0, (o.y - heart.y) / (t.height * 0.22)))),
         ];

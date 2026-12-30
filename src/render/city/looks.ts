@@ -10,9 +10,9 @@ type Patch = Partial<Pick<IBuilding, "b" | "t" | "s" | "c" | "r" | "rh" | "rd" |
 type Look = Patch | false | ((h: IBuilding) => Patch | false);
 
 //                          bay storey  w     h   panes frame gloss mirror glass    dash
-export const FINANCIAL = glaze(1.5, 2.1, 1, 0.84, 1, 0.03, 1, 0.8, 0x2c5a7e);
-const financialDark = glaze(1.5, 2.1, 1, 0.84, 1, 0.03, 1, 0.75, 0x1c3a5c);
-const lattice = glaze(1.5, 2.1, 0.9, 0.86, 1, 0.06, 1, 0.7, 0x44708c);
+export const FINANCIAL = glaze(1.5, 2.1, 1, 0.84, 1, 0.03, 1, 0.8, 0x3f7ba6);
+const financialDark = glaze(1.5, 2.1, 1, 0.84, 1, 0.03, 1, 0.75, 0x285278);
+const lattice = glaze(1.5, 2.1, 0.9, 0.86, 1, 0.06, 1, 0.7, 0x5f95b4);
 const balconies = glaze(4.4, 3.5, 1, 0.62, 3, 0.03, 0.4, 0.55, 0x1d3752);
 const sail = glaze(1.6, 3.4, 0.9, 0.7, 1, 0.07, 0.8, 0.7, 0x4c5d60, 0.05);
 const sailHomes = glaze(1.8, 3.4, 0.9, 0.74, 1, 0.08, 0.6, 0.6, 0x24383a, 0.12);
@@ -90,23 +90,23 @@ const marinaSquare = (h: IBuilding): Patch => {
 export const LOOKS: Readonly<Record<string, Look>> = {
   // Marina Bay Financial Centre and the homes beside it: one family of blue glass.
   "Marina Bay Financial Centre Tower 1": (h) => ({
-    c: 0x4f7796,
+    c: 0x6f9ec0,
     s: h.t > 190 ? lattice : FINANCIAL,
     ...(h.t > 190 ? { cut: [151, 157] as const, r: 1, rd: 155, rh: 32 } : {}),
   }),
   "Marina Bay Financial Centre Tower 2": (h) => ({
-    c: 0x426a8a,
+    c: 0x5a8cb4,
     s: h.t > 200 ? FINANCIAL : financialDark,
     ...(h.t > 230 ? { r: 1, rd: 212, rh: 12 } : {}),
   }),
   "Marina Bay Financial Centre Tower 3": (h) => ({
-    c: 0x426a8a,
+    c: 0x5a8cb4,
     s: h.t > 230 ? FINANCIAL : financialDark,
     ...(h.t > 240 ? { r: 0 } : {}),
   }),
   "Marina Bay Residences": (h) =>
     h.t > 210
-      ? { c: 0x4f7796, r: 1, rd: 218, rh: 24, s: FINANCIAL }
+      ? { c: 0x6f9ec0, r: 1, rd: 218, rh: 24, s: FINANCIAL }
       : { c: 0x54728f, s: balconies },
   w393092728: { c: 0xb9c3c8, s: balconies },
   "Marina Bay Tower": (h) => ({

@@ -141,8 +141,11 @@ export function visitors(world: ISolids): IVisitor[] {
     !insideSolid(world, x, 0.5, z, room) &&
     !insideSolid(world, x, 1.5, z, room) &&
     kept.every(([kx, kz, r]) => Math.hypot(x - kx, z - kz) > r);
+  /** The spot by the water where everyone takes the picture stays open towards the statue. */
+  const inView = (x: number, z: number): boolean =>
+    z > -20 && z < 3 && Math.abs(x - 6.6 + (z + 19) * 0.33) < 2.8;
   const alone = (x: number, z: number): boolean =>
-    all.every((o) => Math.abs(o.x - x) > 0.62 || Math.abs(o.z - z) > 0.62);
+    !inView(x, z) && all.every((o) => Math.abs(o.x - x) > 0.62 || Math.abs(o.z - z) > 0.62);
   const kind = (): number => Math.floor(luck() ** 1.35 * KINDS.length);
 
   /** Groups of one to four in a rectangle, most of them turned to `look`. */

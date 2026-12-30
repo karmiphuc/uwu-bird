@@ -607,7 +607,10 @@ class GpuSkyNode extends Node<"vec3"> {
         this.#light.mul(this.clouds ? cloud.a : float(1)).div(PI * Math.sin(SUN_RADIUS) ** 2),
         vec3(0),
       );
-    const colour = sky.add(disc).mul(this.#scale);
+    // Over the bay the blue nearly always lies behind a thin, high, milky veil.
+    const grey = vec3(sky.r.mul(0.2126).add(sky.g.mul(0.7152)).add(sky.b.mul(0.0722)));
+    const veiled = mix(sky.mul(vec3(0.9, 1.06, 1.02)), grey.mul(vec3(2.4, 2.6, 2.75)), 0.24);
+    const colour = veiled.add(disc).mul(this.#scale);
     if (!this.fogged) return colour;
     // Unreal fogs the sky like any far pixel: the exponential height fog's optical depth along a ray
     // that rises at sin(e) and never ends is density_at_camera / (falloff ln2 sin e), base 2 as in

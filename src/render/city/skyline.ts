@@ -1337,19 +1337,25 @@ function haunches(
     const q = at(Math.min(1, t + 0.02), 0, 0);
     const yaw = Math.atan2(-(q.z - c.z), q.x - c.x);
     const top = Math.max(-0.5, c.y - Math.min(c.y + 2.4, depth(t)));
-    b.box("concrete", c.x, -4, c.z, 3.4, top + 4.6, way.w * 0.62, { color: 0xc3c2b8, yaw });
+    // The footbridge's piers are pale blocks that stand out on both sides of the deck.
+    if (way.f === 1) {
+      b.box("concrete", c.x, -4, c.z, 4.2, c.y + 3.2, way.w + 1.6, { color: 0xb3b2a8, yaw });
+      continue;
+    }
+    b.box("concrete", c.x, -4, c.z, 3.4, top + 4.6, way.w * 0.62, { color: 0xa9a89e, yaw });
     b.pillar(c.x, -4, c.z, way.w * 0.32, top + 4.4);
   }
 }
 /** Esplanade Drive and the footbridge beside it: haunches, leaning rails, flowers and bowed lamps. */
 function esplanadeBridge(b: City): void {
-  for (const [name, span, mid, deep] of [
-    ["Esplanade Drive", 38, 1.3, 4.2],
-    ["Jubilee Bridge", 62, 0.9, 3.8],
+  // The footbridge stands on piers at z -21, -97 and -173, found in photographs with solved cameras.
+  for (const [name, span, mid, deep, phase] of [
+    ["Esplanade Drive", 38, 1.3, 4.2, 400],
+    ["Jubilee Bridge", 76, 0.9, 3.8, 477],
   ] as const) {
     // How far each piece lies along the crossing, so that the piers stand in rows.
     for (const way of BRIDGES.filter((w) => w.n === name)) {
-      const from = (way.p[2] as number) + 400;
+      const from = (way.p[2] as number) + phase;
       const { at, long } = deckOf(way);
       const south = (way.p[way.p.length - 1] as number) > (way.p[2] as number) ? 1 : -1;
       haunches(b, way, span, mid, deep, from, south);

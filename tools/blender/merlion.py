@@ -59,7 +59,7 @@ def scales(s, h, wide, tall, thick, up=False):
         r = row + k; top = (r + 1) * tall
         shift = np.mod(r, 2) * 0.5
         c = (np.round(s / wide - shift) + shift) * wide
-        dx, dy = (s - c) / (wide * 0.56), (top - h) / (tall * 1.9)
+        dx, dy = (s - c) / (wide * 0.57), (top - h) / (tall * 1.5)
         d = np.sqrt(dx ** 2 + dy ** 2)
         a = np.arctan2(dx, dy + 0.12)
         rib = -.2 * (.5 - .5 * np.cos(a * 20)) * step(.35, .75, d)
@@ -77,25 +77,39 @@ bd = at(Y, (-.4, .9), (0, 1.12), (.4, 1.38), (.9, 1.48), (1.8, 1.48), (3, 1.4), 
 cz = at(Y, (-.4, .1), (0, .12), (.4, .17), (.9, .1), (2, -.02), (3.5, -.04), (9, 0))
 body = ring(a, bd, cz, 2.6)
 arc = angle * 1.32
-# Cupped leaves nest round the small hole, the inner ones on top; angles run from the back (0) over the top.
+# Long fronds fan out from beside the small hole, each over the one behind it, and a smooth curl closes round it.
+# Traced in pixels of the side photograph, 109 to the metre; the hole lies at (372, 818).
 rz, ry = U - .72, Y - 1.47
-rr, th = np.hypot(rz, ry), np.degrees(np.arctan2(ry, -rz))
 fans, leaves = np.zeros_like(X), np.zeros_like(X)
-for size in (((-95, .3), (-50, .42), (30, .46), (100, .44)), ((-75, .3), (-40, .62), (0, .7), (60, .84), (105, .9)),
-             ((-20, .5), (0, .98), (45, 1.2), (85, 1.42), (112, 1.3)), ((25, .8), (50, 1.5), (80, 1.98), (100, 2.0), (118, 1.7))):
-    edge = np.interp(th, [q[0] for q in size], [q[1] for q in size])
-    # Each ring is cut into petals: round at the tip, high along the middle, with a groove to the next.
-    petal = np.abs(np.mod((th - size[0][0]) / 41, 1) * 2 - 1); edge = edge * (1.03 - .12 * petal ** 3)
-    inside = step(edge + .015, edge - .035, rr) * step(size[0][0] - 1, size[0][0] + 12, th) * step(size[-1][0] + 6, size[-1][0] - 10, th)
-    fans += inside * (.05 + .1 * np.clip(rr / edge, 0, 1) ** 3) * (1 - .5 * petal ** 5); leaves = np.maximum(leaves, inside)
+def frond(points, wide, thick, lift):
+    global fans, leaves
+    q = [np.array((.9 + (372 - x) / 109, (975 - y) / 109)) for x, y in points]
+    # A smooth line through the three to five points.
+    line = [q[0]]
+    for i in range(len(q) - 1):
+        p0, p1, p2, p3 = q[max(0, i - 1)], q[i], q[i + 1], q[min(len(q) - 1, i + 2)]
+        for t in (.25, .5, .75, 1):
+            line.append(.5 * (2 * p1 + (p2 - p0) * t + (2 * p0 - 5 * p1 + 4 * p2 - p3) * t ** 2 + (3 * p1 - p0 - 3 * p2 + p3) * t ** 3))
+    d = np.full_like(X, 9.0)
+    for i, (u, v) in enumerate(zip(line, line[1:])):
+        w = v - u; t = np.clip(((U - u[0]) * w[0] + (Y - u[1]) * w[1]) / float(w @ w), 0, 1)
+        f = (i + t) / (len(line) - 1); half = wide / 109 * (.45 + .55 * step(0, .55, f))
+        d = np.minimum(d, np.hypot(U - u[0] - w[0] * t, Y - u[1] - w[1] * t) / half)
+    inside = step(1.07, .9, d)
+    fans = np.maximum(fans * (1 - inside), inside * (lift + thick * np.sqrt(np.clip(1 - (d * .92) ** 2, 0, 1)))); leaves = np.maximum(leaves, step(1.12, 1.02, d))
+for i, (points, wide) in enumerate((
+    (((335, 745), (322, 680), (316, 615)), 21), (((345, 742), (350, 680), (362, 610)), 25), (((352, 738), (375, 680), (412, 625)), 29),
+    (((358, 735), (400, 690), (452, 680)), 28), (((360, 738), (420, 712), (474, 746)), 28), (((362, 750), (425, 744), (468, 796)), 28))):
+    frond(points, wide, .13, .02 + .012 * i)
+frond(((358, 772), (408, 776), (440, 818), (424, 862), (384, 876)), 33, .17, .08)
 fans *= A > .5
-body_s = body - np.maximum(fans, scales(arc, Y, .5, .28, .16) * step(.35, .8, np.abs(angle)) * (1 - leaves))
+body_s = body - np.maximum(fans, scales(arc, Y, .66, .31, .17) * step(.35, .8, np.abs(angle)) * (1 - leaves))
 body_s = np.maximum(body_s, np.maximum(-Y - .42, Y - 6))
 tail = rod([(-.02, .15, 1.0), (0, .9, 1.13), (0, 1.7, 1.1), (0, 2.5, 1.2)], [.52, .6, .54, .34])
 tail_s = tail - scales(np.arctan2(X, Z - .7) * .62, Y, .4, .24, .12, up=True) * step(2.45, 2.05, Y) * step(.3, .7, Z)
 solid = smin(body_s, tail_s, .1)
 # The hole through the curl, and the dip that leads into it.
-hole = np.sqrt(((Z - .97) / .23) ** 2 + (ry / .3) ** 2)
+hole = np.sqrt(((Z - .97) / .25) ** 2 + (ry / .33) ** 2)
 solid = smax(solid, -np.maximum((hole - 1.55) * .2, .98 - A), .12)
 solid = smax(solid, -(hole - 1) * .17, .04)
 # Fluted fin that opens from the curl up to the chest, then the two-lobed tip.
@@ -152,7 +166,7 @@ solid = smin(solid, mane, .03)
 # --- the head
 face = egg(0, 7.3, .22, 1.26, 1.24, 1.2, z=U)
 face = smin(face, egg(0, 7.95, .8, .9, .4, .62), .25)                       # forehead
-face = smin(face, egg(.8, 6.9, .72, .48, .74, .6, A, z=U), .3)              # cheeks
+face = smin(face, egg(.78, 6.85, .7, .44, .72, .6, A, z=U), .3)              # cheeks
 muzzle = smin(egg(0, 7.2, 1.5, .5, .42, .76, p=2.6), egg(.29, 7.0, 1.72, .33, .3, .46, A, p=2.4), .1)
 muzzle = smin(muzzle, rod([(0, 7.95, 1.3), (0, 7.72, 1.68), (0, 7.5, 2.0)], [.26, .25, .24], flat=1.3), .16)   # bridge
 face = smin(face, muzzle, .16)
@@ -161,11 +175,11 @@ ex, ey, ez = A - .6, Y - 7.77, Z - 1.27
 ahead, aside = ex * .5 + ez * .87, ex * .87 - ez * .5
 face = smax(face, -egg(.68, 7.77, 1.52, .3, .19, .24, A), .1)
 ball = np.sqrt(ex ** 2 + ey ** 2 + ez ** 2)
-almond = np.abs(ey + .1 * aside) - .1 * (1 - (aside / .26) ** 2)
+almond = np.abs(ey + .1 * aside) - .135 * (1 - (aside / .26) ** 2)
 face = smin(face, np.maximum(ball - .32, .01 - almond), .06)                     # the lids
-face = np.minimum(face, ball - .225)
+face = np.minimum(face, ball - .25)
 face = np.maximum(face, -np.maximum(np.sqrt(aside ** 2 + ey ** 2) - .075, .16 - ahead))
-face = smin(face, rod([(.16, 7.8, 1.72), (.32, 7.91, 1.66), (.52, 7.96, 1.56), (.72, 7.94, 1.42), (.9, 7.85, 1.24), (1.02, 7.7, 1.06)], [.06, .1, .12, .12, .1, .05], A), .1)   # brow
+face = smin(face, rod([(.16, 7.8, 1.72), (.32, 7.91, 1.66), (.52, 7.96, 1.56), (.72, 7.94, 1.42), (.9, 7.85, 1.24), (1.02, 7.7, 1.06)], [.06, .09, .1, .1, .08, .05], A), .1)   # brow
 face = smin(face, rod([(.34, 7.6, 1.56), (.62, 7.54, 1.48), (.92, 7.64, 1.26)], [.03, .05, .03], A), .1)          # under the eye
 nose = smin(egg(0, 7.42, 2.08, .33, .2, .22), egg(.17, 7.32, 2.06, .15, .16, .2, A), .08)
 face = smin(face, nose, .07)
@@ -174,7 +188,7 @@ face = smax(face, -rod([(0, 7.14, 2.3), (0, 6.72, 2.2)], [.05, .06]), .05)
 for k in range(4):                                                           # whiskers, on the side of the muzzle
     p, q = (1.63, 7.2 + .09 * k), (1.27, 7.13 + .09 * k)
     t = np.clip(((U - p[0]) * (q[0] - p[0]) + (Y - p[1]) * (q[1] - p[1])) / ((q[0] - p[0]) ** 2 + (q[1] - p[1]) ** 2), 0, 1)
-    face = face + .034 * np.exp(-((U - p[0] - (q[0] - p[0]) * t) ** 2 + (Y - p[1] - (q[1] - p[1]) * t) ** 2) / .026 ** 2) * (A > .3)
+    face = face + .02 * np.exp(-((U - p[0] - (q[0] - p[0]) * t) ** 2 + (Y - p[1] - (q[1] - p[1]) * t) ** 2) / .026 ** 2) * (A > .3)
 jaw = egg(0, 6.02, 1.5, .56, .33, .5, p=2.8)
 jaw = smin(jaw, rod([(.8, 6.7, 1.0), (.68, 6.25, 1.25), (.3, 6.04, 1.6)], [.24, .22, .2], A), .14)
 jaw = smin(jaw, rod([(0, 5.9, 1.3), (0, 5.45, 1.25), (0, 5.1, 1.2)], [.34, .3, .2]), .2)   # beard
@@ -185,8 +199,8 @@ def tooth(x, y, z, w, h, d): return egg(x, y, z, w, h, d, A, p=5)
 for x in (.09, .265): face = np.minimum(face, tooth(x, 6.79, 2.06 - x * .3, .087, .11, .07))
 for x in (.078, .23, .375): face = np.minimum(face, tooth(x, 6.34, 1.9 - x * .35, .076, .1, .07))
 face = smin(face, rod([(.43, 6.84, 1.95), (.44, 6.62, 1.93)], [.09, .025], A), .01)
-ear = smin(egg(1.0, 8.02, .44, .2, .3, .24, A), rod([(1.0, 8.1, .44), (.92, 8.5, .36)], [.2, .05], A), .1)
-ear = smax(ear, -egg(1.12, 8.1, .6, .13, .24, .14, A), .03)
+ear = smin(egg(1.1, 7.9, .38, .19, .32, .26, A), rod([(1.1, 8.0, .36), (1.03, 8.42, .16)], [.2, .06], A), .1)
+ear = smax(ear, -egg(1.26, 7.98, .5, .15, .27, .15, A), .03)
 face = smin(face, ear, .06)
 solid = smin(solid, face, .1)
 solid = np.maximum(solid, -Y - .4)
@@ -238,11 +252,22 @@ def shade(p, nrm):
 def pupil(co):
     aside = (abs(co.x) - .6) * .87 - (-co.y - 1.27) * .5
     return .1 if math.hypot(aside, co.z - 7.77) < .08 else 1
+grads = [np.gradient(solid, axis=i) for i in range(3)]
+def lie(co, near):
+    """The sculpt's own direction at a spot: the thinned mesh has long triangles that would shade in streaks."""
+    g = (np.array((co.x, co.z, -co.y)) - lo) / CELL; i = np.clip(np.floor(g).astype(int), 1, n - 3); f = g - i; v = np.zeros(3)
+    for k in range(8):
+        o = np.array((k & 1, k >> 1 & 1, k >> 2)); w = float(np.prod(np.where(o == 1, f, 1 - f))); j = tuple(i + o)
+        v += w * np.array([q[j] for q in grads])
+    l = np.linalg.norm(v)
+    if l < 1e-6: return near
+    v = Vector((v[0] / l, -v[2] / l, v[1] / l))
+    return v if v.dot(near) > .72 else near
 def corners(me, out):
     seen = {}
     for tri in me.loop_triangles:
         for l in tri.loops:
-            v = me.loops[l].vertex_index; nv = me.corner_normals[l].vector
+            v = me.loops[l].vertex_index; nv = lie(me.vertices[v].co, me.corner_normals[l].vector)
             key = (v, round(nv.x, 1), round(nv.y, 1), round(nv.z, 1))
             if key not in seen:
                 co = me.vertices[v].co; open_ = shade(co, nv) ** .8
@@ -255,14 +280,14 @@ def corners(me, out):
 
 # --- the wave it stands on: tiled bands that rise from the front, sweep over and run out behind
 WAVE = 1.5
-TILES = [(.02, .09, .42), (.40, .45, .46), (.03, .13, .46), (.30, .35, .40), (.03, .05, .30), (.46, .49, .48), (.03, .17, .44), (.22, .26, .34)]
-RX, RZ, NX, NZ = 3.3, 4.1, 3.2, 2.7              # half the wave's size; the bands nest round (NX, NZ) and run on behind it
+TILES = [(.01, .08, .52), (.33, .38, .38), (.01, .12, .50), (.22, .29, .34), (.03, .03, .30), (.38, .42, .41), (.01, .15, .48), (.05, .06, .36)]
+RX, RZ, NX, NZ = 3.3, 4.5, 3.2, 3.1              # half the wave's size; the bands nest round (NX, NZ) and run on behind it
 def wave(out, step_, sides):
     def spot(r, f):
         run = max(0, f - math.pi) * r; f = min(f, math.pi)
         x, z = NX + r * math.cos(f), NZ + r * math.sin(f) - run
         x += .16 * math.sin(run * 1.9) * min(1, r)
-        return x, z, math.hypot(x / RX, z / RZ)
+        return x, z, (abs(x / RX) ** 3 + abs(z / RZ) ** 3) ** (1 / 3)
     # Every band has the same stations, so neighbours meet without a crack; what lies outside slides onto the rim.
     turns, wide = int(190 / sides ** .5), .24
     def point(r, v, i):
@@ -275,8 +300,10 @@ def wave(out, step_, sides):
         fat = (.055 + .06 * max(0, min(1, (q - .7) / .25))) * math.sin(math.pi * min(1, max(0, v))) ** .7
         return Vector((x, (top + fat) * edge, z)), q
     def spot_height(x, z):
-        q = math.hypot(x / RX, z / RZ); t = min(1, max(0, (-z - .3) / 2))
-        return WAVE * max(0, 1 - max(0, (q - .5) / .6) ** 1.9) * (1 - .24 * t * t * (3 - 2 * t))
+        # Level along its length, with a slow swell; it falls to the sides, and quickly at both ends.
+        across = max(0, 1 - max(0, (abs(x) / RX - .4) / .68) ** 1.7); along = max(0, 1 - max(0, (abs(z) / RZ - .66) / .4) ** 2.2)
+        swell = .13 * math.sin(1.55 * z + .8 * x + .4) * min(1, max(0, (math.hypot(x, z) - 1.2) / .8))
+        return max(0, WAVE * across * along + swell * min(1, along * 2) * across)
     band = {}
     for k in range(0, int(6 / wide)):
         r0 = max(.02, k * wide); g = TILES[k % len(TILES)]

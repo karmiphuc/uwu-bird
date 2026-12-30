@@ -43,14 +43,14 @@ const FRET = glaze(0.85, 1.25, 0.6, 0.56, 2, 0.28, 0, 0.05, 0x807d74);
 const PANES = glaze(1.7, 3.4, 0.9, 0.9, 1, 0.06, 0, 0.7, 0x5c6a72);
 const TILE = 0xb8704f;
 /** The theatre's darker tiles, and its arched doors. */
-const ROOF = 0x9c5638;
+const ROOF = 0xb46e3d;
 const ARCHED = glaze(3.4, 6.4, 0.42, 0.7, 1, 0.12, 0, 0.1, 0x3c4040);
 const grow = (ring: Outline, d: number): Outline => inset(ring as P2[], -d);
 
 /** The lion with the fish's body on its wave, sculpted in Blender from photographs. */
 function merlion(b: City, model: (typeof lion)["large"], k: number): void {
-  b.sculpture("plaster", model.stone, k);
-  b.sculpture("gloss", model.tiles, k);
+  b.sculpture("marble", model.stone, k);
+  b.sculpture("plain", model.tiles, k);
 }
 function merlionPark(b: City): void {
   b.district = "hero-merlion";
