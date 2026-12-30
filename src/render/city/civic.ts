@@ -259,10 +259,10 @@ function fullertonHotel(b: City): void {
   const [base, top] = [7, 24.6];
   const [axis, north, pitch, radius] = [-139.3, 17.6, 6.53, 0.68];
   const face = axis + radius;
-  const ashlar = 0xa8a5a1;
-  const column = 0xbcb9b5;
-  const shadow = 0xaaa6a2;
-  const pale = 0xc9c6c2;
+  const ashlar = 0x9a9488;
+  const column = 0xaca698;
+  const shadow = 0x9a9486;
+  const pale = 0xc0bbae;
   // Keep the surveyed river and rear walls. Only the plinth follows the carriage porch.
   const walled = survey.flatMap<P2>((p) => {
     if (p[0] === -143.4 && p[1] === 120.4)
@@ -903,17 +903,27 @@ function oneFullerton(b: City): void {
         const z = mix(Math.min(z1, w), -w, v);
         return V(x, roof(x, z) + lift, z);
       };
-      const n = Math.ceil((x1 - x0) / 2);
-      skin(b, "plain", (u, v) => at(u, v, 0.6), n, 8, { color: 0xa49d97 });
-      // Follow the same vertices as the curved sheet so each seam stays just above it.
-      for (let k = 1; k < n; k++)
-        skin(b, "plain", (u, v) => at((k + u * 0.025) / n, v, 0.64), 1, 8, { color: 0x918a85 });
-      skin(b, "metal", (u, v) => at(u, v, 0), n, 8, { color: 0x4a4e50, flip: true });
-      for (const v of [0, 1])
-        skin(b, "plaster", (u, k) => at(v ? u : 1 - u, v, k * 0.6), n, 1, {
+      const n = Math.round((x1 - x0) / 1.2);
+      const across = z1 < 0 ? 2 : 8;
+      skin(b, "plain", (u, v) => at(u, v, 0.6), n, across, { color: 0x898888 });
+      // Fold each join up along the same curve as the sheet.
+      for (let k = 0; k < n; k++)
+        skin(
+          b,
+          "plain",
+          (u, v) => at((k + u * 0.04) / n, v, 0.7 - Math.abs(u - 0.5) * 0.22),
+          2,
+          across,
+          { color: 0x606164 },
+        );
+      skin(b, "metal", (u, v) => at(u, v, 0), n, across, { color: 0x4a4e50, flip: true });
+      for (const v of [0, 1]) {
+        skin(b, "plain", (u, k) => at(u, v, k * 0.4), n, 1, { color: 0x535358, flip: v === 1 });
+        skin(b, "plaster", (u, k) => at(u, v, 0.4 + k * 0.2), n, 1, {
           color: 0xb4ada7,
           flip: v === 1,
         });
+      }
     };
     sheet(-89.3, -58, 40);
     sheet(-58, 0, -9);
@@ -1005,9 +1015,9 @@ function oneFullerton(b: City): void {
           b.bar("metal", at(t, 3.5, 0), at(t, 3.5, 2.7), 0.05, 0x2b2b2d, 5);
       }
     });
-    // The terrace in the dip: pale glass facing the bay, below an open colonnade.
+    // The terrace in the dip, with a recessed glass storey under the white canopy.
     b.box("plain", -29, 13.1, 3, 58.3, 0.3, 23.9, { color: 0xc4c0b8 });
-    b.face("gloss", V(0, 8.3, -8.8), V(-58, 0, 0), V(0, 4.8, 0), 0x9cc3c9);
+    b.face("gloss", V(0, 8.3, -8.8), V(-58, 0, 0), V(0, 4.8, 0), 0x59838e);
     for (let i = 0; i <= 40; i++)
       b.face("plain", V(-i * 1.45 + 0.035, 8.3, -8.86), V(-0.07, 0, 0), V(0, 4.8, 0), 0x697f85);
     for (const y of [9.9, 11.5])
@@ -1023,10 +1033,14 @@ function oneFullerton(b: City): void {
       b.bar("plain", V(x, 13.35, -7.6), V(x, 17.15, -7.6), 0.1, 0xf2f1ea, 6);
       b.pillar(x, 13.4, -7.6, 0.1, 3.7);
     }
-    for (let x = -54; x <= -6; x += 8) {
-      b.box("plain", x, 13.4, -1, 4.8, 3.7, 0.3, { color: 0xb5aea6, skip: "yY" });
-      b.solid(x, 13.4, -1, 4.8, 3.7, 0.3);
-    }
+    const upper = outward([
+      [-55, -1],
+      [-4, -1],
+      [-4, 6],
+      [-55, 6],
+    ]);
+    fronts(b, upper, 13.4, 17.1, HALL, 1.8, 1.85, 0x61747a);
+    b.prism(upper, 13.4, 17.1);
     for (let k = 0; k < 22; k++) {
       const x = -54 + k * 2.4;
       shrub(b, x, 13.4, -2.6, 0.9 + rand(k, 3) * 0.7, 0x9aab72, k);
@@ -1035,17 +1049,19 @@ function oneFullerton(b: City): void {
         shrub(b, x + 0.3, 14.95, -3, 1.65, 0xb6c78c, k + 31);
       }
     }
-    // Feet and sill behind the freestanding One Fullerton lettering in logos.ts.
+    // Return the grey terrace edge under the freestanding lettering placed by logos.ts.
     b.at(2.94, 0, -10.75, 2.355 - Math.atan2(sin, cos), () => {
+      b.box("plain", 0, 13, -1.7, 9.6, 0.4, 3.5, { color: 0x606164 });
+      b.solid(0, 13, -1.7, 9.6, 0.4, 3.5);
       b.box("plain", 0, 14, 0, 9, 0.1, 0.14, { color: 0xd5d4ce });
       for (const x of [-4, 0, 4])
-        b.box("plain", x, 12.65, 0, 0.08, 1.35, 0.08, { color: 0xb4b5b1, skip: "yY" });
+        b.box("plain", x, 13.4, 0, 0.08, 0.6, 0.08, { color: 0xb4b5b1, skip: "yY" });
     });
     b.solid(-29, 6, 3, 58, 7.4, 23.6);
     for (let i = 0; i < 44; i += 1) {
       const x = -86 + i * 4;
       if (x > -58 && x < 0) continue;
-      b.solid(x, 5.5, 0, 4, roof(x, 0) - 5.1, half(x) * 1.9);
+      b.solid(x, 5.5, 0, 4, roof(x, 0) - 4.9, half(x) * 1.9);
     }
     b.perch("one-fullerton", -82, roof(-82, 0) + 0.6, 0, 0);
   });
@@ -2199,8 +2215,8 @@ function cathedral(b: City): void {
 function cliffordPier(b: City): void {
   b.district = "hero-clifford";
   const ring = outward(outline("Clifford Pier"));
-  const white = 0xf0ece2;
-  const salmon = 0xc77a66;
+  const white = 0xf7f6f1;
+  const salmon = 0xcc735f;
   fronts(b, inset(ring as P2[], 0.9), 0, 6.6, SMOKE, 1.6, 6.6, 0x4a5052, true);
   ring.forEach((p, i) => {
     const q = ring[(i + 1) % ring.length] as P2;
@@ -2213,19 +2229,79 @@ function cliffordPier(b: City): void {
   b.at(-108, 0, 323.2, -0.03, () => {
     b.box("plaster", 1, 7.8, -1.2, 76, 1.2, 15, { color: white, skip: "yY" });
     b.solid(1, 7.8, -1.2, 76, 1.2, 15);
-    gable(b, 1, -1.2, 0, 78, 17, 8.9, 5, salmon, white, false, "metal");
+    gable(b, 1, -1.2, 0, 78, 17, 8.9, 5, salmon, white, false, "plain");
     gable(b, 41.4, -1.2, 0, 0.9, 25, 7.8, 6.6, white, white);
     b.bar("plain", V(41.4, 14, -1.2), V(41.4, 19, -1.2), 0.07, white, 5);
+  });
+  // The glazed entrance vault straddles the short north wing.
+  b.at(-130, 0, 301.3, -0.05, () => {
+    const vault = (x: number, t: number): Vector3 =>
+      V(x, 7.9 + 2.6 * Math.sin(Math.PI * t), -5 * Math.cos(Math.PI * t));
+    skin(b, "gloss", (u, v) => vault(20 * v - 10, u), 12, 1, { color: 0x659398 });
+    for (const s of [-1, 1]) {
+      skin(
+        b,
+        "gloss",
+        (u, v) => {
+          const p = vault(s * 10, u);
+          return p.setY(p.y * v);
+        },
+        12,
+        1,
+        { color: 0x42646b, flip: s > 0 },
+      );
+      b.box("plain", 0, 7.55, s * 5, 20.4, 0.35, 0.42, { color: white });
+      b.solid(s * 10, 0, 0, 0.16, 7.55, 10);
+      for (const x of [-10, -6, 6, 10])
+        b.box("plain", x, 0, s * 5, 0.24, 7.6, 0.24, { color: white, skip: "yY" });
+    }
+    for (let x = -10; x <= 10; x += 2)
+      b.tube(
+        "plain",
+        Array.from({ length: 13 }, (_, k) => vault(x, k / 12)),
+        0.075,
+        5,
+        0xb7c4c3,
+      );
+    b.solid(0, 7.55, 0, 20, 1.8, 10);
+    b.solid(0, 9.35, 0, 20, 1.15, 7.5);
   });
   // The slim white control tower of the customs house, and its cab of glass.
   const [x, z] = middle(outward(outline("Clifford Pier Lighthouse")));
   const turn = (key: "plaster" | "glass", color: number, ...at: P2[]): void =>
-    b.lathe(key, x, z, at, 8, color);
-  turn("plaster", 0xf5f3ec, [2.1, 0], [1.8, 13], [3.6, 14], [3.6, 14.9]);
-  turn("glass", 0x55666c, [3.4, 14.9], [3.8, 17]);
-  turn("plaster", 0xf5f3ec, [4.4, 17], [4.4, 17.5], [0, 18]);
-  b.pillar(x, 0, z, 2, 14);
-  b.pillar(x, 14, z, 4.2, 4);
+    b.lathe(key, x, z, at, 24, color);
+  turn(
+    "plaster",
+    white,
+    [1.5, 0],
+    [1.5, 22.4],
+    [2.2, 23],
+    [4.2, 23],
+    [4.2, 23.35],
+    [2.8, 23.35],
+    [2.8, 24],
+  );
+  turn("glass", 0x637b86, [2.8, 24], [3.25, 26.25]);
+  turn("plaster", white, [3.25, 26.25], [4.1, 26.25], [4.1, 26.6], [0, 26.6]);
+  for (let k = 0; k < 12; k++)
+    b.at(x, 0, z, (k * TAU) / 12, () => {
+      b.bar("plain", V(0, 24, 2.8), V(0, 26.25, 3.25), 0.085, white, 5);
+      b.bar("plain", V(0, 23.35, 4), V(0, 24.4, 4), 0.045, white, 4);
+    });
+  for (const y of [23.84, 24.4])
+    b.tube(
+      "plain",
+      Array.from({ length: 25 }, (_, i) =>
+        V(x + 4 * Math.sin((i * TAU) / 24), y, z + 4 * Math.cos((i * TAU) / 24)),
+      ),
+      0.045,
+      4,
+      white,
+    );
+  b.pillar(x, 0, z, 1.5, 23);
+  b.pillar(x, 23, z, 4.2, 0.35);
+  b.pillar(x, 23.35, z, 3.1, 2.9);
+  b.pillar(x, 26.25, z, 4.1, 0.35);
 }
 
 /** The clubhouse on the Padang: tiled roofs in three tiers between two low terraces. */

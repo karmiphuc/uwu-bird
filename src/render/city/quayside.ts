@@ -269,6 +269,34 @@ function tallHouse(b: City): void {
 
 function boatQuay(b: City): void {
   tallHouse(b);
+  // Between the planters on the straight stretch of railing, facing the river.
+  b.district = tileOf("near", -575, -174, 128);
+  b.at(-583.2, 0, -215.7, Math.atan2(82.5, -20), () => {
+    for (const [x, screen] of [
+      [-18.1, 0xb79454],
+      [-22.5, 0],
+      [-29.3, 0x772e31],
+      [-33.7, 0x9c744a],
+      [-40.5, 0],
+      [-51.7, 0x455b58],
+      [-56.1, 0],
+    ] as const) {
+      const h = screen ? 2.18 : 1.55;
+      for (const side of [-1, 1])
+        b.box("wood", x + side * 0.44, 0, -0.28, 0.065, h, 0.09, { color: 0x49342a });
+      b.box("plain", x, 0.36, -0.28, 0.84, h - 0.4, 0.024, { color: screen || 0x262725 });
+      if (!screen)
+        for (let j = 0; j < 6; j++)
+          b.face(
+            "plain",
+            V(x - 0.32, 1.31 - j * 0.14, -0.22),
+            V(j % 2 ? 0.42 : 0.6, 0, 0),
+            V(0, 0.035, 0),
+            0xdacdb2,
+          );
+      b.solid(x, 0, -0.28, 0.95, h, 0.09);
+    }
+  });
   // Sunlit sprays on the river side of the surveyed street-tree crowns.
   for (const [x, z, y] of [
     [-573.3, -72.1, 7.8],
@@ -319,9 +347,14 @@ function boatQuay(b: City): void {
       const low = bend && mz > -181.5;
       const gable = river && (plot === 0 || plot === 1);
       const flat = river && plot === 3;
-      const paint = river
-        ? ([0xb4b4ae, 0xa9adb0, 0xc2b9a4][Math.abs(plot) % 3] as number)
-        : housePaint(h);
+      const upstream = river && mz < -176;
+      const paint = upstream
+        ? low
+          ? 0x808178
+          : 0x75786f
+        : river
+          ? ([0xb4b4ae, 0xa9adb0, 0xc2b9a4][Math.abs(plot) % 3] as number)
+          : housePaint(h);
       const cross = river && plot > 5 && h.t < 8 && i % 5 === 0;
       const height = mz < -191.1 ? h.t + 0.5 : [10.4, 11.7, 9.8, 13, 12][plot];
       const ordinary = cross ? 12.7 : h.t + 0.5 + Math.abs(plot % 3) * 0.5;
@@ -332,19 +365,21 @@ function boatQuay(b: City): void {
         // One frontage across the two taller plots. Local x follows the river upstream.
         if (mz < -186.4) return;
         b.at(-584.1, 0, -176.1, Math.atan2(15, -3.7), () => {
-          const grey = 0xaeb0ab;
+          const grey = paint;
           const left = low ? 0 : 5.28;
           const right = low ? 5.28 : 15.45;
           const mid = (left + right) / 2;
           const width = right - left;
           b.solid(mid, 0, 1.7, width, eaves, 3.4);
+          for (const x of low ? [0.2] : [5.46, 10.37])
+            b.bar("metal", V(x, 0, 3.72), V(x, eaves - 0.06, 3.72), 0.075, 0x484943, 6);
           if (low) {
             b.at(mid, 0, 3.4, 0, () =>
               shopfront(b, width, eaves, i, grey, String(i), 0x7da88f, grey),
             );
             b.face("plain", V(mid, eaves, 3.4), V(width / 2, 0, 0), V(0, 0.55, 0), grey);
           } else {
-            b.face("plain", V(left, 0, 3.4), V(width, 0, 0), V(0, eaves, 0), grey);
+            b.face("plaster", V(left, 0, 3.4), V(width, 0, 0), V(0, eaves, 0), grey);
             for (const y of [2.25, 6.45])
               for (let k = 0; k < 4; k += 1) {
                 const x = left + ((k + 0.5) * width) / 4;
@@ -356,7 +391,7 @@ function boatQuay(b: City): void {
                     color: (k + (y > 4 ? 1 : 0)) % 2 ? 0x8fb89f : 0x709275,
                     flip: side > 0,
                   });
-                b.box("plaster", x, y - 0.94, 3.52, 1.24, 0.11, 0.24, { color: TRIM });
+                b.box("plaster", x, y - 0.94, 3.58, 1.24, 0.11, 0.4, { color: 0xaba99f });
               }
           }
           // The two halves of the lean-to step up across the street front. On the long
@@ -385,8 +420,8 @@ function boatQuay(b: City): void {
               1,
               { color: tile },
             );
-            b.box("wood", x + w / 2, edge - 0.14, 3.46, w, 0.14, 0.12, {
-              color: 0x50352b,
+            b.box("wood", x + w / 2, edge - 0.14, 3.59, w, 0.14, 0.42, {
+              color: 0x322722,
               skip: half ? "x" : "X",
             });
             if (low && half) {
@@ -430,16 +465,11 @@ function boatQuay(b: City): void {
                 b.face("roof", p, lip, q.clone().sub(p), tile);
                 b.bar("wood", p.clone().add(lip), q.clone().add(lip), 0.1, 0x50352b, 5);
               }
-              b.quad("plain", [belowQ, q, p, belowP], [], exposed ? 0x8d8f89 : step ? TRIM : grey);
+              b.quad("plain", [belowQ, q, p, belowP], [], exposed ? 0x686a64 : step ? TRIM : grey);
             }
             if (exposed)
               b.at(right, 0, 3.4, Math.PI / 2, () => {
                 // Only the first 3.4 m stand clear of the adjoining house.
-                for (const [x, h] of [
-                  [0.2, 8.65],
-                  [3.15, 11],
-                ] as const)
-                  b.bar("metal", V(x, 0, 0.12), V(x, h, 0.12), 0.065, 0x51524f, 6);
                 for (const x of [0.83, 1.68, 2.53])
                   b.panel("windows", x, 6.45, 0.06, 0.63, 1.25, windowCell(i + x), {
                     color: 0x343936,
@@ -451,7 +481,14 @@ function boatQuay(b: City): void {
         return;
       }
       const shutters = river ? [0x8fb89f, 0x798558, 0xd4d2c8][Math.abs(plot) % 3] : undefined;
-      b.at(mx, 0, mz, yaw, () => shopfront(b, long, eaves, i, paint, String(i), shutters));
+      b.at(mx, 0, mz, yaw, () => {
+        shopfront(b, long, eaves, i, paint, String(i), shutters, upstream ? paint : TRIM);
+        if (upstream) {
+          const x = 0.2 - long / 2;
+          b.bar("metal", V(x, 0, 0.34), V(x, eaves - 0.08, 0.34), 0.075, 0x484943, 6);
+          b.box("wood", 0, eaves - 0.15, 0.43, long, 0.12, 0.44, { color: 0x322722 });
+        }
+      });
       if (river) {
         const ridge = cross ? 14 : mz < -191.1 ? h.t + 4.4 : h.t + 5.6 + (i % 4) * 0.12;
         const outline = [a, c, ring[(edge + 2) % 4] as P2, ring[(edge + 3) % 4] as P2];

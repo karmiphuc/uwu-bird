@@ -484,7 +484,7 @@ const inStair = (x: number, z: number): boolean => x > -533.7 && x < -529 && z <
 const PROUD = 0.32;
 function buildQuays(b: City): void {
   const south = (x: number, z: number): boolean => x > -260 && x < 140 && z > 480;
-  const granite = 0xb4b3ad;
+  const granite = 0x868d92;
   for (const q of QUAYS) {
     for (let i = 0; i + 3 < q.length; i += 2) {
       const [ax, az, bx, bz] = q.slice(i, i + 4) as [number, number, number, number];
@@ -734,7 +734,7 @@ function steps(
       // The last course just breaks the water at -2.3 m.
       const y = old ? -0.1 - height * k : -drop * (k + 1);
       const tilt = old && rand(i, k, 1) < 0.08 ? 0.018 : 0;
-      const lip = (j: number): number => 0.05 + rand(j, k, 2) * 0.2;
+      const lip = (j: number): number => 0.05 + rand(j, k, 2) * 0.09;
       const f = near + tread + (old ? lip(i) : 0);
       const back = near;
       // Neighbours share the stagger of the joint, leaving a narrow gap.
@@ -742,7 +742,7 @@ function steps(
         const level = j === g ? h + tilt : h;
         const point = at(j, d, level);
         if (!old) return point;
-        const gap = j === i ? 0.022 : -0.022;
+        const gap = j === i ? 0.008 : -0.008;
         // Share the available length between the two ends, including on bends.
         const left = at(Math.max(0, j - 1), d, level);
         const right = at(Math.min(shore.length - 1, j + 1), d, level);
@@ -760,7 +760,7 @@ function steps(
         ? top
         : (wet
             ? [0x313122, 0x393923, 0x40402c, 0x48462e, 0x494a32]
-            : [0x675f55, 0x72685a, 0x786f62, 0x84796b, 0x928779])[Math.floor(rand(i, k, 3) * 5)];
+            : [0x5a5148, 0x61574a, 0x665d50, 0x6d6355, 0x786c5c])[Math.floor(rand(i, k, 3) * 5)];
       b.quad(
         "concrete",
         [end(g, f, y), end(i, f, y), end(i, back, y), end(g, back, y)],

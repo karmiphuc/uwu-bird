@@ -379,6 +379,7 @@ export const SUPERTREE = 0x7ed631;
 const SCULPTED = new Set(["The Canopy", "DBS Foundation Outdoor Theatre"]);
 export function buildTowers(b: City): void {
   for (const h of BUILDINGS) {
+    if (h.n === "Old Customs House") continue; // Open terraces in skyline.ts.
     // A plain shaft on the map right beside the Merlion, which no photograph shows.
     if (h.c === SUPERTREE || SCULPTED.has(h.n) || (h.t === 11.1 && h.p[0] === -52)) continue;
     // The market is sculpted whole; the map has its annexes as plain boxes.
