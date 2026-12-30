@@ -113,10 +113,14 @@ function stained(map: Texture | undefined, grime: Texture, look: ILook): MeshSta
     roughness: look.roughness,
     vertexColors: true,
   };
+  // Dust and pores swallow most of the sky that a clean surface would mirror. Without this the dark
+  // paints, the clothes and the shade under the piers were all lifted to the same pale grey.
+  const matt = look.roughness > 0.55 && look.metalness === undefined ? 0.25 : undefined;
+  const gloss = look.gloss ?? matt;
   const material =
-    look.gloss === undefined
+    gloss === undefined
       ? new MeshStandardNodeMaterial(basic)
-      : new MeshPhysicalNodeMaterial({ ...basic, specularIntensity: look.gloss });
+      : new MeshPhysicalNodeMaterial({ ...basic, specularIntensity: gloss });
   if (look.normal !== undefined) {
     material.normalMap = look.normal;
     material.normalScale = new Vector2(look.bump ?? 1, look.bump ?? 1);
@@ -259,8 +263,9 @@ export function createSurfaces(t: CityTextures) {
     marble: surface(
       stained(t["bay-plaster.webp"], grime, {
         bump: 0.4,
+        gloss: 0.15,
         normal: t["bay-plaster-normal.webp"],
-        roughness: 0.8,
+        roughness: 0.92,
         dirt: 0.22,
       }),
       3.1,
@@ -306,6 +311,7 @@ export function createSurfaces(t: CityTextures) {
       stained(t["tex-roof-tiles.webp"], grime, {
         bump: 1.2,
         normal: t["tex-roof-tiles-normal.webp"],
+        color: 0xf0fff0,
         roughness: 0.8,
         dirt: 0.8,
       }),

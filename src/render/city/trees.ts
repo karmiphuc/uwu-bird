@@ -126,6 +126,7 @@ function puff(
   crown: (o: Vector3) => Vector3,
   look: (o: Vector3, k: number) => readonly [color: number, shade: number],
   stiff = 1,
+  thick = 1,
 ): void {
   for (let k = 0; k < cards; k += 1) {
     const a = k * 2.39996 + rand(seed, k) * 1.2;
@@ -150,6 +151,7 @@ function puff(
       .normalize()
       .multiplyScalar(long);
     const o = at.clone().addScaledVector(d, radius * (0.72 + 0.35 * rand(seed, k, 3)));
+    o.y = at.y + (o.y - at.y) * thick;
     const n = crown(o)
       .multiplyScalar(0.6)
       .addScaledVector(d, 0.65)
@@ -236,6 +238,8 @@ interface ICrown {
   colors: readonly number[];
   /** How bright its leaves are beside those of the others. */
   glow?: number;
+  /** Leaves lie in this many flat sheets over each other, drawn to them by so much. */
+  tiers?: readonly [count: number, pull: number];
   /** Limbs leave a leader that runs to the top, so leaves hang loose from near the ground up. */
   leader?: boolean;
 }
@@ -267,12 +271,13 @@ const CROWNS: Record<"rain" | "angsana" | "loose" | "lime", ICrown> = {
     boughs: 5,
     cards: 11,
     colors: [0xffe258, 0xf8dc66, 0xfff070],
-    glow: 1.7,
+    glow: 2.3,
     fork: 0.2,
     limbs: 5,
-    size: 0.85,
+    size: 0.8,
+    tiers: [4, 0.85],
     twigs: 4,
-    under: 0.3,
+    under: 0.24,
   },
   rain: {
     boughs: 6,
@@ -280,7 +285,8 @@ const CROWNS: Record<"rain" | "angsana" | "loose" | "lime", ICrown> = {
     colors: [0xdac0ff, 0xccb8dc, 0xbcaec4, 0xdcc4cc],
     fork: 0.24,
     limbs: 8,
-    size: 1.35,
+    size: 1.2,
+    tiers: [3, 0.6],
     twigs: 5,
     under: 0.36,
   },
@@ -337,7 +343,11 @@ function broadTree(b: City, leaves: Leaves, t: ITree, look: ICrown, seed: number
       t.height * (look.under + (1 - look.under) * ((1 - out ** 2.4) ** 0.6 * 0.9 + 0.05 + lump));
     return V(t.x + Math.sin(a) * out * t.crown, y, t.z + Math.cos(a) * out * t.crown);
   };
-  const clump = (at: Vector3, seedling: number): void =>
+  const clump = (at: Vector3, seedling: number): void => {
+    const [count, pull] = look.tiers ?? [1, 0];
+    const [low, tall] = [t.height * look.under, (t.height * (1 - look.under)) / count];
+    const sheet = low + (Math.round((at.y - low) / tall - 0.3) + 0.3) * tall;
+    at.y += (sheet - at.y) * pull;
     puff(
       leaves,
       at,
@@ -367,7 +377,10 @@ function broadTree(b: City, leaves: Leaves, t: ITree, look: ICrown, seed: number
             (0.74 + 0.26 * Math.min(1, Math.max(0, (o.y - heart.y) / (t.height * 0.22)))),
         ];
       },
+      1,
+      1 - pull * 0.75,
     );
+  };
   if (seed === 1) {
     // The koel's roost: a bough of this tree that passes under the spot the map gives, then climbs on.
     const [dx, dz] = [ROOST.x - t.x, ROOST.z - t.z];

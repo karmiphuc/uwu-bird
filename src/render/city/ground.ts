@@ -415,15 +415,20 @@ function deck(b: City, p: Vector3, r: Vector3): void {
       V(0, up, 0),
       color,
     );
-  wall("concrete", 0, -0.75, 0.75, 0x827e75);
-  wall("plain", 1.6, BED, -BED, 0x15191a);
-  const n = Math.max(1, Math.round(long / 4.5));
+  // A light kerb, the stained slab under it, and a beam in its shade.
+  wall("concrete", 0, -0.14, 0.14, 0xa39d92);
+  wall("concrete", 0.06, -0.62, 0.48, 0x5a564e);
+  wall("concrete", 0.4, -0.85, 0.3, 0x34322d);
+  wall("concrete", 1.9, BED, -BED, 0x17191a);
+  const n = Math.max(1, Math.round(long / 3.6));
   for (let i = 0; i < n; i += 1) {
     const c = p
       .clone()
       .addScaledVector(along, (i + 0.5) / n)
-      .addScaledVector(back, 0.75);
-    b.cylinder("concrete", c.x, BED, c.z, 0.36, -BED - 0.7, 12, 0x8a867d);
+      .addScaledVector(back, 0.95);
+    b.at(c.x, 0, c.z, Math.atan2(back.x, back.z), () =>
+      b.box("concrete", 0, BED, 0, 0.7, -BED - 0.6, 0.7, { color: i % 2 ? 0x3c3934 : 0x6a655c }),
+    );
   }
 }
 /** A steel rail along a line. */
@@ -738,7 +743,9 @@ function buildBridges(b: City): void {
     const thick = way.f === 1 ? 0.45 : 1.1;
     // Open leaning rails stand on the kerbs of the two that skyline.ts dresses.
     const dressed = way.n === "Esplanade Drive" || way.n === "Jubilee Bridge";
-    const rail = dressed ? 0.15 : 1.05;
+    // The road's edge is a band of brown pink stone over a pale ledge, the bridge below it in shade.
+    const stone = way.n === "Esplanade Drive";
+    const rail = stone ? 0.8 : dressed ? 0.15 : 1.05;
     let run = 0;
     let next = 14;
     b.district = tileOf("bridge", pts[0]?.x ?? 0, pts[0]?.z ?? 0, 512);
@@ -787,7 +794,11 @@ function buildBridges(b: City): void {
         const flip = s > 0;
         const run2 = (a: number, ya: number, c: number, yc: number, color: number): void =>
           flip ? strip("concrete", a, ya, c, yc, color) : strip("concrete", c, yc, a, ya, color);
-        run2(w, -thick, w, rail, 0x6a6861);
+        run2(w, -thick, w, rail, stone ? 0x8f7b70 : 0x6a6861);
+        if (stone) {
+          run2(w + 0.4 * s, -0.7, w + 0.4 * s, -0.3, 0xc9c6bd);
+          run2(w + 0.4 * s, -0.3, w, -0.3, 0xd2cfc7);
+        }
         run2(w, rail, o, rail, 0xc6c8c6);
         run2(o, rail, o, y, 0xb2b4b2);
       }

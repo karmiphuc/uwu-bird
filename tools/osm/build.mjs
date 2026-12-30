@@ -420,10 +420,14 @@ const reach = new Map(); let front = [...graph.keys()].filter((k) => grounded.ha
 while (front.length) { front.sort((a, b) => a[1] - b[1]); const [k, far] = front.shift(); if (reach.has(k)) continue; reach.set(k, far); for (const [n, len] of graph.get(k) ?? []) if (!reach.has(n)) front.push([n, far + len]); }
 const CAP = { motorway: 20, motorway_link: 20, trunk: 6, primary: 6 };
 const bridges = dense.map(({ e, foot, pts }) => {
+  // The pavements of Esplanade Drive are part of the drive's own deck, not beams beside it.
+  if (foot && !e.tags.name && pts.every(([x, z]) => x > -95 && x < 5 && z > -280 && z < 25)) return undefined;
   const overWater = pts.some(([x, z]) => wet(x, z));
   if (foot && !overWater) { return pts.length > 3 ? { f: 1, n: e.tags.name ?? "", w: 3, p: pts.flatMap(([x, z]) => [r1(x), 5.6, r1(z)]) } : undefined; }
-  const cap = CAP[e.tags.highway] ?? 4.5;
-  return { ...(foot ? { f: 1 } : {}), n: e.tags.name ?? "", w: r1(widthOf(e.tags)), p: pts.flatMap((p) => { const far = reach.get(nodeKey(p)) ?? 400; const h = far * 0.045; return [r1(p[0]), Math.round(100 * cap * Math.tanh(h / cap)) / 100, r1(p[1])]; }) };
+  // Esplanade Drive leaves the bank high: the walk by the bay passes under it.
+  const steep = e.tags.name === "Esplanade Drive";
+  const cap = steep ? 5.6 : (CAP[e.tags.highway] ?? 4.5);
+  return { ...(foot ? { f: 1 } : {}), n: e.tags.name ?? "", w: r1(widthOf(e.tags)), p: pts.flatMap((p) => { const far = reach.get(nodeKey(p)) ?? 400; const h = far * (steep ? 0.115 : 0.045); return [r1(p[0]), Math.round(100 * cap * Math.tanh(h / cap)) / 100, r1(p[1])]; }) };
 }).filter(Boolean);
 
 // ---- road paint: a centre line for every two-way street, lane lines for the wide ones ------------------

@@ -26,7 +26,7 @@ import {
   vec2,
   vec3,
 } from "three/tsl";
-import { MeshStandardNodeMaterial, type Node } from "three/webgpu";
+import { MeshPhysicalNodeMaterial, type Node } from "three/webgpu";
 
 type Num = Node<"float">;
 
@@ -122,8 +122,8 @@ function table(): DataTexture {
   return t;
 }
 
-export function facadeMaterial(grime: Texture): MeshStandardNodeMaterial {
-  const material = new MeshStandardNodeMaterial();
+export function facadeMaterial(grime: Texture): MeshPhysicalNodeMaterial {
+  const material = new MeshPhysicalNodeMaterial();
   const at = uv();
   const kind = floor(at.x.div(STRIDE));
   const u = at.x.sub(kind.mul(STRIDE));
@@ -248,6 +248,8 @@ export function facadeMaterial(grime: Texture): MeshStandardNodeMaterial {
   material.colorNode = mix(wall.mul(mix(float(1), sky.mul(0.6).add(0.4), gloss)), pane, open);
   material.roughnessNode = mix(mix(float(0.8), float(0.2), gloss), float(0.06), glass);
   material.metalnessNode = mix(gloss.mul(0.55), c.g, glass);
+  // Stone and dusty paint mirror little of the sky.
+  material.specularIntensityNode = mix(float(0.25), float(1), max(gloss, glass));
   // Seen along the wall, a tower's glass gives back its neighbours and not the bright sky.
   const facing = positionWorld.sub(cameraPosition).normalize().dot(normalWorld).abs();
   material.aoNode = mix(

@@ -60,7 +60,12 @@ import {
   vec3,
   vec4,
 } from "three/tsl";
-import { MeshBasicNodeMaterial, MeshStandardNodeMaterial, type Node } from "three/webgpu";
+import {
+  MeshBasicNodeMaterial,
+  MeshPhysicalNodeMaterial,
+  MeshStandardNodeMaterial,
+  type Node,
+} from "three/webgpu";
 import { RIGS } from "../../entities/people/rig.generated.js";
 import type { IPillar, ISolids, PersonClip, PersonKind } from "../../world/contracts.js";
 import { BRIDGES, QUAYS, isGrass, isRoad, isWater, WALK, rise } from "../../world/land.js";
@@ -92,8 +97,8 @@ const CLIPS = { stand_camera: 10, stand_idle: 12, stand_phone: 10, walk: 20 } as
 type Clip = keyof typeof CLIPS & PersonClip;
 /** Black, navy, white, reds, denim, olive, mustard. */
 const CLOTHES = [
-  0x24262b, 0x2b3550, 0xf2f0ea, 0xa8242c, 0x7c1f2c, 0x4a6488, 0x5c6044, 0xc8922e, 0x3a3d42,
-  0xd9d6cf, 0x2e6f6a, 0xc85a78,
+  0x16181c, 0x1d2540, 0xe4e0d8, 0x9a1c24, 0x5e1620, 0x34496a, 0x454a32, 0xb07c22, 0x26282c,
+  0xb4aea4, 0x1f524e, 0xa84460, 0x101216, 0x2a2c38,
 ] as const;
 /** How far from the lens, in metres, the full, the middle and the coarse shape serve. */
 const REACH = [10, 48, 480] as const;
@@ -178,8 +183,8 @@ export function visitors(world: ISolids): IVisitor[] {
     }
   };
   const statue = [MERLION.x + 2, MERLION.z] as const;
-  gather([0, -21, 37, 0], 230, statue, 0.62);
-  gather([-22, -8, 6, 34], 90, statue, 0.5);
+  gather([0, -21, 37, 0], 330, statue, 0.62);
+  gather([-22, -8, 6, 34], 130, statue, 0.5);
   gather([-28, 34, 14, 66], 110, statue, 0.3);
   // On the granite steps that go down into the bay beside him.
   for (const q of QUAYS)
@@ -441,7 +446,7 @@ function dressed(
   bones: DataTexture,
   people: DataTexture,
 ): MeshStandardNodeMaterial {
-  const m = new MeshStandardNodeMaterial();
+  const m = new MeshPhysicalNodeMaterial({ specularIntensity: 0.3 });
   m.name = `visitor ${source.name}`;
   m.map = source.map;
   m.normalMap = source.normalMap;

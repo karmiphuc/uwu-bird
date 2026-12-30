@@ -17,7 +17,7 @@ const balconies = glaze(4.4, 3.5, 1, 0.62, 3, 0.03, 0.4, 0.55, 0x1d3752);
 const sail = glaze(1.6, 3.4, 0.9, 0.7, 1, 0.07, 0.8, 0.7, 0x668894, 0.05);
 const sailHomes = glaze(1.8, 3.4, 0.9, 0.74, 1, 0.08, 0.6, 0.6, 0x4a6470, 0.12);
 const greenGlass = glaze(1.6, 4.1, 0.95, 0.86, 1, 0.05, 1, 0.9, 0x587f84);
-const seaGlass = glaze(1.6, 4.1, 0.95, 0.86, 1, 0.05, 1, 0.84, 0x36566a);
+const seaGlass = glaze(1.6, 4.1, 0.95, 0.86, 1, 0.05, 1, 0.84, 0x466a70);
 const paleGlass = glaze(1.6, 4.1, 0.95, 0.66, 1, 0.05, 1, 0.88, 0x6b8e98);
 const asia = glaze(1.5, 4.2, 0.96, 0.78, 1, 0.04, 1, 0.92, 0x3f6a94, 0.16);
 const ocean = glaze(1.5, 4.3, 1, 0.84, 1, 0.05, 0.5, 0.8, 0x708f8a);
@@ -176,7 +176,7 @@ export const LOOKS: Readonly<Record<string, Look>> = {
   "CIMB Plaza": { c: 0xe6ebee, s: ribbon },
   // Three blocks of glass with open gardens between them; the gardens are in skyline.ts.
   "MYP Centre": (h) => {
-    const look = { c: 0x2a4048, s: seaGlass };
+    const look = { c: 0x34494c, s: seaGlass };
     if (h.t === 22) return look;
     if (h.t === 43) return { ...look, t: 54 };
     if (h.t === 69) return { ...look, b: 62, t: 104 };

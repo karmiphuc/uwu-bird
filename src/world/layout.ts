@@ -170,13 +170,14 @@ export interface ITree {
 /** Trees the bird sits in and flies through; the thousands of others are in land.ts. */
 export const TREES: readonly ITree[] = [
   // Merlion Park.
-  { x: -38, z: 18, height: 13, crown: 9, kind: "rain" },
-  { x: -24, z: -6, height: 7.6, crown: 5, kind: "lime" },
+  { x: -38, z: 18, height: 11, crown: 7, kind: "rain" },
+  { x: -19, z: 14.6, height: 9.6, crown: 4.8, kind: "lime" },
   // The fan palms that stand behind the Merlion.
   { x: -4, z: 19.5, height: 9.4, crown: 2.6, fan: true, kind: "palm" },
   { x: -10.8, z: 16.8, height: 10.8, crown: 2.6, fan: true, kind: "palm" },
-  { x: -32, z: 1.5, height: 6.8, crown: 5, kind: "lime" },
-  { x: -16, z: -4, height: 8.4, crown: 4.2, kind: "lime" },
+  { x: -15.5, z: 7, height: 6.4, crown: 4.6, kind: "lime" },
+  { x: -21, z: 2.6, height: 7.6, crown: 5.6, kind: "lime" },
+  { x: -34, z: 6, height: 8.5, crown: 2.8, kind: "loose" },
   // Esplanade Park.
   { x: -132, z: -239, height: 15, crown: 11, kind: "rain" },
   { x: -152, z: -205, height: 14, crown: 10, kind: "rain" },
@@ -205,7 +206,7 @@ export const TREES: readonly ITree[] = [
   { x: -17, z: 23, height: 14, crown: 3.8, kind: "loose" },
   { x: -38.6, z: 120, height: 6.8, crown: 2.6, kind: "loose" },
   { x: -29.5, z: 98.5, height: 7, crown: 3.2, kind: "loose" },
-  { x: -73, z: 15.5, height: 12.5, crown: 4.6, kind: "loose" },
+  { x: -84, z: 14, height: 13, crown: 4.4, kind: "loose" },
   // On the road before the Fullerton.
   { x: -75, z: 53, height: 10.5, crown: 2.8, kind: "palm" },
   { x: -75, z: 45, height: 11.5, crown: 2.8, kind: "palm" },
