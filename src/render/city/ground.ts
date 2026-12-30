@@ -472,6 +472,7 @@ const inStair = (x: number, z: number): boolean => x > -533.7 && x < -529 && z <
 /** The high wall stands this far out over the land's own edge. */
 const PROUD = 0.32;
 function buildQuays(b: City): void {
+  const south = (x: number, z: number): boolean => x > -260 && x < 140 && z > 480;
   for (const q of QUAYS) {
     for (let i = 0; i + 3 < q.length; i += 2) {
       const [ax, az, bx, bz] = q.slice(i, i + 4) as [number, number, number, number];
@@ -490,8 +491,17 @@ function buildQuays(b: City): void {
           const plain = p.x > -70 && p.x < 13 && p.z > 26 && p.z < 209;
           const far = farBank(p.x, p.z);
           const old = nearBank(p.x, p.z);
-          const stone = far ? 0x7d7669 : old ? 0x787060 : plain ? 0x9b968b : 0x7f8080;
-          const key = plain ? "concrete" : old ? "paving" : "stone";
+          const bay = south(p.x, p.z);
+          const stone = bay
+            ? 0x9aa3a8
+            : far
+              ? 0x7d7669
+              : old
+                ? 0x787060
+                : plain
+                  ? 0x9b968b
+                  : 0x7f8080;
+          const key = plain || bay || old ? "concrete" : "stone";
           b.face(key, V(r.x, BED, r.z), p.clone().sub(r), V(0, -BED, 0), stone);
           const [h, g] = [rise(r.x, r.z), rise(p.x, p.z)];
           if (h + g > 0)
@@ -515,7 +525,19 @@ function buildQuays(b: City): void {
       { length: q.length / 2 },
       (_, i) => [q[i * 2], q[i * 2 + 1]] as [number, number],
     );
-    const side = sideways(line);
+    // Narrow the projecting steps around the short returns at the south shore's jetties.
+    const side = sideways(line).map((s, i): Line[number] => {
+      const p = line[i] as Line[number];
+      if (!south(...p)) return s;
+      const a = line[i - 1] ?? p;
+      const c = line[i + 1] ?? p;
+      const scale = Math.min(
+        1,
+        Math.hypot(a[0] - p[0], a[1] - p[1]) / 2.5 || 1,
+        Math.hypot(c[0] - p[0], c[1] - p[1]) / 2.5 || 1,
+      );
+      return [s[0] * scale, s[1] * scale];
+    });
     const at = (i: number, out: number, y: number): Vector3 => {
       const [p, s] = [line[i], side[i]] as [Line[number], Line[number]];
       const high = rise(p[0], p[1]);
@@ -542,6 +564,17 @@ function buildQuays(b: City): void {
         );
       const old = nearBank(...(line[i] as [number, number]));
       const far = farBank(...(line[i] as [number, number]));
+      if (south(...(line[i] as [number, number]))) {
+        const stone = 0x9aa3a8;
+        lip(-0.5, 0.05, -0.5, 0, stone);
+        lip(0.08, 0.05, -0.5, 0.05, stone);
+        lip(0.08, -0.65, 0.08, 0.05, stone);
+        lip(0.45, -0.65, 0.08, -0.65, stone);
+        lip(0.45, -1.4, 0.45, -0.65, stone);
+        lip(0.82, -1.4, 0.45, -1.4, stone);
+        lip(0.82, BED, 0.82, -1.4, stone);
+        continue;
+      }
       const edge = far ? 0xc4bfb4 : old ? 0x787060 : 0x7b7771;
       lip(0.08, 0.05, -0.5, 0.05, far ? 0xd2cec3 : old ? 0x6a6357 : 0x8f8b84);
       lip(0.08, -0.42, 0.08, 0.05, edge);
@@ -583,12 +616,12 @@ function steps(
   riser: number,
 ): void {
   const old = key === "stone";
-  const stone = 1.15;
+  const stone = 2.3;
   const shore = old
     ? blocks(
         edge.filter(([x, z], i) => {
           const prev = edge[i - 1];
-          return !prev || Math.hypot(x - prev[0], z - prev[1]) >= 0.8;
+          return !prev || Math.hypot(x - prev[0], z - prev[1]) >= 1.6;
         }),
         stone,
       )
@@ -603,7 +636,8 @@ function steps(
       })
     : sideways(shore);
   const courses = old ? 9 : count;
-  const tread = old ? 0.35 : wide;
+  const tread = old ? 0.4 : wide;
+  const height = old ? 0.26 : drop;
   const at = (i: number, out: number, y: number): Vector3 => {
     const [p, s] = [shore[i], side[i]] as [Line[number], Line[number]];
     return V(p[0] - s[0] * out, y, p[1] - s[1] * out);
@@ -630,43 +664,56 @@ function steps(
         const toe = courses * tread + 0.15;
         b.quad(
           "plain",
-          [at(g, toe, -2), at(i, toe, -2), at(i, 0, -0.34), at(g, 0, -0.34)],
+          [at(g, toe, -2.95), at(i, toe, -2.95), at(i, 0, -0.5), at(g, 0, -0.5)],
           uv(1),
           0x302c29,
         );
       }
       if (old && rand(i, k, 7) < 0.028) continue;
-      const y = -drop * (k + 1) + (old ? (rand(i, k, 1) - 0.5) * 0.09 : 0);
-      const f = near + tread + (old ? (rand(i, k, 2) - 0.5) * 0.24 : 0);
-      const back = old && k > 0 ? near - 0.13 : near;
-      // Stagger the ends, keeping both ends of each stone at one height.
+      // The last two treads are still above the water at -2.3 m.
+      const y = old ? -0.1 - height * k : -drop * (k + 1);
+      const tilt = old && rand(i, k, 1) < 0.06 ? 0.065 : 0;
+      const f = near + tread + (old ? (rand(i, k, 2) - 0.5) * 0.14 : 0);
+      const back = old && k > 0 ? near - 0.1 : near;
+      // Neighbours share the stagger of the joint, leaving a narrow gap.
       const end = (j: number, d: number, h: number): Vector3 => {
-        const point = at(j, d, h);
+        const level = j === g ? h + tilt : h;
+        const point = at(j, d, level);
         if (!old) return point;
         const gap = j === i ? 0.022 : -0.022;
-        const shift = (rand(j, k, 4) - 0.5) * 0.62;
+        const shift = (rand(j, k, 4) - 0.5) * 0.75;
         const offset = (j === 0 || j === shore.length - 1 ? 0 : shift) + gap;
-        return point.lerp(at(j + (offset > 0 ? 1 : -1), d, h), Math.abs(offset) / stone);
+        return point.lerp(at(j + (offset > 0 ? 1 : -1), d, level), Math.abs(offset) / stone);
       };
-      const wet = old && k === courses - 1;
+      const wet = k >= courses - 2;
       const tone = !old
         ? top
-        : wet
-          ? 0x71675e
-          : [0x8d7f6c, 0x807362, 0xa39580, 0x958570][Math.floor(rand(i, k, 3) * 4)];
+        : (wet
+            ? [0x444131, 0x494635, 0x4d4a38, 0x524e3b, 0x56533e]
+            : [0x6e6053, 0x756658, 0x7c6d5e, 0x837363, 0x8a7969])[Math.floor(rand(i, k, 3) * 5)];
       b.quad(
-        key,
+        "concrete",
         [end(g, f, y), end(i, f, y), end(i, back, y), end(g, back, y)],
         uv(tread / 3),
         tone,
       );
-      const foot = y - drop + (old && !wet ? 0.03 : -0.02);
+      const foot = y - height - (old ? 0.08 : 0.02);
       b.quad(
-        key,
+        "concrete",
         [end(g, f, foot), end(i, f, foot), end(i, f, y), end(g, f, y)],
-        uv(drop / 3),
-        old ? (wet ? 0x605750 : 0x817362) : riser,
+        uv(height / 3),
+        old ? tone : riser,
       );
+      if (old)
+        for (const j of [i, g]) {
+          const [a, c] = j === i ? [f, back] : [back, f];
+          b.quad(
+            "concrete",
+            [end(j, a, foot), end(j, c, foot), end(j, c, y), end(j, a, y)],
+            uv(height / 3),
+            tone,
+          );
+        }
     }
   }
 }
@@ -966,11 +1013,24 @@ function buildBridges(b: City): void {
     const side = sideways(line);
     const half = way.w / 2;
     const thick = way.f === 1 ? 0.45 : 1.1;
-    // Open leaning rails stand on the kerbs of the two that skyline.ts dresses.
+    // The open Jubilee rail starts flush with the paving.
     const dressed = way.n === "Esplanade Drive" || way.n === "Jubilee Bridge";
+    // Share the preceding kerb's end direction at a map seam. Keep the original
+    // cross-section for collision, including at the bend in Jubilee.
+    const prev =
+      dressed &&
+      BRIDGES.find(
+        (w) => w.n === way.n && w.w === way.w && w.p.at(-3) === way.p[0] && w.p.at(-1) === way.p[2],
+      );
+    const join =
+      prev &&
+      sideways([
+        [prev.p.at(-6) as number, prev.p.at(-4) as number],
+        line[0] as readonly [number, number],
+      ])[0];
     // The road's edge is a band of brown pink stone over a pale ledge, the bridge below it in shade.
     const stone = way.n === "Esplanade Drive";
-    const rail = stone ? 0.8 : dressed ? 0.15 : 1.05;
+    const rail = stone ? 0.93 : dressed ? 0.03 : 1.05;
     let run = 0;
     let next = 14;
     b.district = tileOf("bridge", pts[0]?.x ?? 0, pts[0]?.z ?? 0, 512);
@@ -984,6 +1044,7 @@ function buildBridges(b: City): void {
         V(c.x + s[0] * off, c.y + y, c.z + s[1] * off);
       const long = p.distanceTo(q);
       const tile = way.f === 1 ? 2.2 : 4;
+      const start = i === 0 && join ? join : m;
       const strip = (
         key: "asphalt" | "paving" | "concrete" | "paint",
         a: number,
@@ -994,7 +1055,7 @@ function buildBridges(b: City): void {
       ): void =>
         b.quad(
           key,
-          [at(p, m, a, ya), at(p, m, c, yc), at(q, n, c, yc), at(q, n, a, ya)],
+          [at(p, start, a, ya), at(p, start, c, yc), at(q, n, c, yc), at(q, n, a, ya)],
           [
             [a / tile, run / tile],
             [(c + Math.abs(yc - ya)) / tile, run / tile],
@@ -1025,18 +1086,29 @@ function buildBridges(b: City): void {
       }
       for (const s of [1, -1]) {
         const [o, w] = [half * s, (half + 0.25) * s];
-        const flip = s > 0;
+        const flip = dressed ? s < 0 : s > 0;
         const run2 = (a: number, ya: number, c: number, yc: number, color: number): void =>
           flip ? strip("concrete", a, ya, c, yc, color) : strip("concrete", c, yc, a, ya, color);
-        run2(w, -thick, w, rail, stone ? 0x8f7b70 : dressed ? 0xa9aea3 : 0x6a6861);
         if (stone) {
-          run2(w + 0.4 * s, -0.7, w + 0.4 * s, -0.3, 0xc9c6bd);
-          run2(w + 0.4 * s, -0.3, w, -0.3, 0xd2cfc7);
+          run2(w, -0.35, w, y, 0xc9c6bd);
+          run2(w, y, w, rail, 0xb09a8c);
+          // Low planter, set back from the panel faces.
+          run2(w, rail, w - s * 0.1, rail, 0xc9c6bd);
+          run2(w - s * 0.1, rail, w - s * 0.1, 1.12, 0x95867a);
+          run2(w - s * 0.1, 1.12, o - s * 0.55, 1.12, 0x524637);
+          run2(o - s * 0.55, 1.12, o - s * 0.55, rail, 0x95867a);
+          run2(o - s * 0.55, rail, o, rail, 0xc9c6bd);
+          run2(o, rail, o, y, 0xb2b4b2);
+        } else if (dressed) {
+          run2(w, rail - thick, w, rail, 0xdad7cf);
+          run2(w, rail, o, rail, 0xdad7cf);
+        } else {
+          run2(w, -thick, w, rail, 0x6a6861);
+          run2(w, rail, o, rail, 0xc6c8c6);
+          run2(o, rail, o, y, 0xb2b4b2);
         }
-        run2(w, rail, o, rail, 0xc6c8c6);
-        run2(o, rail, o, y, 0xb2b4b2);
       }
-      strip("concrete", -half - 0.25, -thick, half + 0.25, -thick, 0xa9a59b);
+      if (!dressed) strip("concrete", -half - 0.25, -thick, half + 0.25, -thick, 0xa9a59b);
       const [lo, hi] = [Math.min(p.y, q.y), Math.max(p.y, q.y)];
       if (hi > 0.25) {
         const quad = [half + 0.25, -half - 0.25].map(

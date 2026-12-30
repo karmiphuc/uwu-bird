@@ -197,8 +197,8 @@ export function createWater(
   // The river carries silt; the bay is deep and green.
   const river = float(1).sub(smoothstep(-160, 20, p.x));
   material.colorNode = mix(
-    mix(vec3(0.07, 0.093, 0.076), vec3(0.096, 0.119, 0.096), drift),
-    mix(vec3(0.062, 0.058, 0.031), vec3(0.08, 0.075, 0.042), drift),
+    mix(vec3(0.08, 0.103, 0.088), vec3(0.108, 0.131, 0.11), drift),
+    mix(vec3(0.064, 0.064, 0.042), vec3(0.082, 0.082, 0.054), drift),
     river,
   );
   const facing = saturate(dot(normal, eye.div(away)));

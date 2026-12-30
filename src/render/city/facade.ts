@@ -212,7 +212,7 @@ export function facadeMaterial(grime: Texture): MeshPhysicalNodeMaterial {
   const across = along
     .add(bent.mul(2.4))
     .add(swim.r.sub(0.5).mul(1.8))
-    .div(36)
+    .div(24)
     .add(hash(kind, float(3), 5.5));
   const tower = floor(across);
   const wing = floor(fract(across).mul(4));
@@ -227,9 +227,9 @@ export function facadeMaterial(grime: Texture): MeshPhysicalNodeMaterial {
     .add(48);
   // The edge of the picture runs like water: long drips and islands, not a clean cut.
   const drip = texture(grime, vec2(along.div(11), high.div(47))).r.sub(0.5);
-  const over = high.add(drip.mul(1.2)).sub(rooftop);
+  const over = high.add(drip.mul(34)).sub(rooftop);
   // The towers in the mirror differ too, and here and there a window shines in them.
-  const block = mix(float(0.27), float(0.46), hash(tower.mul(5).add(wing), kind, 7.9)).mul(
+  const block = mix(float(0.44), float(0.64), hash(tower.mul(5).add(wing), kind, 7.9)).mul(
     mix(float(1), float(1.18), step(0.88, hash(roomU, roomV, 12.3)).mul(float(1).sub(far))),
   );
   const drift = texture(
@@ -239,7 +239,7 @@ export function facadeMaterial(grime: Texture): MeshPhysicalNodeMaterial {
   const heaven = mix(float(0.62), float(1.12), smoothstep(10, 215, positionWorld.y)).mul(
     mix(float(0.8), float(1.18), smoothstep(0.25, 0.75, drift)),
   );
-  const sky = mix(float(1), mix(block, heaven, smoothstep(-2.5, 2.5, over)), mirrored);
+  const sky = mix(float(1), mix(block, heaven, smoothstep(-6, 6, over)), mirrored);
   // Dark glass is the deeper in colour: only its tint is left.
   const lit = min(streets, sky);
   const hue = tinted.div(max(max(tinted.r, tinted.g), max(tinted.b, 0.001)));

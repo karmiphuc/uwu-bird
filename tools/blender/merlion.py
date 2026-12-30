@@ -102,7 +102,7 @@ for i, (points, wide) in enumerate((
     (((335, 745), (322, 680), (316, 615)), 21), (((345, 742), (350, 680), (362, 610)), 25), (((352, 738), (375, 680), (412, 625)), 29),
     (((358, 735), (400, 690), (452, 680)), 28), (((360, 738), (420, 712), (474, 746)), 28), (((362, 750), (425, 744), (468, 796)), 28))):
     frond(points, wide * 1.12, .08, .05 + .016 * i)
-frond(((358, 772), (408, 776), (440, 818), (424, 862), (384, 876)), 36, .16, .09, True)
+frond(((358, 772), (408, 776), (440, 818), (424, 862), (384, 876)), 27, .11, .06, True)
 fans *= A > .5
 body_s = body - np.maximum(fans, scales(arc, Y, .66, .31, .17) * step(.35, .8, np.abs(angle)) * (1 - leaves))
 body_s = np.maximum(body_s, np.maximum(-Y - .42, Y - 6))
@@ -110,7 +110,7 @@ tail = rod([(-.02, .15, 1.0), (0, .9, 1.13), (0, 1.7, 1.1), (0, 2.5, 1.2)], [.52
 tail_s = tail - scales(np.arctan2(X, Z - .7) * .62, Y, .46, .3, .17, up=True) * step(2.45, 2.05, Y) * step(.3, .7, Z)
 solid = smin(body_s, tail_s, .1)
 # The hole through the curl, and the dip that leads into it.
-hole = np.sqrt(((Z - .97) / .15) ** 2 + (ry / .25) ** 2)
+hole = np.sqrt(((Z - .97) / .19) ** 2 + (ry / .27) ** 2)
 solid = smax(solid, -np.maximum((hole - 2.1) * .14, .98 - A), .12)
 solid = smax(solid, -(hole - 1) * .12, .04)
 # Fluted fin that opens from the curl up to the chest, then the two-lobed tip.
@@ -167,11 +167,11 @@ mane = np.minimum(mane, np.minimum(flap(-.34, 8.1, -1.0, .28, .13, .16, 0), flap
 mane = smax(mane, np.where(Y > 7.2, egg(0, 7.1, -.1, 1.85, 1.36, 1.85), -9), .05)      # one round crown
 solid = smin(solid, mane, .03)
 # --- the head, traced on a photograph from the side and checked on two from the front
-straight = Z; Z = np.where(Z > 1.35, 1.35 + (Z - 1.35) / 1.38, Z)            # a long muzzle
+straight = Z; Z = np.where(Z > 1.35, 1.35 + (Z - 1.35) / 1.27, Z)            # a long muzzle
 face = egg(0, 7.1, .15, 1.27, 1.2, 1.2, z=U)
 face = smin(face, egg(0, 7.76, .5, 1.04, .5, .74), .25)                     # forehead
 face = smin(face, egg(.8, 6.72, .52, .45, .74, .62, A, z=U), .3)             # cheeks
-muzzle = smin(egg(0, 7.0, 1.32, .56, .44, .72, p=2.6), egg(.32, 6.84, 1.5, .41, .33, .5, A, p=2.4), .1)
+muzzle = smin(egg(0, 7.0, 1.32, .62, .47, .74, p=2.6), egg(.34, 6.86, 1.53, .44, .37, .53, A, p=2.3), .1)
 muzzle = smin(muzzle, rod([(0, 7.66, 1.02), (0, 7.5, 1.42), (0, 7.3, 1.76)], [.22, .24, .22], flat=1.25), .1)   # bridge
 face = smin(face, muzzle, .14)
 face = smin(face, egg(0, 7.76, 1.2, .33, .23, .26), .07)                    # the knot between the brows
@@ -183,15 +183,15 @@ face = smax(face, -egg(EX + .06, EY, EZ + .3, .33, .17, .1, A), .08)
 ball = np.sqrt(ex ** 2 + ey ** 2 + ez ** 2)
 under = [(EX - .34, EY + .02, EZ + .36), (EX - .12, EY - .19, EZ + .36), (EX + .11, EY - .24, EZ + .29), (EX + .32, EY - .19, EZ + .12), (EX + .43, EY - .06, EZ - .04)]
 face = smin(face, rod(under, [.04, .05, .06, .05, .04], A), .04)              # the lower lid
-lid = [(EX - .34, EY + .02, EZ + .36), (EX - .16, EY + .24, EZ + .38), (EX + .09, EY + .29, EZ + .31), (EX + .32, EY + .15, EZ + .13), (EX + .43, EY - .06, EZ - .04)]
-face = smin(face, rod(lid, [.05, .085, .095, .08, .04], A), .025)              # the heavy upper lid
+lid = [(EX - .34, EY + .02, EZ + .36), (EX - .16, EY + .17, EZ + .39), (EX + .09, EY + .2, EZ + .34), (EX + .32, EY + .1, EZ + .16), (EX + .43, EY - .06, EZ - .04)]
+face = smin(face, rod(lid, [.05, .1, .12, .1, .04], A), .025)              # the heavy upper lid
 face = np.minimum(face, ball - .36)
 face = np.maximum(face, -np.maximum(np.sqrt(aside ** 2 + ey ** 2) - .075, .28 - ahead))
 face = smin(face, rod([(.15, 7.5, 1.47), (.3, 7.71, 1.43), (.52, 7.82, 1.34), (.76, 7.78, 1.18), (.99, 7.58, .96), (1.08, 7.36, .8)], [.05, .06, .065, .06, .05, .04], A), .08)   # brow
 face = smin(face, rod([(.36, 7.21, 1.3), (.66, 7.15, 1.22), (.95, 7.25, 1.0)], [.03, .05, .03], A), .1)          # under the eye
-nose = smin(egg(0, 7.28, 1.83, .29, .21, .26), egg(.22, 7.12, 1.84, .17, .16, .24, A), .06)
+nose = smin(egg(0, 7.3, 1.86, .34, .22, .25), egg(.26, 7.15, 1.88, .18, .17, .23, A), .06)
 face = smin(face, nose, .035)
-face = smax(face, -egg(.2, 7.06, 2.06, .11, .085, .16, A), .04)
+face = smax(face, -egg(.22, 7.08, 2.1, .11, .085, .16, A), .04)
 face = smax(face, -rod([(0, 6.94, 2.1), (0, 6.55, 1.98)], [.05, .06]), .06)
 for k in range(4):                                                           # whiskers, on the side of the muzzle
     p, q = (1.8, 6.84 + .075 * k), (1.38, 6.72 + .12 * k)
@@ -206,15 +206,17 @@ face = smin(face, egg(0, 6.22, 1.1, .32, .1, .45), .04)                      # t
 face = smin(face, rod([(0, 6.38, .5), (0, 6.38, 1.42)], [.19, .17]), .01)    # the pipe
 def tooth(x, y, z, w, h, d): return egg(x, y, z, w, h, d, A, p=5)
 for x in (.085, .255): face = np.minimum(face, tooth(x, 6.53, 1.8 - x * .3, .082, .09, .07))
-for x in (.078, .23): face = np.minimum(face, tooth(x, 6.2, 1.67 - x * .35, .074, .08, .06))
+for x in (0, .125, .25): face = np.minimum(face, tooth(x, 6.19, 1.67 - x * .35, .056, .06, .055))
 face = smin(face, rod([(.43, 6.58, 1.64), (.44, 6.36, 1.62)], [.09, .025], A), .01)
 face = smin(face, rod([(.4, 6.14, 1.5), (.41, 6.34, 1.5)], [.085, .03], A), .01)
 Z = straight
 # Ears: broad triangles with a hollow that opens forward, on the side of the crown.
-ear = smin(egg(1.17, 7.64, .42, .19, .3, .3, A), rod([(1.18, 7.76, .4), (1.25, 8.08, .28)], [.22, .06], A), .1)
+ear = smin(egg(1.15, 7.66, .4, .16, .3, .24, A), rod([(1.18, 7.76, .4), (1.25, 8.08, .28)], [.22, .06], A), .1)
 ear = smax(ear, -egg(1.25, 7.72, .64, .12, .25, .23, A), .025)
 face = smin(face, ear, .05)
 solid = smin(solid, face, .1)
+# Fine folds run from the brow over the crown to the back.
+for c in (.2, .46, .74): solid = solid + .034 * np.exp(-((A - c * (1.12 - .2 * Z)) / .034) ** 2) * step(7.95, 8.12, Y) * step(.85, .55, Z)
 solid = np.maximum(solid, -Y - .4)
 
 grid = vdb.FloatGrid(1.0); grid.copyFromArray(solid.astype("f4") / CELL)
@@ -293,7 +295,7 @@ def corners(me, out):
 
 # --- the wave it stands on: tiled bands that rise from the front, sweep over and run out behind
 WAVE = 1.5
-TILES = [(.012, .055, .19), (.17, .17, .15), (.02, .085, .23), (.012, .05, .17), (.2, .195, .17), (.018, .075, .21), (.012, .04, .14), (.13, .15, .16)]
+TILES = [(.012, .055, .19), (.17, .17, .15), (.02, .085, .23), (.012, .05, .17), (.2, .195, .17), (.018, .075, .21), (.05, .05, .2), (.13, .15, .16), (.02, .13, .2)]
 RX, RZ, NX, NZ = 3.3, 4.5, 3.2, 3.1              # half the wave's size; the bands nest round (NX, NZ) and run on behind it
 def wave(out, step_, sides):
     def spot(r, f):
@@ -310,7 +312,7 @@ def wave(out, step_, sides):
         if q > 1: x, z, q = x / q, z / q, 1
         edge = max(0, 1 - max(0, (q - .86) / .14) ** 2.2) ** .5              # the rim rolls under
         top = spot_height(x, z)
-        fat = (.055 + .06 * max(0, min(1, (q - .7) / .25))) * math.sin(math.pi * min(1, max(0, v))) ** .7
+        fat = (.036 + .045 * max(0, min(1, (q - .7) / .25))) * math.sin(math.pi * min(1, max(0, v))) ** .7
         return Vector((x, (top + fat) * edge, z)), q
     def spot_height(x, z):
         # Level along its length, with a slow swell; it falls to the sides, and quickly at both ends.
@@ -321,7 +323,7 @@ def wave(out, step_, sides):
     for k in range(0, int(6 / wide)):
         r0 = max(.02, k * wide); g = TILES[k % len(TILES)]
         for i in range(turns + int(5 / step_)):
-            tones = [.72 + .56 * float(rng.random()) for _ in range(sides)]
+            tones = [.92 + .16 * float(rng.random()) for _ in range(sides)]
             for j in range(sides):
                 v0, v1 = j / sides, (j + 1) / sides
                 quad = [point(r0, v0, i), point(r0, v0, i + 1), point(r0, v1, i + 1), point(r0, v1, i)]

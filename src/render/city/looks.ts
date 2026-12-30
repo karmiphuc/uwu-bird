@@ -30,7 +30,7 @@ const facet = glaze(3, 4.2, 1, 0.66, 2, 0.03, 0.8, 0.9, 0x66757e);
 const republic = glaze(3.1, 4.2, 0.94, 0.8, 2, 0.05, 0.8, 0.88, 0x5e809f);
 export const FINS = glaze(1.2, 4.2, 0.5, 0.96, 1, 0.02, 0.8, 0.8, 0x2f363c);
 /** Continuous pale slabs between ribbons of dark glass. */
-export const verdant = glaze(6, 4, 1, 0.84, 4, 0.012, 0.6, 0.46, 0x435452);
+export const verdant = glaze(1.6, 4, 0.96, 0.93, 1, 0.025, 0.35, 0.46, 0x2f3a3c);
 /** Dark green glass between slender upright ribs. */
 export const upright = glaze(1.5, 4.2, 0.95, 0.985, 1, 0.01, 0.48, 0.4, 0x30484a);
 const grille = glaze(2.6, 3.6, 1, 0.66, 1, 0.045, 0, 0.25, 0x20262e);
@@ -59,10 +59,10 @@ const granite = glaze(4.4, 3.95, 0.92, 0.46, 3, 0.05, 0, 0.6, 0x4a5750);
 const whiteBand = glaze(6, 4, 1, 0.42, 4, 0.035, 0, 0.85, 0x3d5266);
 const reclad = glaze(1.6, 4, 0.94, 0.8, 1, 0.05, 1, 0.55, 0x566a7a);
 export const LINES = glaze(3, 4.4, 1, 0.94, 2, 0.005, 0.84, 0.48, 0x34363c);
-export const STAMFORD = glaze(5, 3, 0.85, 0.6, 3, 0.05, 0, 0.25, 0x263038);
+export const STAMFORD = glaze(5, 3, 0.9, 0.79, 3, 0.035, 0, 0.25, 0x1e272d);
 const gold = glaze(3.4, 3.5, 0.9, 0.66, 2, 0.05, 0, 0.85, 0x9a8a60);
 const silver = glaze(1.5, 4.1, 0.9, 0.76, 1, 0.05, 1, 0.9, 0x7d97a4);
-const drum = glaze(6.2, 3, 0.74, 0.7, 3, 0.05, 0, 0.2, 0x14191c);
+export const FAIRMONT = glaze(5.5, 3, 0.8, 0.76, 3, 0.04, 0, 0.2, 0x14191c);
 export const PAIRS = glaze(3.2, 3.8, 0.56, 0.4, 2, 0.2, 0, 0.45, 0x30363b);
 export const PIER = glaze(2.4, 4.2, 0.5, 0.5, 1, 0.05, 0, 0.8, 0x2b343a);
 const slab = glaze(6, 3.9, 1, 0.4, 4, 0.03, 0, 0.8, 0x363f46);
@@ -94,6 +94,8 @@ export const NOTCHES = glaze(2.2, 3.9, 1, 1.6 / 3.9, 1, 0, 0.2, 0.1, 0x2b2d30);
 export const BOC_TALL = glaze(3, 4.1, 1.3 / 3, 2.5 / 4.1, 1, 0, 0, 0.2, 0x33383c);
 export const BOC_SMALL = glaze(3, 4.1, 0.5, 1.9 / 4.1, 1, 0, 0, 0.2, 0x5d6266);
 export const BOC_SCREEN = glaze(2.4, 3, 0.6, 0.5, 3, 0.32, 0, 0.1, 0x535658);
+const navy = glaze(4.4, 3.5, 0.98, 0.88, 3, 0.035, 0.9, 0.76, 0x3a6a94);
+export const PLAZA = glaze(3.1, 4.2, 0.94, 0.8, 2, 0.05, 0.8, 0.88, 0x557a96);
 
 /** The hotels round Marina Square share one outline on the map; where a part lies tells which it is. */
 const marinaSquare = (h: IBuilding): Patch => {
@@ -130,7 +132,7 @@ export const LOOKS: Readonly<Record<string, Look>> = {
   "Marina Bay Residences": (h) =>
     h.t > 210
       ? { c: 0x6a8fab, r: 1, rd: 199, rh: 14, s: FINANCIAL }
-      : { c: 0x6b8fab, r: 1, rd: 62, rh: 6, s: balconies },
+      : { b: 9, c: 0x42627d, r: 1, rd: 62, rh: 6, s: navy },
   w393092728: { c: 0xb9c3c8, s: balconies },
   "Marina Bay Tower": (h) => ({
     r: 1,
@@ -163,7 +165,14 @@ export const LOOKS: Readonly<Record<string, Look>> = {
   "Republic Plaza": (h) =>
     h.b > 270
       ? false
-      : { c: 0x3b4952, rc: 0x47565f, s: h.t < 30 ? granite : republic, t: Math.min(h.t, 262) },
+      : {
+          c: 0x4a6478,
+          rc: 0x47565f,
+          s: h.t < 30 ? granite : PLAZA,
+          t: Math.min(h.t, 262),
+          ...(h.t === 275 ? { r: 1, rh: 0 } : {}),
+          ...(h.t === 263 ? { rh: 1.2 } : {}),
+        },
   CapitaSpring: (h) => (h.b > 30 ? false : { c: 0x6b7077, s: FINS }),
   CapitaGreen: (h) => (h.t > 200 ? false : { c: 0xb0c0b7, s: verdant }),
   "OCBC Bank": (h) => ({
@@ -235,12 +244,12 @@ export const LOOKS: Readonly<Record<string, Look>> = {
   "One George Street": (h) =>
     h.b === 121
       ? { b: 139, t: 146, c: 0x6f6862, s: FINS }
-      : h.t === 26.6 && { t: 139, c: 0x7f8c93, s: georgeGlass },
+      : h.t === 26.6 && { t: 139, c: 0x66717d, s: georgeGlass },
   // City Hall and Marina Centre.
   "Esplanade Theatres on the Bay": { c: 0xb48f80, s: 2 },
   "Swissôtel The Stamford": false,
-  "Raffles City Tower": { c: 0xcbcbc6, s: slab },
-  "Fairmont Singapore": { c: 0xc4c5bf, s: drum },
+  "Raffles City Tower": { b: 17.9, t: 147, r: 1, rh: 0, c: 0xcbcbc6, s: slab },
+  "Fairmont Singapore": false,
   "Millenia Tower": { c: 0xb59c90, r: 0, s: GRID, t: 188 },
   "Centennial Tower": { c: 0xb59c90, s: GRID },
   "Conrad Centennial": { c: 0xc7b49a, s: hotelFront },
@@ -257,7 +266,7 @@ export const LOOKS: Readonly<Record<string, Look>> = {
   "Millenia Walk": { c: 0xc3aea0, s: mallFront },
   "NS Square": false,
   "One Raffles Link": { c: 0xa9b6ba, s: paleGlass },
-  "Raffles City Shopping Centre": { c: 0xd3d4d0, s: mallFront },
+  "Raffles City Shopping Centre": { t: 18, r: 1, rh: 0, c: 0xd3d4d0, s: mallFront },
   "South Beach Residences": { c: 0x7d8f98, s: officeGlass },
   "South Beach Avenue": { c: 0x7d8f98, s: officeGlass },
   "Singapore Recreation Club": { c: 0xc9cbc8, s: mullions },
@@ -323,7 +332,7 @@ export const housePaint = (h: IBuilding): number =>
 /** Parts without a name on the map, by the place of their first corner's building: x, z, reach. */
 const PLACES: readonly (readonly [number, number, number, Patch])[] = [
   // Stone pavilion before the financial centre. Keep the automatic glass lobby below grade.
-  [69, 721, 6, { b: -4, c: 0xbcb5a9, s: BLANK }],
+  [69, 721, 6, { b: -4, t: 4, c: 0x9aa0a6, s: BLANK }],
 ];
 const placed = (h: IBuilding): Patch | undefined => {
   if (h.n || h.b !== 0 || h.t > 20) return undefined;

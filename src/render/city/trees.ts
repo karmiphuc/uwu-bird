@@ -18,6 +18,7 @@ import {
 } from "three";
 import {
   attribute,
+  cameraPosition,
   float,
   mix,
   normalLocal,
@@ -193,6 +194,11 @@ function windy(material: MeshStandardNodeMaterial): MeshStandardNodeMaterial {
     ),
   );
   material.normalNode = transformNormalToView(normalLocal);
+  // The small mip levels thin a spray out: far crowns would fall apart into floating tufts.
+  if (material.map)
+    material.opacityNode = texture(material.map).a.mul(
+      smoothstep(60, 700, positionWorld.distance(cameraPosition)).mul(1.6).add(1),
+    );
   return material;
 }
 
@@ -259,7 +265,7 @@ const CROWNS: Record<"rain" | "angsana" | "loose" | "lime", ICrown> = {
     boughs: 5,
     cards: 4,
     // Here and there a spray in yellow flower.
-    colors: [0xe8baff, 0xd8b4ff, 0xc8a8ff, 0xe4c4ff, 0xd0b0ff, 0xf0d4ff, 0xffd890],
+    colors: [0xd4ccff, 0xc4beff, 0xb6b2ff, 0xced2ff, 0xbcb8ff, 0xdadeff, 0xf4e0a8],
     glow: 2.9,
     fork: 0.16,
     leader: true,
@@ -271,8 +277,8 @@ const CROWNS: Record<"rain" | "angsana" | "loose" | "lime", ICrown> = {
   lime: {
     boughs: 5,
     cards: 8,
-    colors: [0xffe258, 0xf8dc66, 0xfff070],
-    glow: 3.5,
+    colors: [0xf0ee8c, 0xe6e496, 0xf4f8a4],
+    glow: 3.2,
     fork: 0.2,
     limbs: 5,
     size: 0.72,
@@ -283,7 +289,7 @@ const CROWNS: Record<"rain" | "angsana" | "loose" | "lime", ICrown> = {
   rain: {
     boughs: 6,
     cards: 11,
-    colors: [0xffbcff, 0xf0b4e8, 0xe0acd8, 0xffc4e0],
+    colors: [0xecd6ff, 0xdeccee, 0xcec2de, 0xeedce6],
     glow: 1.8,
     fork: 0.24,
     limbs: 8,
@@ -910,7 +916,7 @@ function streetTrees(
         // No two trees of a street are the same green: some are lime, some olive, some nearly blue.
         const luck = rand(m.elements[12] as number, m.elements[14] as number, 9);
         const hue = GREENS[Math.floor(luck * GREENS.length)] as readonly [number, number, number];
-        const light = rise(m.elements[12] as number, m.elements[14] as number) > 0 ? 1.55 : 1.4;
+        const light = rise(m.elements[12] as number, m.elements[14] as number) > 0 ? 1.9 : 1.5;
         paint.setRGB(...hue).multiplyScalar(light);
         if (light < 1.5) paint.b *= 1.5;
         // Along the south shore they are all of one dark, blue green.

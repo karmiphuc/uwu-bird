@@ -106,10 +106,10 @@ const jobs = {
     const frond = (x, y, angle, length) => {
       const a = (angle * Math.PI) / 180;
       twigs += `<path d="M${f(x)} ${f(y)}l${f(Math.cos(a) * length)} ${f(Math.sin(a) * length)}" stroke="#5d6a2c" stroke-width="3"/>`;
-      const pairs = 8;
+      const pairs = 13;
       for (let i = 1; i <= pairs; i += 1) {
         const t = i / pairs;
-        const size = (26 + 20 * Math.sin(t * 2.4)) * range(0.85, 1.15);
+        const size = (18 + 13 * Math.sin(t * 2.4)) * range(0.85, 1.15);
         for (const side of [-1, 1])
           leaves += leaf(
             x + Math.cos(a) * length * t, y + Math.sin(a) * length * t, angle + side * range(48, 68), size, size * 0.52,
@@ -139,20 +139,27 @@ const jobs = {
     const n = 1024;
     let twigs = "";
     let leaves = "";
-    for (let k = 0; k < 15; k += 1) {
-      const base = -90 + (k - 7) * 12.5 + range(-5, 5);
+    // Small leaves on side twigs in loose heads, with holes for the sky between the heads.
+    for (let k = 0; k < 13; k += 1) {
+      const base = -90 + (k - 6) * 15 + range(-5, 5);
       const a = (base * Math.PI) / 180;
-      const reach = range(420, 850) * (1 - Math.abs(k - 7) * 0.035);
+      const reach = range(520, 860) * (1 - Math.abs(k - 6) * 0.05);
       twigs += `<path d="M512 985L${f(512 + Math.cos(a) * reach)} ${f(985 + Math.sin(a) * reach)}" stroke="#5b4a30" stroke-width="4"/>`;
-      for (let i = 4; i <= 17; i += 1) {
-        const t = i / 17;
-        const size = range(62, 98);
-        leaves += leaf(
-          512 + Math.cos(a) * reach * t, 985 + Math.sin(a) * reach * t, base + (i % 2 ? 1 : -1) * range(30, 62), size, size * 0.55,
-          hsl(range(84, 108), range(42, 60), range(20, 37)),
-        );
+      for (let i = 2; i <= 9; i += 1) {
+        const t = i / 9;
+        const [x, y] = [512 + Math.cos(a) * reach * t, 985 + Math.sin(a) * reach * t];
+        const turn = base + (i === 9 ? 0 : (i % 2 ? 1 : -1) * range(28, 60));
+        const b = (turn * Math.PI) / 180;
+        const long = range(70, 135);
+        twigs += `<path d="M${f(x)} ${f(y)}l${f(Math.cos(b) * long)} ${f(Math.sin(b) * long)}" stroke="#5b4a30" stroke-width="2.5"/>`;
+        for (let m = 1; m <= 8; m += 1) {
+          const size = range(30, 46);
+          leaves += leaf(
+            x + Math.cos(b) * long * (m / 8), y + Math.sin(b) * long * (m / 8), turn + (m === 8 ? 0 : (m % 2 ? 1 : -1) * range(30, 70)), size, size * 0.56,
+            hsl(range(80, 106), range(38, 56), range(20, 38)),
+          );
+        }
       }
-      leaves += leaf(512 + Math.cos(a) * reach, 985 + Math.sin(a) * reach, base, 84, 42, hsl(82, 50, 38));
     }
     await saveCutout(svg(n, n, twigs + leaves), "leaf-broad");
   },
