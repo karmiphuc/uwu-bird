@@ -47,6 +47,7 @@ They must match real life to at least 95 in 100, and the famous buildings carry 
 - `vite.config.ts` must keep ignoring `.pnpm-store`, `.wt` and `tools`, or the dev server eats two processor cores.
 - Don't build while the dev server is still cooking changed files in `assets/`: the build then stops with
   `TN_ASSETS_UNDECLARED_OUTPUT`. Run it again.
+- Two faces one behind the other need room: 0.1 m tears at 700 m away. Window strips on towers stand 0.5 m or more off the wall.
 - Couples are adults only. A test guards it.
 - `CanvasTexture` draws black here: use `DataTexture` or files. Some `three/tsl` imports are refused. Move bones and
   particles in `ctx.beforeRender`. New files in `assets/` need some seconds of cooking before the page starts cleanly.
@@ -60,9 +61,9 @@ They must match real life to at least 95 in 100, and the famous buildings carry 
 
 ## Known faults
 - **The likeness is not at 95 yet.** Strict judges with eight photographs beside the game's own pictures gave 55 to 71 in 100,
-  each by their own yardstick; compare two states with one judge, never two judges' numbers. The last one gave this state 64
-  and the one of the same afternoon 61. Worst, by that judge: the wall under Esplanade Drive (it should be an open underpass), the
-  Fullerton's window rows, One Raffles Place's window field, Maybank's too blue bands, the light trees beside the Merlion.
+  each by their own yardstick; compare two states with one judge, never two judges' numbers. The last two rounds went from
+  60.4 to 63.5 and from 63.3 to 64.5. Worst now: Victoria Theatre's gables and side fronts, the towers of the financial centre
+  too bright in evening light, Fullerton Bay Hotel's flat panels, trees with bare trunks where the photographs show dense crowns.
 - Clifford Centre and the Float stand as they were before their rebuilding; two towers still being built are shown finished.
   Singapore Land Tower wears its new blue glass, older photographs show it with white bands. Signs come from photographs of different years.
 - Behind the famous towers, buildings have the right outline and height, but a facade picked from patterns, not their own.
