@@ -409,8 +409,10 @@ function sideways(line: readonly (readonly [number, number])[]): (readonly [numb
 
 type Line = readonly (readonly [number, number])[];
 /** The deck round the Merlion's mooring: a slab over the water, on posts. */
+/** The Merlion's terrace, and the shore of Clifford Pier and its neighbours, stand on piles. */
 const onDeck = (p: Vector3, r: Vector3): boolean =>
-  p.x + r.x > -8 && p.x + r.x < 70 && p.z + r.z < -10 && p.z + r.z > -52;
+  (p.x + r.x > -8 && p.x + r.x < 70 && p.z + r.z < -10 && p.z + r.z > -52) ||
+  (p.x > -100 && p.x < -30 && p.z > 222 && p.z < 440);
 function deck(b: City, p: Vector3, r: Vector3): void {
   const along = r.clone().sub(p);
   const long = along.length();

@@ -608,7 +608,7 @@ function fullertonHotel(b: City): void {
       depth: 0.46,
     }));
     b.at(p[0], 0, p[1], Math.atan2(p[1] - q[1], q[0] - p[0]), () => {
-      b.wall("plain", 0, length, 28.15, 32.65, 0, holes, 0x7c756c);
+      b.wall("plain", 0, length, 28.15, 32.65, 0, holes, 0x77756f);
       for (const h of holes) {
         b.at(h.x, h.y, -h.depth - 0.04, 0, () => {
           casement(b, -0.04, h.w + 0.08, h.h + 0.08, 2, 1, 0x20262a);
@@ -641,9 +641,9 @@ function fullertonHotel(b: City): void {
     const width = Math.min(5, span - 1.4);
     for (const k of [-1, 0, 1])
       b.at((k * width) / 3, 0, 0, 0, () =>
-        casement(b, 0.18, width / 3 - 0.04, 2.4, 2, 1, 0x292e32),
+        casement(b, 0.18, width / 3 - 0.04, 2.4, 2, 1, 0x4c565b),
       );
-    casement(b, 2.62, width, 0.9, 9, 1, 0x292e32);
+    casement(b, 2.62, width, 0.9, 9, 1, 0x4c565b);
     b.box("plaster", span / 2, 0, 0.1, 1.2, 3.8, 0.4, { color: snow, skip: "yYz" });
     b.box("plaster", span / 2, 3.5, 0.16, 1.36, 0.22, 0.46, { color: snow, skip: "z" });
     b.box("concrete", 0, 0, 0.46, 4.3, 0.28, 0.85, { color: 0xa0635b });
@@ -656,7 +656,7 @@ function fullertonHotel(b: City): void {
   // The corner towers and the lower, three-window blocks are mirrored about z = 66.55.
   for (const side of [-1, 1]) {
     const low = 66.55 + side * 52.75;
-    const granite = 0xbcb8b0;
+    const granite = 0x9f9a92;
     b.box("concrete", -145.4, 26.9, low, 7.84, 5.7, 8.64, { color: SHADED, skip: "yY" });
     for (let k = 0; k < 10; k += 1)
       b.box("concrete", -145.4, 26.94 + k * 0.57, low, 8, 0.51, 8.8, { color: granite });
@@ -2483,6 +2483,42 @@ function cliffordPier(b: City): void {
   b.pillar(x, 26.25, z, 4.1, 0.35);
 }
 
+/** The round glass pavilion that stands in the bay beside Clifford Pier. */
+function pavilion(b: City): void {
+  b.district = "hero-clifford";
+  const [x, z, r] = [-58.4, 240.6, 12.2];
+  const dome = Array.from({ length: 7 }, (_, i): [number, number] => {
+    const a = (i / 6) * (Math.PI / 2);
+    return [r * Math.cos(a), 3 + 3.6 * Math.sin(a)];
+  });
+  b.lathe("gloss", x, z, [[r, 0.1], ...dome], 36, 0x35565a);
+  for (let k = 0; k < 18; k += 1) {
+    const a = (k / 18) * Math.PI * 2;
+    b.tube(
+      "plain",
+      [[r, 0.1] as const, ...dome.slice(0, 6)].map(([d, y]) =>
+        V(x + Math.sin(a) * (d + 0.05), y + 0.05, z + Math.cos(a) * (d + 0.05)),
+      ),
+      0.09,
+      4,
+      0xb9c6c4,
+    );
+  }
+  b.lathe(
+    "plain",
+    x,
+    z,
+    [
+      [r + 0.5, 2.9],
+      [r + 0.5, 3.1],
+      [r, 3.15],
+    ],
+    36,
+    0xc9d0cd,
+  );
+  b.pillar(x, 0, z, r, 5);
+}
+
 /** The clubhouse on the Padang: tiled roofs in three tiers between two low terraces. */
 function cricketClub(b: City): void {
   b.district = "hero-cricket";
@@ -2855,5 +2891,6 @@ export function buildCivic(b: City): void {
   victoria(b);
   cathedral(b);
   cliffordPier(b);
+  pavilion(b);
   cricketClub(b);
 }

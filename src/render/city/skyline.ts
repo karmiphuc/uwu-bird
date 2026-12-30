@@ -864,7 +864,7 @@ function marinaResidences(b: City): void {
   const base = deck + 9;
   walls(b, "plain", back, 0, base, 0x101d2a);
   b.prism(back, 0, base);
-  const shades = [0x3a4f68, 0x526e88, 0x6c8ba5, 0x88a4ba, 0xaebfcb];
+  const shades = [0x3c5c7e, 0x587ca0, 0x7196b8, 0x8fb0ca, 0xb5cad8];
   for (const [p, q, l] of edges(ring)) {
     const bay = l > 30;
     if (!bay && q[0] >= p[0]) continue;
@@ -886,7 +886,7 @@ function marinaResidences(b: City): void {
         return [x, 0.1 + 1.15 * (1 - ((2 * x) / l - 1) ** 2)];
       });
       const glass: Outline = [[0.08, -0.06], ...arc, [l - 0.08, -0.06]];
-      walls(b, "glass", glass, base - 0.06, top, 0x0f2136);
+      walls(b, "gloss", glass, base - 0.06, top, 0x24557f);
       lid(b, "plain", glass, top, 0x46586a);
       lid(b, "plain", glass, base - 0.06, 0x253543, true);
       b.prism(glass, base - 0.06, top);
@@ -895,7 +895,7 @@ function marinaResidences(b: City): void {
         const [end, depth] = arc[k + 1] as P2;
         const width = Math.hypot(end - x, depth - z);
         for (let i = 1; i <= floors; i += 1) {
-          if (rand(p[0], i, k) < 0.28) continue;
+          if (rand(p[0], i, k) < 0.16) continue;
           const shade = Math.floor(rand(i, k, p[1]) * (i <= 8 ? 2 : shades.length));
           const y = mix(base, top, i / floors) - 0.06;
           b.box("plain", (x + end) / 2, y - 0.45, (z + depth) / 2 + 0.34, width - 0.18, 0.45, 0.8, {
@@ -2180,7 +2180,7 @@ function georgeStreet(b: City): void {
 function harbourHotel(b: City): void {
   const ring = part("The Fullerton Bay Hotel", (h) => h.t === 25);
   const [top, storey, back] = [25, 3.7, 1.7];
-  const [blue, slab, brown] = [0x648295, 0xaaa08d, 0x513634];
+  const [blue, slab, brown] = [0x3f5c68, 0xaaa08d, 0x40302e];
   const core = inset(ring, back) as Outline;
   fronts(b, core, 0, top - 0.2, SMOKE, 1.5, storey, brown, true);
   lid(b, "concrete", ring, top, 0xa8a59c);
@@ -2235,7 +2235,7 @@ function harbourHotel(b: City): void {
             0.45,
             (6 - first) * storey,
             back - 0.3,
-            { color: 0x905b51, skip: "yY" },
+            { color: 0x70473f, skip: "yY" },
           );
         for (let k = first; k < 6; k += 1)
           b.box("glass", (from + to) / 2, k * storey, -0.1, to - from, 1, 0.06, {
