@@ -147,7 +147,7 @@ export function facadeMaterial(grime: Texture): MeshStandardNodeMaterial {
   const far = smoothstep(0.35, 1.1, max(du, dv));
   const roomU = floor(x);
   const roomV = floor(y);
-  const shut = step(hash(roomU, roomV, 8.3), c.b).mul(float(1).sub(lobby));
+  const shut = step(hash(roomU, roomV, 8.3), c.b.sub(0.002)).mul(float(1).sub(lobby));
   const open = pulse(x, w, du)
     .mul(pulse(y, h, dv))
     .mul(float(1).sub(mix(shut, c.b, far)));
@@ -166,12 +166,23 @@ export function facadeMaterial(grime: Texture): MeshStandardNodeMaterial {
     .sub(smoothstep(0.42, 0.75, wallDirt.r).mul(0.16))
     .sub(wallDirt.g.mul(0.14));
   // A clean white wall still swallows a third of the light.
-  const wall = mix(paint.mul(worn).mul(0.68), paint, gloss);
+  const wall = mix(paint.mul(worn).mul(0.68), paint, gloss).toVar();
   // Glass is a tinted mirror; behind clear panes some rooms are lighter than others.
   // Looking down, it gives back the streets and not the sky: a real city is dark there.
   const falling = positionWorld.sub(cameraPosition).normalize().y;
   const streets = mix(float(0.42), float(1), smoothstep(-0.4, 0.02, falling));
-  const inside = tinted.mul(streets).mul(
+  // At eye level a mirror wall gives back the towers across the street: darker shapes with a skyline
+  // of their own, broken by panes that hang askew. Above them it is all sky.
+  const mirrored = smoothstep(0.62, 0.82, c.g).mul(float(1).sub(lobby));
+  const askew = hash(roomU, roomV, 3.1).sub(0.5).mul(float(1).sub(far));
+  const across = positionWorld.x.mul(0.74).add(positionWorld.z.mul(0.67)).add(askew.mul(3)).div(24);
+  const rooftop = hash(floor(across), kind, 2.2)
+    .mul(105)
+    .add(smoothstep(0.3, 0.32, fract(across)).mul(14))
+    .add(8);
+  const over = positionWorld.y.add(askew.mul(9)).sub(rooftop);
+  const sky = mix(float(1), mix(float(0.5), float(1.06), smoothstep(-2.5, 2.5, over)), mirrored);
+  const inside = tinted.mul(min(streets, sky)).mul(
     luck
       .sub(0.5)
       .mul(mix(float(0.7), float(0.22), gloss))
@@ -184,7 +195,7 @@ export function facadeMaterial(grime: Texture): MeshStandardNodeMaterial {
   );
   const pane = mix(shaded.mul(reveal), paint.mul(0.6), bars);
   const glass = open.mul(float(1).sub(bars));
-  material.colorNode = mix(wall, pane, open);
+  material.colorNode = mix(wall.mul(mix(float(1), sky, gloss)), pane, open);
   material.roughnessNode = mix(mix(float(0.8), float(0.2), gloss), float(0.06), glass);
   material.metalnessNode = mix(gloss.mul(0.55), c.g, glass);
   // No two panes hang quite true: each gives back its own bit of sky.

@@ -6,7 +6,18 @@ import { rand } from "./builder.js";
 import { band } from "./civic.js";
 import { ALOFT, STRIDE, STYLES } from "./facade.js";
 import type { City } from "./furniture.js";
-import { BLANK, GRID, FINS, LINES, OFFICE, PIER, SMOKE } from "./looks.js";
+import {
+  BLANK,
+  FINS,
+  GRID,
+  LINES,
+  METAL_GRID,
+  OFFICE,
+  PANELS,
+  PIER,
+  SMOKE,
+  STRIPES,
+} from "./looks.js";
 import { type Outline, TAU, V, front, fronts, lid, middle, mix, outward, skin } from "./shapes.js";
 import { shrub } from "./street.js";
 import { inset, tileOf } from "./towers.js";
@@ -252,18 +263,112 @@ function oueTower(b: City): void {
   b.pillar(x, 37, z, 6.8, 2);
 }
 
-/** The blank grey head of the Maybank tower with its yellow sign, left without the name. */
+/** A flat wall that leans: the picture of the front stays upright on it. */
+function sheet(
+  b: City,
+  [p, q, r, s]: readonly [Vector3, Vector3, Vector3, Vector3],
+  look: number,
+  color: number,
+): void {
+  const { bay, floor } = STYLES[look] as (typeof STYLES)[number];
+  // One edge may have shrunk to a point: take the way along from the longer one.
+  const along = (
+    p.distanceTo(q) > s.distanceTo(r) ? q.clone().sub(p) : r.clone().sub(s)
+  ).normalize();
+  const n = along.clone().cross(s.clone().add(r).sub(p).sub(q)).normalize();
+  const on = (c: Vector3): [number, number] => [
+    look * STRIDE + 40 + c.clone().sub(p).dot(along) / bay,
+    ALOFT + (c.y - p.y) / floor,
+  ];
+  b.quad("facade", [p, q, r, s], [on(p), on(q), on(r), on(s)], color, [n, n, n, n]);
+}
+
+/** Blue and grey stripes on a front that folds outward like a paper lantern, under a blank grey head. */
 function maybank(b: City): void {
-  const ring = part("Maybank", (h) => h.b === 20);
-  fronts(b, inset(ring as P2[], -0.3) as Outline, 147.6, 152, SMOKE, 1.5, 4.4, 0x2a4b6e);
-  fronts(b, ring, 152, 178.6, BLANK, 6, 4, 0xb3b0a9);
-  lid(b, "concrete", ring, 177.6, 0x9d9a94);
-  b.prism(ring, 148, 178.6);
+  const [a, w, n, d] = [
+    [-214.3, 119.2],
+    [-224.6, 124.1],
+    [-240.9, 90.5],
+    [-230.6, 85.6],
+  ] as [P2, P2, P2, P2];
+  // At the foot a narrow third side stands out over the water; at the top it is the whole front.
+  const foot: P2[] = [d, [-215, 93.6], [-211.1, 101.9], a, w, n];
+  const head: P2[] = [d, d, a, a, w, n];
+  const [y0, y1] = [19, 178.6];
+  const at = (i: number, y: number): Vector3 => {
+    const [p, q, t] = [foot[i % 6] as P2, head[i % 6] as P2, (y - y0) / (y1 - y0)];
+    return V(mix(p[0], q[0], t), y, mix(p[1], q[1], t));
+  };
+  const flip = outward(foot) !== foot;
+  for (let i = 0; i < 6; i += 1)
+    for (const [low, high, look, color] of [
+      [y0, 154.2, STRIPES, 0xbdbcb8],
+      [154.2, y1, PANELS, 0x9d9e9d],
+    ] as const) {
+      const [m, k] = flip ? [i + 1, i] : [i, i + 1];
+      sheet(b, [at(m, low), at(k, low), at(k, high), at(m, high)], look, color);
+    }
+  lid(b, "concrete", outward([a, w, n, d]), y1 - 0.8, 0x9d9a94);
+  b.prism(outward(foot), y0, y1);
+  for (const [i, wide] of [
+    [1, 0.5],
+    [4, 0.22],
+  ] as const) {
+    const [p, q] = [at(i, 162), at(i + 1, 162)];
+    const l = p.distanceTo(q);
+    const along: P2 = [(q.x - p.x) / l, (q.z - p.z) / l];
+    const c = p.clone().lerp(q, i === 4 ? 0.8 : 0.5);
+    const out: P2 = flip ? [along[1], -along[0]] : [-along[1], along[0]];
+    pilaster(b, [c.x, c.z], along, out, 159, 163.6, l * wide, 0.9, 0xd9a02c);
+  }
+}
+
+/** Open floors between two blocks of a tower: a dark core set back, a pale edge and columns. */
+function openFloors(
+  b: City,
+  ring: Outline,
+  y0: number,
+  y1: number,
+  back: number,
+  core: number,
+  frame: number,
+  step: number,
+): void {
+  fronts(b, inset(ring, back) as Outline, y0, y1, BLANK, 1.5, y1 - y0, core);
   for (const [p, q, l] of edges(ring)) {
-    if (l < 14) continue;
+    if (l < 6) continue;
     const along: P2 = [(q[0] - p[0]) / l, (q[1] - p[1]) / l];
-    const m: P2 = [mix(p[0], q[0], 0.5), mix(p[1], q[1], 0.5)];
-    pilaster(b, m, along, [-along[1], along[0]], 157, 161, l * 0.66, 0.6, 0xd9a02c);
+    const out: P2 = [-along[1], along[0]];
+    const m: P2 = [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2];
+    pilaster(b, m, along, out, y0 - 1, y0 + 0.2, l, 0.8, frame);
+    const n = Math.round(l / step);
+    for (let k = 0; k <= n; k += 1)
+      pilaster(
+        b,
+        [mix(p[0], q[0], k / n), mix(p[1], q[1], k / n)],
+        along,
+        out,
+        y0,
+        y1,
+        0.7,
+        0.8,
+        frame,
+      );
+  }
+}
+/** Two gardens in the air between the glass blocks of the MYP Centre. */
+function mypGardens(b: City): void {
+  const ring = part("MYP Centre", (h) => h.t === 69);
+  for (const [y0, y1] of [
+    [54, 62],
+    [104, 112],
+  ] as const) {
+    openFloors(b, ring, y0, y1, 6, 0x343c3e, 0xd6d8d4, 8);
+    lid(b, "concrete", ring, y0, 0xb4b3aa);
+    lid(b, "concrete", ring, y1, 0xb4b3aa, true);
+    b.prism(ring, y0, y1);
+    for (const { p, out, k } of round(inset(ring, 2.5) as Outline, 6))
+      shrub(b, p[0] + out[0], y0, p[1] + out[1], 2.2 + rand(k, y0) * 1.5, 0x8f9f68, k);
   }
 }
 
@@ -317,7 +422,7 @@ function republicPlaza(b: City): void {
     [0.73, 267, 274],
     [0.65, 274, 280],
   ] as const) {
-    fronts(b, scaled(k), y0, y1, SMOKE, 1.5, 3.5, 0x32454f);
+    fronts(b, scaled(k), y0, y1, SMOKE, 1.5, 3.5, 0x47606f);
     lid(b, "metal", scaled(k), y1, 0x55666e);
     b.prism(scaled(k), y0, y1);
   }
@@ -328,7 +433,7 @@ function republicPlaza(b: City): void {
       const m: P2 = [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2];
       return [mix(m[0], a[0], k) + out[0] * d, mix(m[1], a[1], k) + out[1] * d];
     };
-    front(b, at(p, 0.4, 0.8), at(q, 0.4, 0.8), 22, 260, PIER, 2.4, 4.2, 0x8f7668);
+    front(b, at(p, 0.4, 0.8), at(q, 0.4, 0.8), 22, 260, PIER, 2.4, 4.2, 0xa88f84);
     b.quad(
       "plain",
       [
@@ -343,7 +448,7 @@ function republicPlaza(b: City): void {
         [1, 1],
         [0, 1],
       ],
-      0x6b5c55,
+      0x8a7a74,
     );
   }
 }
@@ -351,87 +456,92 @@ function republicPlaza(b: City): void {
 /** An open strip below the slanting glass crown of the first Marina Bay tower. */
 function financialTerrace(b: City): void {
   const ring = part("Marina Bay Financial Centre Tower 1", (h) => h.b > 100);
-  const wide = inset(ring, -0.45) as Outline;
-  fronts(b, wide, 151, 157, BLANK, 1.5, 6, 0x1d262c);
-  for (const [p, q, l] of edges(ring)) {
-    if (l < 6) continue;
-    const along: P2 = [(q[0] - p[0]) / l, (q[1] - p[1]) / l];
-    const out: P2 = [-along[1], along[0]];
-    const m: P2 = [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2];
-    pilaster(b, m, along, out, 150, 151.2, l, 0.8, 0xb9c6cf);
-    const n = Math.round(l / 4.5);
-    for (let k = 0; k <= n; k += 1)
-      pilaster(
-        b,
-        [mix(p[0], q[0], k / n), mix(p[1], q[1], k / n)],
-        along,
-        out,
-        151,
-        157,
-        0.7,
-        0.8,
-        0xb9c6cf,
-      );
-  }
+  openFloors(b, ring, 151, 157, 1.2, 0x2a363e, 0xb9c6cf, 4.5);
 }
 
-/** Pale metal walls with three great fields of windows: the taller tower of One Raffles Place. */
+/** Pale metal walls, each with one tall column of windows: the taller tower of One Raffles Place. */
 function rafflesPlace(b: City): void {
+  const metal = 0xc9c8c1;
+  const { bay, floor } = STYLES[METAL_GRID] as (typeof STYLES)[number];
   for (const top of [215, 283]) {
     const ring = part("One Raffles Place", (h) => h.t === top);
-    const wall = 0xd3cabb;
-    const look = STYLES[GRID] as (typeof STYLES)[number];
-    const fields = [
-      [20, 84],
-      [92, 152],
-      [160, 214],
-      [222, 262],
-      [268, 276],
-    ].filter(([, y]) => (y as number) < top) as [number, number][];
-    for (const [p, q, l] of edges(ring)) {
+    // The map breaks the long wall in two: join what runs straight on.
+    const all = edges(ring);
+    const turns = all.filter(([p, q, l], i) => {
+      const [m, n, k] = all[(i + all.length - 1) % all.length] as [P2, P2, number];
+      const dot = ((q[0] - p[0]) * (n[0] - m[0]) + (q[1] - p[1]) * (n[1] - m[1])) / l / k;
+      return dot < 0.99;
+    });
+    const fields = (
+      top > 250
+        ? [
+            [20, 88],
+            [96, 154],
+            [162, 218],
+            [226, 263],
+          ]
+        : [
+            [20, 88],
+            [96, 154],
+            [162, 200],
+          ]
+    ) as [number, number][];
+    turns.forEach(([p], i) => {
+      const q = (turns[(i + 1) % turns.length] as [P2, P2, number])[0];
+      const l = Math.hypot(q[0] - p[0], q[1] - p[1]);
       const at = (t: number): P2 => [mix(p[0], q[0], t), mix(p[1], q[1], t)];
-      const pane = (t0: number, t1: number, y0: number, y1: number, windows: boolean): void => {
+      const pane = (t0: number, t1: number, y0: number, y1: number, rows = 0): void => {
         const [a, c] = [at(t0), at(t1)];
-        const bays = Math.max(1, Math.round((l * (t1 - t0)) / 2.6));
-        const u = GRID * STRIDE + 1;
-        const [u0, u1] = windows ? [u, u + bays] : [u - 0.001, u + 0.001];
-        const n = windows ? Math.round((y1 - y0) / look.floor) : 0.002;
-        b.quad(
-          "facade",
-          [V(a[0], y0, a[1]), V(c[0], y0, c[1]), V(c[0], y1, c[1]), V(a[0], y1, a[1])],
-          [
-            [u0, ALOFT],
-            [u1, ALOFT],
-            [u1, ALOFT + n],
-            [u0, ALOFT + n],
-          ],
-          wall,
-        );
+        const look = rows > 0 ? METAL_GRID : PANELS;
+        front(b, a, c, y0, y1, look, bay, rows > 0 ? (y1 - y0) / rows : floor, metal);
       };
-      // Narrow sides stay blank.
-      const edge = l < 12 ? 0 : l > 35 ? 0.27 : Math.min(0.2, 4.6 / l);
-      if (edge === 0) {
-        pane(0, 1, 0, top, false);
-        continue;
+      const columns = (
+        l > 50
+          ? [
+              [0.17, 0.6],
+              [0.72, 0.79],
+            ]
+          : l > 35
+            ? [[0.3, 0.72]]
+            : [[0.27, 0.8]]
+      ) as [number, number][];
+      let from = 0;
+      for (const [t0, t1] of columns) {
+        pane(from, t0, 0, top);
+        let y = 0;
+        for (const [y0, y1] of fields) {
+          pane(t0, t1, y, y0);
+          pane(t0, t1, y0, y1, Math.round((y1 - y0) / floor));
+          y = y1;
+        }
+        // One last row of tall slots under the roof.
+        if (top > 250) {
+          pane(t0, t1, y, 268);
+          pane(t0, t1, 268, 276, 1);
+          y = 276;
+        }
+        pane(t0, t1, y, top);
+        from = t1;
       }
-      pane(0, edge, 0, top, false);
-      pane(1 - edge, 1, 0, top, false);
-      let y = 0;
-      for (const [from, to] of fields) {
-        pane(edge, 1 - edge, y, from, false);
-        pane(edge, 1 - edge, from, to, true);
-        y = to;
-      }
-      pane(edge, 1 - edge, y, top, false);
-    }
+      pane(from, 1, 0, top);
+    });
     lid(b, "concrete", ring, top - 1.2, 0xb9b5ac);
     b.prism(ring, 0, top);
   }
 }
 
-/** The square stone rims over the open crowns of the two UOB towers. */
+/** The square stone rims over the open crowns of the two UOB towers, and the glass strips below. */
 function uobCrowns(b: City): void {
-  const stone = 0xd0c5b2;
+  const stone = 0xc6c1b6;
+  const [mx, mz] = middle(part("UOB Plaza Tower 1", (h) => h.b === 0 && h.t === 226));
+  for (const h of BUILDINGS.filter((a) => a.o === "UOB Plaza Tower 1" && a.b === 0 && a.t === 190))
+    for (const [p, q, l] of edges(ringOf(h))) {
+      const m: P2 = [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2];
+      const along: P2 = [(q[0] - p[0]) / l, (q[1] - p[1]) / l];
+      const out: P2 = [-along[1], along[0]];
+      if (l < 4 && out[0] * (m[0] - mx) + out[1] * (m[1] - mz) > 0)
+        pilaster(b, m, along, out, 8, 152, l * 0.6, 0.12, 0x6f8494, "glass");
+    }
   for (const [y0, y1, ring] of [
     [
       275,
@@ -461,9 +571,30 @@ function uobCrowns(b: City): void {
     b.prism(rim, y0, y1);
     // Between the stone corners the crown is open: a dark core stands well back in it.
     const core = inset(rim as P2[], 3.4) as Outline;
-    const low = y1 > 200 ? 260 : 148;
-    fronts(b, core, low, y0, BLANK, 6, 4, 0x6f6a60);
-    b.prism(core, low, y0);
+    const [low, sill] = y1 > 200 ? [260, 266] : [148, 150.5];
+    fronts(b, rim, low, sill, BLANK, 6, 4, stone);
+    lid(b, "concrete", rim, sill, 0xb5ac9a);
+    fronts(b, core, sill, y0, SMOKE, 1.5, 4, 0x4a4d4e);
+    b.prism(rim, low, sill);
+    b.prism(core, sill, y0);
+    // A drum behind the corners bows out under the rim of every side.
+    const half =
+      Math.hypot((rim[1] as P2)[0] - (rim[0] as P2)[0], (rim[1] as P2)[1] - (rim[0] as P2)[1]) / 2;
+    const [cx, cz] = middle(rim);
+    const r = half * 1.1;
+    b.lathe(
+      "metal",
+      cx,
+      cz,
+      [
+        [r - 0.6, y0 - 1.7],
+        [r, y0 - 1.7],
+        [r, y1 - 2.4],
+        [r - 3, y1 - 2.2],
+      ],
+      64,
+      0xb4b4ae,
+    );
   }
 }
 
@@ -1197,6 +1328,7 @@ export function buildSkyline(b: City): void {
   place(-437, 830, oneShenton);
   place(-165, 372, oueTower);
   place(-226, 108, maybank);
+  place(-245, 195, mypGardens);
   place(-253, 122, bankOfChina);
   place(-385, 240, rafflesPlace);
   place(-190, 430, oueBayfront);

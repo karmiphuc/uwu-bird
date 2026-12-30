@@ -1,6 +1,7 @@
 // Turns OpenStreetMap data of Marina Bay and the business district into what the game reads:
 //   src/world/data/city.json   buildings, bridges, trees, shoreline, and who-is-where grids
 //   assets/city/land.webp       ground map, 0.5 m a texel: distance to road (R), lawn (G), water (B)
+//   assets/city/horizon.webp   the tall buildings and hills 3 to 14 km away, as they stand round the horizon
 //   assets/city/farland.webp    8 km round it, 4 m a texel: roads (R), parks (G), distance to water (B)
 // node tools/osm/build.mjs [--fetch]     raw answers are kept in .tools/osm (not in git)
 // Data (c) OpenStreetMap contributors, ODbL 1.0. The origin is the Merlion; +X east, +Z south, metres.
@@ -18,6 +19,7 @@ const QUERIES = {
   core: `way["building"](B);relation["building"](B);way["building:part"](B);relation["building:part"](B);way["natural"="water"](B);relation["natural"="water"](B);way["natural"="coastline"](B);way["highway"~"^(motorway|trunk|primary|secondary|tertiary|pedestrian|footway)$"](B);way["leisure"="park"](B);nwr["tourism"~"attraction|artwork"](B);way["man_made"](B);way["attraction"](B);`,
   green: `node["natural"="tree"](B);way["natural"~"^(tree_row|wood|scrub|grassland)$"](B);way["leisure"~"^(garden|pitch|park|playground|swimming_pool)$"](B);relation["leisure"~"^(garden|pitch|park)$"](B);way["landuse"~"^(grass|forest|flowerbed|village_green|recreation_ground)$"](B);relation["landuse"~"^(grass|forest)$"](B);way["highway"~"^(residential|unclassified|service|living_street|motorway_link|trunk_link|primary_link|secondary_link|steps|cycleway)$"](B);way["place"="square"](B);`,
   far: `way["building"]["building:levels"~"^([2-9][0-9]|1[5-9])$"](B);way["building"]["height"~"^([6-9][0-9]|[1-3][0-9][0-9])"](B);way["natural"="coastline"](B);relation["natural"="water"](B);way["natural"="water"](B);`,
+  horizon: `way["building"]["building:levels"~"^([2-9][0-9]|1[0-9])$"](1.215,103.68,1.42,103.98);way["building"]["height"~"^([3-9][0-9]|[1-3][0-9][0-9])"](1.215,103.68,1.42,103.98);`,
   around: `way["building"](${AROUND});way["highway"~"^(motorway|trunk|primary|secondary|tertiary)$"](B);way["leisure"~"^(park|golf_course|pitch|garden)$"](B);way["landuse"~"^(forest|grass|recreation_ground|cemetery)$"](B);way["natural"~"^(wood|scrub)$"](B);`,
 };
 mkdirSync(RAW, { recursive: true });
@@ -25,7 +27,7 @@ const raw = {};
 for (const [name, q] of Object.entries(QUERIES)) {
   const file = `${RAW}/${name}.json`;
   if (!existsSync(file) || process.argv.includes("--fetch")) {
-    const data = `[out:json][timeout:120];(${q.replaceAll("B", name === "far" || name === "around" ? WIDE : CORE).replaceAll("(1.", "(1.")});out body geom;`;
+    const data = `[out:json][timeout:120];(${q.replaceAll("B", name === "far" || name === "around" ? WIDE : CORE).replaceAll("(1.", "(1.")});out ${name === "horizon" ? "tags bb" : "body geom"};`;
     const answer = await fetch("https://overpass-api.de/api/interpreter", {
       body: new URLSearchParams({ data }), headers: { "User-Agent": "city-map-script" }, method: "POST" });
     if (!answer.ok) throw new Error(`Overpass answered ${answer.status} for ${name}`);
@@ -204,10 +206,12 @@ const add = (item, ground) => {
   const kind = t.building ?? "";
   const pick = hash(cx, cz + 7);
   // Old terraces: small, low, long and narrow. They get tiled gables.
+  // Two plots at the river's bend carry one tall house, built by hand in quayside.ts.
+  if (cx > -600 && cx < -590 && cz > -173 && cz < -162 && item.area < 420) return;
   const terrace = !found && top <= 17 && item.area < 420 && item.area > 40 && outer.length <= 14 && (cx < -330 || kind === "shophouse") && item.e.type === "way" && !item.of;
   if (terrace) top = 7.4 + Math.floor(pick * 3) * 1.6;
   const style = found?.[1] ?? (terrace ? S.colonial : /apart|resid/.test(kind) ? S.flats : kind === "hotel" ? S.hotel : mat === "glass" ? (pick < 0.5 ? S.curtain : S.mullion) : tall ? [S.bands, S.punched, S.fins, S.grid, S.mullion, S.dark][Math.floor(pick * 6)] : top < 7 || item.area < 90 ? S.plain : [S.mall, S.fins, S.punched, S.bands][Math.floor(pick * 4)]);
-  const paint = ["#f0dcc4", "#dfe9e4", "#f4ead0", "#e9cfc4", "#dfe6f0", "#f3efe6", "#e6dcc0", "#cfe0dc"][Math.floor(pick * 8)];
+  const paint = cx > -616 && cx < -585 && cz > -200 && cz < -173 ? "#cbcac2" : ["#f0dcc4", "#dfe9e4", "#f4ead0", "#e9cfc4", "#dfe6f0", "#f3efe6", "#e6dcc0", "#cfe0dc"][Math.floor(pick * 8)];
   const tag = colourOf(t["building:colour"] ?? item.of?.t["building:colour"]);
   const tint = found?.[2] ?? (tag !== undefined ? lighten(tag) : terrace ? paint : ["#e6e0d4", "#d9dcdc", "#efe9dd", "#cfd6d8", "#e2d4c2"][Math.floor(pick * 5)]);
   // Which building a part belongs to: src/render/city/looks.ts knows the towers by this name.
@@ -282,14 +286,18 @@ const black = (s) => `<g fill="#000" stroke="#000">${s}</g>`;
 const white = (s) => `<g fill="#fff" stroke="none">${s}</g>`;
 const pierArt = piers.map((e) => (closed(e) ? poly(shape(e)) : `<path d="${d(line(e))}" fill="none" stroke-width="4"/>`)).join("");
 const water = await raster(LAND, N, white(waters.map(poly).join("")) + black(pierArt));
-const road = await raster(LAND, N, `<g fill="none" stroke="#fff">${roads.map((e) => stroke(e)).join("")}</g>`);
+// The wide mouth of the road between the club's car park and the frangipani.
+const ROUND = [[-314.6, -282], [-315, -262], [-316, -246], [-317, -237], [-323.5, -236], [-324.4, -250], [-326.5, -262], [-329, -282]];
+const road = await raster(LAND, N, `<g fill="none" stroke="#fff">${roads.map((e) => stroke(e)).join("")}</g>` + white(poly({ holes: [], outers: [ROUND] })));
 const greens = things.filter((e) => ["park", "garden", "pitch"].includes(e.tags?.leisure) || ["grass", "forest", "flowerbed", "recreation_ground", "village_green"].includes(e.tags?.landuse) || ["wood", "scrub", "grassland", "park"].includes(e.tags?.natural));
 const built = [...outlines, ...parts.filter((p) => !p.of && num(p.t.min_height) < 3)];
 const buildingArt = built.map((o) => poly({ holes: o.holes, outers: [o.outer] })).join("");
 const notLawn = black(buildingArt + plaza.map((e) => poly(shape(e))).join("") + pierArt) + `<g stroke="#000" fill="none">${roads.map((e) => stroke(e, 5)).join("")}${walks.map((e) => stroke(e)).join("")}</g>`;
 // Merlion Park is paved up to the water.
 const PARK = [[-34, -26], [36, -26], [36, 14], [14, 30], [-6, 60], [-34, 60]];
-const lawn = await raster(LAND, N, white(greens.map(shape).map(poly).join("")) + notLawn + black(poly({ holes: [], outers: [PARK] })));
+// Grass the map does not know, by the Padang: beside the club's car park, under the frangipani, before the museum.
+const BEDS = [[[-307.5, -278], [-313.2, -277], [-314.4, -262], [-313.4, -246], [-311.2, -244], [-311.4, -266]], [[-322.8, -233], [-324.2, -243], [-325.6, -254], [-333, -261], [-347.5, -259], [-347.5, -253], [-335, -254], [-329.4, -249], [-327, -233]], [[-336, -227], [-341, -222], [-351, -216], [-349, -207], [-341, -205], [-334, -212]]];
+const lawn = await raster(LAND, N, white(greens.map(shape).map(poly).join("")) + notLawn + black(poly({ holes: [], outers: [PARK] })) + BEDS.map((ring) => white(poly({ holes: [], outers: [ring] }))).join(""));
 const solid = await raster(LAND, N, white(buildingArt));
 // Empty ground far from any house, road or walk is grass: the reclaimed land south of the towers.
 const busy = await raster(LAND, N, white(buildingArt) + `<g stroke="#fff" fill="none">${roads.map((e) => stroke(e)).join("")}</g>` + white(plaza.map((e) => poly(shape(e))).join("")));
@@ -391,7 +399,7 @@ const paint = roads.filter((e) => ["motorway", "trunk", "primary", "secondary", 
 const cell = (m, x, z) => { const [i, j] = [Math.floor((x - LAND.x) * 2), Math.floor((z - LAND.z) * 2)]; return i >= 0 && j >= 0 && i < half && j < half ? m.real[j * half + i] : -99; };
 const blocked = (x, z) => { const [i, j] = [Math.floor((x - LAND.x) * 4), Math.floor((z - LAND.z) * 4)]; return i < 8 || j < 8 || i >= N - 8 || j >= N - 8 || [[0, 0], [7, 0], [-7, 0], [0, 7], [0, -7]].some(([a, b]) => solid[(j + b) * N + i + a]); };
 const trees = [];
-const PADANG = [[-309, -254], [-338, -254], [-331, -231], [-289, -189]];
+const PADANG = [[-312.6, -256.4], [-346.2, -231.4], [-333.4, -220.8], [-303.4, -230.6], [-287, -204], [-289, -189], [-352, -221], [-318, -207]];
 const near = new Map();
 const plant = (x, z, kind, gap) => {
   if (x > -180 && x < -85 && z > 185 && z < 310) kind = 2; // the great dark crowns behind Clifford Square
@@ -418,6 +426,36 @@ for (let x = LAND.x; x < LAND.x + LAND.size; x += 9) for (let z = LAND.z; z < LA
 // ---- the town beyond ----------------------------------------------------------------------------
 const beyond = [...new Map([...raw.far, ...raw.around].filter((e) => e.type === "way" && e.tags?.building && e.tags.building !== "roof").map((e) => [e.id, e])).values()].map((e) => ({ ring: thin(open(line(e)), 1.5), t: e.tags })).filter(({ ring }) => { const [x, z] = centre(ring); return ring.length > 2 && Math.abs(area(ring)) > 45 && !(x > -889 && x < 1780 && z > -846 && z < 1144); })
   .map(({ ring, t }) => ({ s: /resid|apart/.test(t.building) ? S.flats : [S.bands, S.punched, S.curtain, S.hotel][Math.floor(hash(ring[0][0], ring[0][1]) * 4)], t: r1(num(t.height) || num(t["building:levels"]) * 3.1 || (/resid|apart/.test(t.building) ? 34 : Math.abs(area(ring)) < 350 ? 10 : 12 + hash(ring[0][1], ring[0][0]) * 14)), p: flat(ring, 1.5) }));
+
+// ---- the horizon --------------------------------------------------------------------------------
+// What stands beyond the ground we draw, seen from the Merlion: u = compass angle, v = height over distance.
+// Red: a building and how clear it is in the haze. Green: its brightness. Blue: hills, trees and cranes.
+{
+  const [W, H, TOP] = [8192, 128, 0.05];
+  const px = (x, z) => (((Math.atan2(x, z) / (2 * Math.PI)) % 1) + 1) % 1 * W;
+  const row = (up) => H - (up / TOP) * H;
+  const blocks = raw.horizon.map((e) => {
+    const [ax, az] = xz({ lat: e.bounds.minlat, lon: e.bounds.minlon }); const [bx, bz] = xz({ lat: e.bounds.maxlat, lon: e.bounds.maxlon });
+    const [x, z] = [(ax + bx) / 2, (az + bz) / 2]; const far = Math.hypot(x, z);
+    return { far, h: num(e.tags.height) || num(e.tags["building:levels"]) * 3.1, u: px(x, z), w: ((Math.hypot(bx - ax, bz - az) * 0.6) / far / (2 * Math.PI)) * W };
+  }).filter((o) => o.far > 3350 && o.far < 14000 && o.h > 20).sort((a, b) => b.far - a.far);
+  const town = blocks.map((o) => {
+    const [clear, light] = [Math.exp(-(o.far - 3000) / 7500), 0.62 + 0.38 * hash(o.u, o.far)];
+    const top = row(o.h / o.far);
+    return `<rect x="${o.u - o.w / 2}" y="${top}" width="${o.w}" height="${H - top}" fill="rgb(${Math.round(clear * 255)},${Math.round(light * 255)},0)"/><rect x="${o.u - o.w / 2}" y="${top}" width="${o.w * 0.35}" height="${H - top}" fill="rgb(${Math.round(clear * 255)},${Math.round(light * 190)},0)"/>`;
+  }).join("");
+  // Ridges by their real place and height: Faber, Telok Blangah, Kent Ridge, Bukit Timah, Gombak, Sentosa's two.
+  const ridges = [[1.2725, 103.8175, 105, 520], [1.279, 103.805, 88, 420], [1.2815, 103.7885, 72, 650], [1.3546, 103.7764, 163, 900], [1.359, 103.76, 133, 600], [1.2555, 103.8175, 58, 420], [1.249, 103.833, 80, 380]].map(([lat, lon, h, wide]) => { const [x, z] = xz({ lat, lon }); const far = Math.hypot(x, z); return { far, h, u: px(x, z), w: (wide / far / (2 * Math.PI)) * W }; });
+  let path = `M0 ${H}`;
+  for (let u = 0; u <= W; u += 4) { const wood = 0.0042 + 0.0011 * Math.sin(u * 0.021) + 0.0007 * hash(u, 3); path += `L${u} ${row(Math.max(wood, ...ridges.map((r) => (r.h / r.far) * Math.exp(-(((u - r.u) / r.w) ** 2)) + 0.0006 * hash(u, 5))))}`; }
+  const [near, far] = [xz({ lat: 1.272, lon: 103.79 }), xz({ lat: 1.283, lon: 103.765 })];
+  const cranes = Array.from({ length: 30 }, (_, i) => { const t = i / 29; const [x, z] = [near[0] + (far[0] - near[0]) * t, near[1] + (far[1] - near[1]) * t]; const [u, y] = [px(x, z), row(118 / Math.hypot(x, z))]; return `<path d="M${u} ${H}V${y}M${u} ${y + 6}L${u + 7} ${y + 2}" stroke="#00f" stroke-width="1.1" fill="none"/>`; }).join("");
+  const layer = async (s) => sharp(Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}"><rect width="100%" height="100%"/>${s}</svg>`)).removeAlpha().raw().toBuffer();
+  const [a, b] = [await layer(town), await layer(`${cranes}<path d="${path}L${W} ${H}Z" fill="#00f"/>`)];
+  for (let i = 0; i < a.length; i += 3) a[i + 2] = b[i + 2];
+  await sharp(a, { raw: { channels: 3, height: H, width: W } }).webp({ lossless: true }).toFile("assets/city/horizon.webp");
+  console.log({ horizon: blocks.length });
+}
 
 writeFileSync("src/world/data/city.json", JSON.stringify({ about: "(c) OpenStreetMap contributors, ODbL 1.0. Made by tools/osm/build.mjs", beyond, bridges, buildings, far: FAR, grass: runs(maps.grass, 0), heroes, land: LAND, paint, quays, road: runs(maps.road, 0), trees, water: runs(maps.water, 0) }));
 console.log({ beyond: beyond.length, bridges: bridges.length, buildings: buildings.length, heroes: Object.keys(heroes), quays: quays.length, sea: filled, trees: trees.length / 3, treesOnTheMap: mapped });

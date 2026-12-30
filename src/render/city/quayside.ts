@@ -8,7 +8,7 @@ import { shopSign, shutter, windowCell } from "./atlas.js";
 import { rand } from "./builder.js";
 import { type City, stool, table } from "./furniture.js";
 import { outward } from "./shapes.js";
-import { bicycle, lamp, shrub } from "./street.js";
+import { HATCH, SEDAN, bicycle, car, lamp, shrub } from "./street.js";
 import { tileOf } from "./towers.js";
 
 const V = (x: number, y: number, z: number): Vector3 => new Vector3(x, y, z);
@@ -41,8 +41,15 @@ const SHUTTERS = [0x2f7d74, 0x8c3b2e, 0x2f5d8a, 0x56743a, 0xd9a441, 0x256b8f, 0x
 const CLOTH = [0xb8352b, 0x2f6d73, 0xe9e2d0, 0x35543f, 0xd58a2c] as const;
 
 /** The street face of a terrace house. Local frame: the wall is z = 0 and faces +Z, `w` wide. */
-function shopfront(b: City, w: number, eaves: number, i: number, paint: number, id: string): void {
-  const louvre = SHUTTERS[i % SHUTTERS.length] as number;
+function shopfront(
+  b: City,
+  w: number,
+  eaves: number,
+  i: number,
+  paint: number,
+  id: string,
+  louvre = SHUTTERS[i % SHUTTERS.length] as number,
+): void {
   const cloth = CLOTH[(i * 3) % CLOTH.length] as number;
   const ground = 4;
   b.face("plaster", V(-w / 2, 0, 0.04), V(w, 0, 0), V(0, eaves, 0), paint);
@@ -156,15 +163,78 @@ function parasol(b: City, x: number, z: number, yaw: number, i: number): void {
   });
 }
 
+/** The houses at the river's bend: grey, with green shutters. */
+const nearEnd = (p: readonly number[]): boolean =>
+  (p[1] as number) < -174 && (p[1] as number) > -205;
+/** Four storeys over two plots, brown on its long side, white bands and red-brown windows in front. */
+function tallHouse(b: City): void {
+  const ring = outward([
+    [-584.1, -176.1],
+    [-581.7, -165.8],
+    [-608.1, -159.1],
+    [-609.3, -169.5],
+  ]);
+  const top = 17;
+  b.district = tileOf("near", -596, -168, 128);
+  ring.forEach((p, k) => {
+    const q = ring[(k + 1) % ring.length] as P2;
+    const long = Math.hypot(q[0] - p[0], q[1] - p[1]);
+    b.at((p[0] + q[0]) / 2, 0, (p[1] + q[1]) / 2, Math.atan2(p[1] - q[1], q[0] - p[0]), () => {
+      const w = long / 2;
+      const broad = long > 15;
+      b.face("plaster", V(-w, 0, 0), V(long, 0, 0), V(0, top, 0), broad ? 0x6d5852 : 0xe9e7e2);
+      if (broad) return;
+      for (let f = 0; f < 4; f += 1) {
+        const y = 1 + f * 4;
+        for (const x of [-w * 0.48, w * 0.48]) {
+          b.box("wood", x, y + 0.3, 0.02, w * 0.84, 2.1, 0.12, { color: 0x6b3c34 });
+          for (let n = 0; n < 4; n += 1)
+            b.panel(
+              "windows",
+              x + (n - 1.5) * w * 0.2,
+              y + 1.35,
+              0.1,
+              w * 0.17,
+              1.8,
+              windowCell(n + f * 4),
+              { color: 0x8d8685 },
+            );
+        }
+      }
+      for (const x of [-w, w]) b.box("plaster", x, 0, 0.1, 0.4, top, 0.3, { color: 0x4a3f3d });
+    });
+  });
+  b.poly(
+    "concrete",
+    ring.map(([x, z]) => V(x, top, z)),
+    0x8d8a86,
+  );
+  // A dark roof terrace under its own shade.
+  b.at(-598, top, -166.5, 0.25, () => {
+    b.box("metal", 0, 2.6, 0, 19, 0.25, 9.4, { color: 0x3a3d3c });
+    b.box("plain", 3, 0, 0, 10, 2.6, 7, { color: 0x4a3230 });
+    for (const x of [-9, 0, 9])
+      for (const z of [-4.4, 4.4]) b.box("metal", x, 0, z, 0.16, 2.6, 0.16, { color: 0x3a3d3c });
+  });
+  b.prism(ring, 0, top + 2.8);
+}
+
 function boatQuay(b: City): void {
+  tallHouse(b);
   let i = 0;
   for (const { h, p, x0, z0 } of houses) {
-    if (h.old !== 1 || x0 < -640 || x0 > -535 || z0 < -185 || z0 > 80) continue;
+    if (h.old !== 1 || x0 < -640 || x0 > -535 || z0 < -210 || z0 > 80) continue;
     const ring = outward(
       Array.from({ length: p.length / 2 }, (_, k) => [p[k * 2], p[k * 2 + 1]] as P2),
     );
-    ring.forEach((a, k) => {
+    // A long wall at the river's bend is a row of fronts.
+    const fronts = ring.flatMap((a, k): [P2, P2][] => {
       const c = ring[(k + 1) % ring.length] as P2;
+      const n = nearEnd(p) ? Math.max(1, Math.round(Math.hypot(c[0] - a[0], c[1] - a[1]) / 6)) : 1;
+      const at = (t: number): P2 => [a[0] + (c[0] - a[0]) * t, a[1] + (c[1] - a[1]) * t];
+      return Array.from({ length: n }, (_, j) => [at(j / n), at((j + 1) / n)]);
+    });
+    fronts.forEach(([a, c]) => {
       const long = Math.hypot(c[0] - a[0], c[1] - a[1]);
       if (long < 3.4 || long > 9) return;
       const [nx, nz] = [-(c[1] - a[1]) / long, (c[0] - a[0]) / long];
@@ -172,7 +242,17 @@ function boatQuay(b: City): void {
       if (!open(mx + nx * 1.5, mz + nz * 1.5) || !open(mx + nx * 5, mz + nz * 5)) return;
       i += 1;
       b.district = tileOf("near", mx, mz, 128);
-      b.at(mx, 0, mz, Math.atan2(nx, nz), () => shopfront(b, long, h.t, i, h.c, String(i)));
+      b.at(mx, 0, mz, Math.atan2(nx, nz), () =>
+        shopfront(
+          b,
+          long,
+          h.t,
+          i,
+          h.c,
+          String(i),
+          nearEnd(p) ? (i % 2 ? 0x8fb894 : 0x7cb8a4) : undefined,
+        ),
+      );
       // The riverside: parasols where there is paving in front.
       const [px, pz] = [mx + nx * 6.4, mz + nz * 6.4];
       const clear = [0, 1.6, -1.6].every(
@@ -193,7 +273,7 @@ function sheds(b: City): void {
   let i = 0;
   for (const line of QUAYS)
     for (const [x, z, dx, dz] of along(line, 5.6)) {
-      if (x < -640 || x > -470 || z < -170 || z > 90) continue;
+      if (x < -640 || x > -470 || z < -212 || z > 90) continue;
       // The land lies on the side away from (dz, -dx).
       const at = (d: number, s = 0): P2 => [x - dz * d + dx * s, z + dx * d + dz * s];
       const [px, pz] = at(2.6);
@@ -339,7 +419,168 @@ function crowNest(b: City): void {
   b.perch("crow-nest", x, y, z, 0, "The crow's nest");
 }
 
+/** Flat paint on the ground: a car park, a line, an arrow. */
+function marking(b: City, ring: readonly P2[], y: number, color: number): void {
+  b.poly(
+    "paint",
+    outward(ring).map(([x, z]) => V(x, y, z)),
+    color,
+  );
+}
+/** A clipped hedge along a line of points. */
+function hedge(b: City, line: readonly P2[], wide: number, high: number): void {
+  for (const [i, p] of line.slice(0, -1).entries()) {
+    const q = line[i + 1] as P2;
+    const [dx, dz] = [q[0] - p[0], q[1] - p[1]];
+    const long = Math.hypot(dx, dz);
+    b.at((p[0] + q[0]) / 2, 0, (p[1] + q[1]) / 2, Math.atan2(-dz, dx), () => {
+      b.box("plain", 0, 0, 0, long, high * 0.86, wide * 0.8, { color: 0x2f3d1a });
+      b.solid(0, 0, 0, long, high, wide);
+      const n = Math.ceil(long / 0.55);
+      for (let k = 0; k < n; k += 1)
+        for (const side of [-1, 1])
+          shrub(
+            b,
+            ((k + 0.5) / n - 0.5) * long,
+            high * 0.14,
+            side * wide * 0.24,
+            high * 0.92,
+            [0xb9c98a, 0xa9bb78, 0xc6cf92][(k + i) % 3] as number,
+            k * 2 + side + i * 31,
+          );
+    });
+  }
+}
+/** The Padang's near corner, measured from a photograph: the club's car park between hedges, white
+ * frangipani beds along the road, arrows on it, and tall lamps. */
+function padang(b: City): void {
+  b.district = "near-padang";
+  hedge(
+    b,
+    [
+      [-274, -251.4],
+      [-281.4, -256],
+      [-307.2, -273.2],
+      [-311.2, -267.6],
+      [-311.9, -259.5],
+    ],
+    1.1,
+    1.15,
+  );
+  const lot: P2[] = [
+    [-306.6, -271.4],
+    [-295, -263.4],
+    [-303.6, -247.6],
+    [-300.6, -236],
+    [-306.5, -234],
+    [-311, -247],
+    [-311, -266],
+  ];
+  marking(b, lot, 0.012, 0x4b4c4e);
+  // Nose to tail with the wall of the club.
+  const yaw = Math.atan2(-0.869, -0.495);
+  for (const [i, [x, z, paint]] of (
+    [
+      [-297.4, -263.2, 0x9fb0b8],
+      [-300.6, -259.6, 0xeceeee],
+      [-302.6, -256.6, 0x1d2022],
+      [-309, -256.6, 0x22262a],
+      [-309.2, -260.2, 0x5a5f63],
+      [-309.4, -263, 0xe7e9ea],
+      [-304.2, -268.4, 0xdfe2e3],
+      [-307.2, -269.2, 0x1f2528],
+      [-302.6, -238.4, 0xe9ebeb],
+      [-303.6, -241.2, 0xd5d8d9],
+      [-304.6, -244, 0x9a8a72],
+      [-308.6, -250.2, 0x23272b],
+    ] as const
+  ).entries())
+    car(b, x, z, yaw + (i % 3 === 1 ? Math.PI : 0), paint, i % 4 === 2 ? HATCH : SEDAN, false);
+  // Frangipani in two rows, white with flowers.
+  const bed: P2[] = [
+    [-324.4, -234],
+    [-325.2, -242],
+    [-327, -252],
+    [-333.8, -258],
+    [-347, -255.6],
+  ];
+  let n = 0;
+  for (const [x, z, dx, dz] of along(bed.flat(), 1.7))
+    for (const row of [0, 2.1]) {
+      n += 1;
+      const [px, pz] = [x - dz * row * -1, z + dx * row * -1];
+      const size = 2 + rand(n, 5) * 0.7;
+      shrub(b, px, 0, pz, size, 0xd4deae, n);
+      b.solid(px, 0, pz, 1.3, size * 0.8, 1.3);
+      for (let k = 0; k < 16; k += 1) {
+        const [a, e] = [rand(n, k, 6) * TAU, rand(n, k, 7) * 1.35];
+        const at = V(Math.cos(a) * Math.cos(e), Math.sin(e), Math.sin(a) * Math.cos(e));
+        const c = V(px, size * 0.42, pz).addScaledVector(at, size * 0.5);
+        const u = V(-Math.sin(a), 0, Math.cos(a)).multiplyScalar(0.08);
+        const v = at.clone().cross(u).normalize().multiplyScalar(-0.08);
+        b.quad(
+          "plain",
+          [
+            c.clone().sub(u).sub(v),
+            c.clone().add(u).sub(v),
+            c.clone().add(u).add(v),
+            c.clone().sub(u).add(v),
+          ],
+          [
+            [0, 0],
+            [1, 0],
+            [1, 1],
+            [0, 1],
+          ],
+          0xf6f3e6,
+          [at, at, at, at],
+        );
+      }
+    }
+  hedge(
+    b,
+    [
+      [-329, -230.6],
+      [-337.6, -235.4],
+    ],
+    1.4,
+    0.9,
+  );
+  // White gate posts before the museum's lawn.
+  for (const [x, z] of [
+    [-339.9, -239],
+    [-346.2, -237],
+  ] as const) {
+    b.box("plaster", x, 0, z, 1.1, 2, 1.1, { color: 0xf1efe8 });
+    b.box("plaster", x, 2, z, 1.4, 0.2, 1.4, { color: 0xf1efe8 });
+    b.solid(x, 0, z, 1.2, 2.2, 1.2);
+  }
+  b.box("plaster", -343, 0, -238, 5.2, 0.9, 0.35, { color: 0xeeebe3, yaw: 0.31 });
+  for (const [x, z, toX, toZ] of [
+    [-318.1, -271.5, 0.02, -1],
+    [-321.1, -272, 0.02, -1],
+    [-320.5, -249.7, 0.12, 1],
+  ] as const) {
+    const at = (side: number, on: number): P2 => [
+      x + toX * on - toZ * side,
+      z + toZ * on + toX * side,
+    ];
+    marking(b, [at(-0.09, -1.6), at(0.09, -1.6), at(0.09, 0.5), at(-0.09, 0.5)], 0.02, 0xe4e1d6);
+    marking(b, [at(-0.36, 0.5), at(0.36, 0.5), at(0, 1.7)], 0.02, 0xe4e1d6);
+  }
+  for (const [x, z, h, yawTo] of [
+    [-311.6, -274.6, 9, -1.4],
+    [-314.8, -259.8, 8.5, -1.4],
+    [-303.6, -273.2, 7, 0],
+    [-294, -266.6, 6.4, 0],
+    [-284.5, -260.2, 6.4, 0],
+    [-328.8, -277, 8.5, 1.5],
+  ] as const)
+    lamp(b, x, z, yawTo, h);
+}
+
 export function buildQuayside(b: City): void {
+  padang(b);
   boatQuay(b);
   sheds(b);
   lamps(b);

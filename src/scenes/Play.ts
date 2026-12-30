@@ -145,6 +145,9 @@ export class Play extends Scene<GameState, IPhysicsContext> {
       }
       camera.position.copy(eye).addScaledVector(back, room);
       camera.lookAt(eye.x - back.x, eye.y - back.y, eye.z - back.z);
+      // With nothing close, a farther near plane: 5 cm leaves far towers no depth to tell a band from its wall.
+      const { x, y, z } = camera.position;
+      camera.near = room > 0.9 && y > 1.5 && !insideSolid(city, x, y, z, 0.9) ? 0.4 : 0.05;
       const fov = 58 + clamp(flight.speed - 9, 0, 14) * 1.3;
       camera.fov = MathUtils.damp(camera.fov, fov, 5, dt);
       camera.updateProjectionMatrix();

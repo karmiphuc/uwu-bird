@@ -267,25 +267,27 @@ function fullertonHotel(b: City): void {
   band(b, grow(last, 0.6), eaves + 15, eaves + 15.5, white);
   b.prism(inner, eaves + 0.5, eaves + 11);
   b.prism(last, eaves + 11, eaves + 15);
-  // The little lighthouse tower on the roof.
-  b.at(-161, eaves + 15.5, 68, 0, () => {
-    b.box("plaster", 0, 0, 0, 7.5, 8, 7.5, { color: white });
-    for (const yaw of [0, HALF, Math.PI, -HALF])
-      for (const x of [-2, 0, 2])
-        b.panel(
-          "windows",
-          Math.cos(yaw) * x + Math.sin(yaw) * 3.78,
-          4,
-          -Math.sin(yaw) * x + Math.cos(yaw) * 3.78,
-          1.1,
-          3.4,
-          windowCell(x + 5),
-          { color: 0x8a9696, yaw },
-        );
-    b.box("plaster", 0, 8, 0, 8.6, 0.5, 8.6, { color: white });
+  // The pavilion on the roof: tall windows between pilasters, a pediment to each side, a white cap.
+  const crest = eaves + 15.5;
+  gable(b, -161, 68, 0, 10.4, 15, crest + 6.6, 2.3, 0xd6d2c6, white, false, "concrete");
+  b.at(-161, crest, 68, 0, () => {
+    b.box("plaster", 0, 0, 0, 9, 6.2, 14, { color: white });
+    b.box("plaster", 0, 6.2, 0, 10.2, 0.5, 15.2, { color: white });
+    for (const side of [-1, 1])
+      for (let k = 0; k < 5; k += 1) {
+        const z = (k - 2) * 2.7;
+        b.panel("windows", side * 4.53, 3.3, z, 1.5, 4, windowCell(k + 5), {
+          color: 0x8a9696,
+          yaw: side * HALF,
+        });
+        b.box("plaster", side * 4.6, 0, z + 1.35, 0.4, 6.2, 0.5, { color: white });
+        b.box("plaster", side * 4.6, 0, z - 1.35, 0.4, 6.2, 0.5, { color: white });
+      }
+    b.box("plaster", 0, 6.7, 0, 5.6, 1.8, 5.6, { color: white });
     b.box("plaster", 0, 8.5, 0, 5, 2.4, 5, { color: white });
     b.box("plaster", 0, 10.9, 0, 5.8, 0.4, 5.8, { color: white });
-    b.solid(0, 0, 0, 8, 11.3, 8);
+    b.solid(0, 0, 0, 10.2, 6.7, 15.2);
+    b.solid(0, 6.7, 0, 5.8, 4.6, 5.8);
     b.perch("fullerton-tower", 0, 11.32, 0, HALF, "Little white tower of the Fullerton");
   });
   b.perch("fullerton-ledge", -139, base - 0.28, 30, HALF);
@@ -793,6 +795,8 @@ function victoria(b: City): void {
   const white = 0xf3f1ea;
   fronts(b, ring, 0, 6.5, 12, 4, 6.5, white);
   fronts(b, ring, 6.5, 14.5, NICHES, 3.6, 8, white);
+  // The street storey is of grey stone, and plain cloth hangs between the pillars above it.
+  band(b, grow(ring, 0.12), 0, 1.4, 0xb4b3ae, false);
   band(b, grow(ring, 0.5), 6.2, 6.7, 0xfbf9f3, false);
   band(b, grow(ring, 0.9), 14.5, 15.3, 0xfbf9f3, false);
   b.prism(ring, 0, 15.3);
@@ -812,6 +816,8 @@ function victoria(b: City): void {
       gable(b, x, -15, HALF, 11, 7.6, 15.3, 3, TILE, white);
     }
     gable(b, 21, 49, HALF, 7, 9, 15.3, 3.4, TILE, white);
+    for (const [i, hue] of [0xb3202c, 0xb3202c, 0xd9b233].entries())
+      b.box("plain", -4 + i * 4.2, 7.6, -20.4, 2.2, 5.6, 0.1, { color: hue });
   });
   b.at(-307, 0, -153, yaw, () => {
     b.box("plaster", 0, 0, 0, 8.6, 33, 8.6, { color: white });
@@ -1145,13 +1151,21 @@ function cricketClub(b: City): void {
       return ring;
     };
     for (const [x0, x1] of [
-      [-43, -18],
+      [-40, -18],
       [9, 36],
     ] as const) {
       const ring = block(x0, -11.5, x1, 6.6, 5.4);
       band(b, grow(ring, 0.5), 5.2, 5.6, 0xd6d0c2, false);
       band(b, grow(ring, 0.15), 5.6, 6.3, 0xd6d0c2);
       lid(b, "concrete", inset(ring as P2[], 0.4), 6.33, 0x7d6558);
+      // Tables on the roof terrace.
+      for (let k = 0; k < 14; k += 1) {
+        const [tx, tz] = [x0 + 3 + (k % 7) * ((x1 - x0 - 6) / 6), -8 + Math.floor(k / 7) * 6];
+        b.box("wood", tx, 7.02, tz, 1, 0.06, 1, { color: 0x5b3f30 });
+        b.box("wood", tx, 6.33, tz, 0.1, 0.7, 0.1, { color: 0x3a2a22 });
+        for (const side of [-0.95, 0.95])
+          b.box("wood", tx + side, 6.33, tz, 0.5, 0.85, 0.5, { color: 0x4a3328 });
+      }
       // Green blinds under a lean-to of tin.
       const [m, long] = [(x0 + x1) / 2, x1 - x0 - 4];
       b.box("plain", m, 2, -14, long, 2.1, 0.12, { color: 0x2c5145 });

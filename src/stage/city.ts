@@ -212,7 +212,7 @@ class CityStage extends Scene<StageState> {
     if (query.has("lamps")) for (const w of SLEEPER_WINDOWS) city.setLamp(w.id, true);
     const camera = ctx.camera as PerspectiveCamera;
     camera.fov = 55;
-    camera.near = 0.08;
+    camera.near = query.has("near") ? 0.08 : 0.4;
     camera.far = 4000;
     camera.updateProjectionMatrix();
     ctx.add(camera);

@@ -18,6 +18,8 @@ export interface IBuilding {
   readonly rh?: number;
   readonly rd?: number;
   readonly rc?: number;
+  /** Heights between which the walls are left out for a front made by hand. */
+  readonly cut?: readonly [number, number];
   /** An old terrace house. */
   readonly old?: number;
   readonly p: readonly number[];

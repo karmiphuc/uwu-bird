@@ -1,22 +1,33 @@
 // The real ground of Marina Bay, drawn from the distance map tools/osm/build.mjs makes: asphalt,
 // paving and lawn with exact edges, kerbs and yellow lines, quay walls, lane paint and bridges.
-import { BufferGeometry, Float32BufferAttribute, Mesh, PlaneGeometry, Vector3 } from "three";
 import {
+  BackSide,
+  BufferGeometry,
+  CylinderGeometry,
+  Float32BufferAttribute,
+  Mesh,
+  PlaneGeometry,
+  Vector3,
+} from "three";
+import {
+  cameraPosition,
   float,
   fract,
   fwidth,
   max,
   mix,
   normalMap,
+  positionLocal,
   positionWorld,
   saturate,
   smoothstep,
   step,
   texture,
+  uv,
   vec2,
   vec3,
 } from "three/tsl";
-import { MeshPhysicalNodeMaterial } from "three/webgpu";
+import { MeshBasicNodeMaterial, MeshPhysicalNodeMaterial } from "three/webgpu";
 import { BRIDGES, FAR, LAND, PAINT, QUAYS, isWater } from "../../world/land.js";
 import { MERLION } from "../../world/layout.js";
 import type { City } from "./furniture.js";
@@ -75,7 +86,7 @@ function groundMaterial(t: CityTextures, shore: boolean): MeshPhysicalNodeMateri
   const yellow = band(road, 0.3, 0.4).add(band(road, 0.52, 0.62));
   colour = mix(colour, vec3(0.72, 0.5, 0.06), yellow.mul(0.8).mul(step(0.3, patches)));
   // A coping of pale granite along the water.
-  colour = mix(colour, vec3(0.55, 0.53, 0.49), band(water, -0.55, 0.4).mul(float(1).sub(onRoad)));
+  colour = mix(colour, vec3(0.34, 0.33, 0.31), band(water, -0.45, 0.4).mul(float(1).sub(onRoad)));
   const worn = float(1).sub(smoothstep(0.4, 0.78, patches).mul(0.26));
   material.colorNode = colour.mul(worn);
   material.roughnessNode = mix(mix(float(0.8), float(0.95), onLawn), float(0.88), onRoad).sub(
@@ -113,6 +124,57 @@ function farMaterial(t: CityTextures): MeshPhysicalNodeMaterial {
   material.opacityNode = step(map.b, 128 / 255);
   material.alphaTest = 0.5;
   return material;
+}
+
+/** The rest of the city, painted on a ring that goes with the lens: far off, nobody sees it is flat. */
+function horizon(t: CityTextures): Mesh {
+  const material = new MeshBasicNodeMaterial({
+    depthWrite: false,
+    fog: false,
+    side: BackSide,
+    transparent: true,
+  });
+  const ray = positionWorld.sub(cameraPosition);
+  // The picture was taken at the water's edge; a lens high up looks down on the same houses.
+  const up = ray.y.div(vec2(ray.x, ray.z).length()).add(cameraPosition.y.div(5500)).div(0.05);
+  const seen = texture(t["horizon.webp"], vec2(uv().x, saturate(up)));
+  const above = smoothstep(-0.02, 0.02, up).mul(float(1).sub(step(0.985, up)));
+  const house = vec3(0.52, 0.53, 0.53).mul(seen.g);
+  let colour = mix(vec3(0.2, 0.27, 0.27), house, step(0.05, seen.r));
+  let cover = max(seen.r.mul(0.88), seen.b.mul(0.7)).mul(above);
+  // A lens high up sees over the first houses to those behind: woods, and nearer rows of the same
+  // picture turned a little, wherever the map has land.
+  const flat = vec2(ray.x, ray.z).length();
+  const high = smoothstep(35, 110, cameraPosition.y);
+  const dry = (far: number) => {
+    const p = cameraPosition.add(ray.div(flat).mul(far));
+    const at = vec2(p.x.sub(FAR.x).div(FAR.size), float(1).sub(p.z.sub(FAR.z).div(FAR.size)));
+    return step(texture(t["farland.webp"], at).b, 128 / 255).mul(high);
+  };
+  const woods = dry(3900).mul(step(ray.y.div(flat), cameraPosition.y.div(-5500)));
+  colour = mix(colour, vec3(0.2, 0.25, 0.23), woods);
+  cover = max(cover, woods.mul(0.72));
+  for (const [far, turn] of [
+    [4900, 0.31],
+    [4350, 0.57],
+    [3850, 0.79],
+    [3450, 0.13],
+  ] as const) {
+    const y = ray.y.div(flat).add(cameraPosition.y.div(far)).div(0.036);
+    const row = texture(t["horizon.webp"], vec2(uv().x.mul(0.8).add(turn), saturate(y)));
+    const here = step(0.05, row.r).mul(step(0, y)).mul(step(y, 0.98)).mul(dry(far));
+    colour = mix(colour, vec3(0.5, 0.49, 0.47).mul(row.g), here);
+    cover = mix(cover, float(1.12 - far / 14000), here);
+  }
+  material.colorNode = colour;
+  material.opacityNode = cover;
+  material.positionNode = positionLocal.add(vec3(cameraPosition.x, 0, cameraPosition.z));
+  const ring = new Mesh(new CylinderGeometry(3380, 3380, 900, 256, 1, true), material);
+  ring.name = "city:farland|horizon";
+  ring.position.y = 60;
+  ring.frustumCulled = false;
+  ring.renderOrder = -0.5;
+  return ring;
 }
 
 const CELL = 16;
@@ -213,6 +275,7 @@ export function createLand(t: CityTextures): Mesh[] {
     mesh.name = "city:farland|far";
     meshes.push(mesh);
   }
+  meshes.push(horizon(t));
   return meshes;
 }
 
@@ -239,52 +302,63 @@ function buildQuays(b: City): void {
   }
 }
 
-/** Granite steps go down into the bay before the Merlion, who stands on a round bastion of his own. */
-function buildSteps(b: City): void {
-  const shore = QUAYS.map((q) =>
+type Line = readonly (readonly [number, number])[];
+/** Quay lines as points, cut to what `test` keeps. */
+const shores = (test: (x: number, z: number) => boolean): Line[] =>
+  QUAYS.map((q) =>
     Array.from(
       { length: q.length / 2 },
       (_, i) => [q[i * 2] as number, q[i * 2 + 1] as number] as const,
-    ),
-  )
-    .map((q) => q.filter(([x, z]) => x > -1 && x < 14 && z > -14 && z < 27))
-    .find((q) => q.length > 4);
-  if (shore === undefined) throw new Error("No shore before the Merlion in city.json");
+    ).filter(([x, z]) => test(x, z)),
+  ).filter((q) => q.length > 1);
+/** Steps from a shore down into the water. */
+function steps(
+  b: City,
+  shore: Line,
+  key: "concrete" | "stone",
+  count: number,
+  drop: number,
+  wide: number,
+  top: number,
+  riser: number,
+): void {
   const side = sideways(shore);
-  b.district = "quay-steps";
   const at = (i: number, out: number, y: number): Vector3 => {
     const [p, s] = [shore[i], side[i]] as [readonly [number, number], readonly [number, number]];
     return V(p[0] - s[0] * out, y, p[1] - s[1] * out);
   };
-  for (let k = 0; k < 5; k += 1) {
-    const [y, near] = [-0.38 * (k + 1), k * 0.85];
+  for (let k = 0; k < count; k += 1) {
+    const [y, near] = [-drop * (k + 1), k * wide];
+    let run = 0;
     for (let i = 0; i + 1 < shore.length; i += 1) {
-      const long = Math.hypot(
-        (shore[i + 1]?.[0] ?? 0) - (shore[i]?.[0] ?? 0),
-        (shore[i + 1]?.[1] ?? 0) - (shore[i]?.[1] ?? 0),
-      );
-      if (long < 0.01) continue;
+      const [p, q] = [shore[i], shore[i + 1]] as [Line[number], Line[number]];
+      const long = Math.hypot(q[0] - p[0], q[1] - p[1]);
+      if (long < 0.01 || long > 110) continue;
+      const [u0, u1] = [run / 3, (run + long) / 3];
+      run += long;
       const uv = (h: number): [number, number][] => [
-        [0, 0],
-        [long / 3, 0],
-        [long / 3, h],
-        [0, h],
+        [u1, k * 0.37],
+        [u0, k * 0.37],
+        [u0, k * 0.37 + h],
+        [u1, k * 0.37 + h],
       ];
-      const [f, g] = [near + 0.85, i + 1];
-      b.quad(
-        "concrete",
-        [at(g, f, y), at(i, f, y), at(i, near, y), at(g, near, y)],
-        uv(0.28),
-        0x9b958c,
-      );
-      b.quad(
-        "concrete",
-        [at(g, f, y - 0.4), at(i, f, y - 0.4), at(i, f, y), at(g, f, y)],
-        uv(0.13),
-        0x7d7871,
-      );
+      const [f, g] = [near + wide, i + 1];
+      b.quad(key, [at(g, f, y), at(i, f, y), at(i, near, y), at(g, near, y)], uv(wide / 3), top);
+      const foot = y - drop - 0.02;
+      b.quad(key, [at(g, f, foot), at(i, f, foot), at(i, f, y), at(g, f, y)], uv(drop / 3), riser);
     }
   }
+}
+/** Granite steps go down into the bay before the Merlion, who stands on a round bastion of his own;
+ * Boat Quay has a bank of rough old stone. */
+function buildSteps(b: City): void {
+  b.district = "quay-bank";
+  for (const shore of shores((x, z) => x > -640 && x < -470 && z > -262 && z < 60))
+    steps(b, shore, "stone", 4, 0.42, 1.15, 0x9a9080, 0x6d6456);
+  const shore = shores((x, z) => x > -1 && x < 14 && z > -14 && z < 27)[0];
+  if (shore === undefined) throw new Error("No shore before the Merlion in city.json");
+  b.district = "quay-steps";
+  steps(b, shore, "concrete", 5, 0.38, 0.85, 0x9b958c, 0x7d7871);
   b.lathe(
     "stone",
     MERLION.x + 0.9,

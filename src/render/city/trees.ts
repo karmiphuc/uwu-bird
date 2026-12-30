@@ -24,6 +24,7 @@ import {
   transformNormalToView,
   vec3,
 } from "three/tsl";
+import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import type { MeshStandardNodeMaterial } from "three/webgpu";
 import { ANCHORS, FULLERTON, type ITree, ROOST, TREES } from "../../world/layout.js";
 import { LAND, STREET_TREES, isGrass, isWater } from "../../world/land.js";
@@ -606,7 +607,7 @@ function farTree(leaves: Leaves, seed: number, cards: number, flat: number): voi
 const TILE = 128;
 /** Sprays in a crown, and up to how many metres from the lens that crown is drawn. */
 const DETAIL = [
-  { cards: 64, fronds: 1, until: 110 },
+  { cards: 190, fronds: 1, until: 95 },
   { cards: 26, fronds: 2, until: 420 },
   { cards: 11, fronds: 3, until: 1700 },
 ] as const;
@@ -644,7 +645,23 @@ function streetTrees(
     for (let i = 0; i < n; i += 1) at.setY(i, (at.getY(i) * h) / 1.3);
     return g;
   };
-  const trunks = [trunk(0.26, 0.15, 6.4), trunk(0.21, 0.13, 10.1), trunk(0.36, 0.2, 6.2)];
+  /** A trunk that forks low into limbs which reach under the whole crown. */
+  const forked = (r0: number, fork: number, limbs: number, reach: number): BufferGeometry => {
+    const parts = [trunk(r0, r0 * 0.72, fork + 0.3)];
+    for (let k = 0; k < limbs; k += 1) {
+      const a = (k / limbs) * TAU + (k % 2) * 0.4;
+      const lean = reach * (k % 2 ? 0.75 : 1);
+      const long = Math.hypot(lean, 7 - fork);
+      const limb = trunk(r0 * 0.46, r0 * 0.14, long).translate(0, 0.3, 0);
+      limb
+        .rotateX(Math.atan2(lean, 7 - fork))
+        .rotateY(a)
+        .translate(0, fork - 0.25, 0);
+      parts.push(limb);
+    }
+    return mergeGeometries(parts);
+  };
+  const trunks = [forked(0.26, 3.2, 5, 1.9), trunk(0.21, 0.13, 10.1), forked(0.38, 2.6, 7, 3.3)];
   const taken = [
     ...TREES.map((t) => [t.x, t.z, 6] as const),
     ...ANCHORS.map((a) => [a.x, a.z, 3] as const),

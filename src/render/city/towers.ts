@@ -310,7 +310,14 @@ function weathered(color: number): number {
   return c.setHSL(h, Math.min(s, 0.34), Math.min(l, 0.86)).getHex();
 }
 
-function building(b: City, raw: IBuilding): void {
+function building(b: City, whole: IBuilding): void {
+  // A band that skyline.ts fills: the walls stop below it and go on above it.
+  const { cut, ...raw } = whole;
+  if (cut !== undefined) {
+    building(b, { ...raw, r: 0, t: cut[0] });
+    if (cut[1] < raw.t) building(b, { ...raw, b: cut[1] });
+    return;
+  }
   // The mall under the hotel towers is all glass; the map only says "building".
   const [x, z] = [(raw.p[0] as number) / 10, (raw.p[1] as number) / 10];
   const mall = x > 480 && x < 690 && z > 60 && z < 620 && raw.t > 6;
