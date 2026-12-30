@@ -127,6 +127,11 @@ export function visitors(world: ISolids): IVisitor[] {
     [5, -12, 2.8] as const,
     [3.6, -8, 2.8] as const,
     [2, -5, 3] as const,
+    [0.5, -1.5, 3.4] as const,
+    [7, -5, 3] as const,
+    [-2.5, -1, 3] as const,
+    [2.5, -13, 3] as const,
+    [4.5, 1.5, 3] as const,
   ];
   const free = (x: number, z: number, room = 0.35, edge = 0.4): boolean =>
     [0, 1, 2, 3, 4].every((k) => {
@@ -257,6 +262,22 @@ export function visitors(world: ISolids): IVisitor[] {
         const [ox, oz] = [(-(bz - az) / long) * side, ((bx - ax) / long) * side];
         const to = [bx + ox, by + 0.03, bz + oz] as const;
         all.push({ clip: "walk", kind: kind(), to, x: ax + ox, y: ay + 0.03, yaw: 0, z: az + oz });
+        // The footbridge beside the Merlion is never empty: people stop all along its rails.
+        if (w.n !== "Jubilee Bridge") continue;
+        for (let d = 0.4; d < long; d += 0.9 + luck() * 1.6) {
+          const out = (luck() > 0.4 ? 1 : -1) * (w.w / 2 - 0.35 - luck() ** 2 * 1.3);
+          const [nx, nz] = [-(bz - az) / long, (bx - ax) / long];
+          const [x, z] = [
+            ax + ((bx - ax) * d) / long + nx * out,
+            az + ((bz - az) * d) / long + nz * out,
+          ];
+          if (!alone(x, z)) continue;
+          const clip: Clip = (["stand_idle", "stand_camera", "stand_phone"] as const)[
+            Math.floor(luck() * 3)
+          ]!;
+          const yaw = Math.atan2(nx * out, nz * out) + (luck() - 0.5) * 1.6;
+          all.push({ clip, kind: kind(), x, y: ay + ((by - ay) * d) / long + 0.03, yaw, z });
+        }
       }
   return all;
 }

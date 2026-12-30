@@ -485,6 +485,7 @@ function palm(
   height: number,
   seed: number,
   foot = 0,
+  fan = false,
 ): void {
   const r = (n: number): number => rand(seed, n, 3);
   const top = V(x + (r(1) - 0.5) * 1.3, foot + height, z + (r(2) - 0.5) * 0.9);
@@ -512,6 +513,10 @@ function palm(
       1.15,
       8,
     );
+  if (fan) {
+    fanLeaves(b, fronds, top, seed);
+    return;
+  }
   const count = 19;
   for (let k = 0; k < count; k += 1) {
     const a = k * 2.39996 + seed;
@@ -554,6 +559,61 @@ function palm(
           0.6 + (i / n) * 1.6,
         );
       }
+    }
+  }
+}
+/** Round pleated leaves on long stalks: the upper ones stand, the lower ones hang down the trunk. */
+function fanLeaves(b: City, to: Leaves, top: Vector3, seed: number): void {
+  const count = 34;
+  for (let k = 0; k < count; k += 1) {
+    const [a, t] = [k * 2.39996 + seed, k / count];
+    const rise = 1.25 - t * 2.2;
+    const dir = V(Math.sin(a) * Math.cos(rise), Math.sin(rise), Math.cos(a) * Math.cos(rise));
+    const side = V(Math.cos(a), 0, -Math.sin(a));
+    const face = side.clone().cross(dir).normalize();
+    if (face.y < 0) face.negate();
+    const heart = top.clone().addScaledVector(dir, 1.15 + rand(k, seed) * 0.35);
+    b.tube("plain", [top, heart], 0.018, 4, 0x6f8a42);
+    for (let i = 0; i < 13; i += 1) {
+      const c = ((i - 6) / 6) * 1.75;
+      const finger = dir
+        .clone()
+        .multiplyScalar(Math.cos(c))
+        .addScaledVector(side, Math.sin(c))
+        .multiplyScalar(1.05 - Math.abs(i - 6) * 0.035);
+      // The tips give way to their own weight.
+      const parts = [
+        [heart, finger.clone().multiplyScalar(0.62)],
+        [
+          heart.clone().addScaledVector(finger, 0.62),
+          finger
+            .clone()
+            .multiplyScalar(0.4)
+            .add(V(0, -0.2 - 0.14 * t, 0)),
+        ],
+      ] as const;
+      const wide = finger.clone().cross(face).normalize();
+      parts.forEach(([p, along], j) => {
+        for (const s of [-1, 1])
+          frond(
+            to,
+            p,
+            along,
+            wide
+              .clone()
+              .multiplyScalar(s * (j ? 0.07 : 0.11))
+              .addScaledVector(face, -0.03),
+            0.3 + j * 0.3,
+            0.6 + j * 0.3,
+            s * 0.55,
+            face
+              .clone()
+              .addScaledVector(wide, s * 0.4)
+              .normalize(),
+            0.7 + 0.3 * rand(k, i),
+            0.5 + j * 0.8,
+          );
+      });
     }
   }
 }
@@ -954,7 +1014,7 @@ export function buildTrees(b: City, t: CityTextures): ITrees {
   TREES.forEach((tree, i) => {
     // By area: one mesh over all the parks was drawn into every window of the shadow map.
     b.district = tileOf("trees", tree.x, tree.z, 128);
-    if (tree.kind === "palm") palm(b, fronds, tree.x, tree.z, tree.height, i);
+    if (tree.kind === "palm") palm(b, fronds, tree.x, tree.z, tree.height, i, 0, tree.fan);
     else if (tree.kind === "frangipani") frangipani(b, rosettes, tree, i);
     else {
       const leaves = new Leaves();

@@ -220,8 +220,10 @@ export function facadeMaterial(grime: Texture): MeshStandardNodeMaterial {
   const inside = tinted.mul(min(streets, sky)).mul(
     luck
       .sub(0.5)
-      .mul(mix(float(0.8), float(0.5), gloss))
-      .add(1),
+      .mul(mix(float(0.8), float(0.2), gloss))
+      .add(1)
+      // Curtain walls differ by whole storeys more than from pane to pane.
+      .add(bent.mul(gloss).mul(0.34)),
   );
   const shaded = mix(inside, vec3(0.3, 0.29, 0.27), blind.mul(float(1).sub(gloss)).mul(0.2));
   // A deep reveal: the lintel's shade lies on the top of the pane.

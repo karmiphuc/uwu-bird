@@ -84,8 +84,10 @@ fans, leaves = np.zeros_like(X), np.zeros_like(X)
 for size in (((-95, .3), (-50, .42), (30, .46), (100, .44)), ((-75, .3), (-40, .62), (0, .7), (60, .84), (105, .9)),
              ((-20, .5), (0, .98), (45, 1.2), (85, 1.42), (112, 1.3)), ((25, .8), (50, 1.5), (80, 1.98), (100, 2.0), (118, 1.7))):
     edge = np.interp(th, [q[0] for q in size], [q[1] for q in size])
+    # Each ring is cut into petals: round at the tip, high along the middle, with a groove to the next.
+    petal = np.abs(np.mod((th - size[0][0]) / 41, 1) * 2 - 1); edge = edge * (1.03 - .12 * petal ** 3)
     inside = step(edge + .015, edge - .035, rr) * step(size[0][0] - 1, size[0][0] + 12, th) * step(size[-1][0] + 6, size[-1][0] - 10, th)
-    fans += inside * (.05 + .09 * np.clip(rr / edge, 0, 1) ** 3); leaves = np.maximum(leaves, inside)
+    fans += inside * (.05 + .1 * np.clip(rr / edge, 0, 1) ** 3) * (1 - .5 * petal ** 5); leaves = np.maximum(leaves, inside)
 fans *= A > .5
 body_s = body - np.maximum(fans, scales(arc, Y, .5, .28, .16) * step(.35, .8, np.abs(angle)) * (1 - leaves))
 body_s = np.maximum(body_s, np.maximum(-Y - .42, Y - 6))
@@ -151,7 +153,7 @@ solid = smin(solid, mane, .03)
 face = egg(0, 7.3, .22, 1.26, 1.24, 1.2, z=U)
 face = smin(face, egg(0, 7.95, .8, .9, .4, .62), .25)                       # forehead
 face = smin(face, egg(.8, 6.9, .72, .48, .74, .6, A, z=U), .3)              # cheeks
-muzzle = smin(egg(0, 7.2, 1.5, .55, .42, .76, p=2.6), egg(.33, 7.0, 1.72, .36, .3, .46, A, p=2.4), .1)
+muzzle = smin(egg(0, 7.2, 1.5, .5, .42, .76, p=2.6), egg(.29, 7.0, 1.72, .33, .3, .46, A, p=2.4), .1)
 muzzle = smin(muzzle, rod([(0, 7.95, 1.3), (0, 7.72, 1.68), (0, 7.5, 2.0)], [.26, .25, .24], flat=1.3), .16)   # bridge
 face = smin(face, muzzle, .16)
 # The eyes look ahead and a little out, deep under a heavy lid.
@@ -161,7 +163,7 @@ face = smax(face, -egg(.68, 7.77, 1.52, .3, .19, .24, A), .1)
 ball = np.sqrt(ex ** 2 + ey ** 2 + ez ** 2)
 almond = np.abs(ey + .1 * aside) - .1 * (1 - (aside / .26) ** 2)
 face = smin(face, np.maximum(ball - .32, .01 - almond), .06)                     # the lids
-face = np.minimum(face, ball - .25)
+face = np.minimum(face, ball - .225)
 face = np.maximum(face, -np.maximum(np.sqrt(aside ** 2 + ey ** 2) - .075, .16 - ahead))
 face = smin(face, rod([(.16, 7.8, 1.72), (.32, 7.91, 1.66), (.52, 7.96, 1.56), (.72, 7.94, 1.42), (.9, 7.85, 1.24), (1.02, 7.7, 1.06)], [.06, .1, .12, .12, .1, .05], A), .1)   # brow
 face = smin(face, rod([(.34, 7.6, 1.56), (.62, 7.54, 1.48), (.92, 7.64, 1.26)], [.03, .05, .03], A), .1)          # under the eye
@@ -254,7 +256,7 @@ def corners(me, out):
 # --- the wave it stands on: tiled bands that rise from the front, sweep over and run out behind
 WAVE = 1.5
 TILES = [(.02, .09, .42), (.40, .45, .46), (.03, .13, .46), (.30, .35, .40), (.03, .05, .30), (.46, .49, .48), (.03, .17, .44), (.22, .26, .34)]
-RX, RZ, NX, NZ = 2.95, 2.9, 2.9, 1.7              # half the wave's size; the bands nest round (NX, NZ) and run on behind it
+RX, RZ, NX, NZ = 3.3, 4.1, 3.2, 2.7              # half the wave's size; the bands nest round (NX, NZ) and run on behind it
 def wave(out, step_, sides):
     def spot(r, f):
         run = max(0, f - math.pi) * r; f = min(f, math.pi)
@@ -274,7 +276,7 @@ def wave(out, step_, sides):
         return Vector((x, (top + fat) * edge, z)), q
     def spot_height(x, z):
         q = math.hypot(x / RX, z / RZ); t = min(1, max(0, (-z - .3) / 2))
-        return WAVE * max(0, 1 - max(0, (q - .42) / .72) ** 1.7) * (1 - .24 * t * t * (3 - 2 * t))
+        return WAVE * max(0, 1 - max(0, (q - .5) / .6) ** 1.9) * (1 - .24 * t * t * (3 - 2 * t))
     band = {}
     for k in range(0, int(6 / wide)):
         r0 = max(.02, k * wide); g = TILES[k % len(TILES)]

@@ -1303,10 +1303,30 @@ function esplanadeBridge(b: City): void {
         const [t, u] = [k / n, (k + 1) / n];
         for (const s of [-1, 1]) {
           if (!foot) {
-            const c = at(t, s * (half - 0.4), 0.7);
-            const size = 1.5 + rand(k, s) * 0.5;
-            shrub(b, c.x, c.y, c.z, size, 0xa9bb78, k + s);
-            blossoms(b, c.x, c.y, c.z, size, k % 3 ? 0xc85a92 : 0xe7a7c4, k * 2 + s, 44, 0.17);
+            // One long bank of bougainvillea, no shrub apart from the next.
+            const [p, q] = [at(t, s * (half - 0.4), 0.6), at(u, s * (half - 0.4), 0.6)];
+            for (const f of [0, 0.5]) {
+              const c = p.clone().lerp(q, f);
+              shrub(b, c.x, c.y, c.z, 1.25 + rand(k, s, f) * 0.4, 0xa9bb78, k * 2 + s + f);
+            }
+            for (let j = 0; j < 9; j += 1) {
+              const c = p.clone().lerp(q, rand(k, j, s));
+              const hue = [0xc2598f, 0xd68ab4, 0xb0457c, 0xdba0c0][Math.floor(rand(j, k, s) * 4)];
+              const size = 0.7 + rand(j, k, 5) * 0.5;
+              const y = c.y + 0.25 + rand(j, k, 8) * 0.5;
+              const z = c.z + (rand(j, k, 9) - 0.5) * 0.9;
+              blossoms(
+                b,
+                c.x + (rand(j, k, 7) - 0.5) * 0.9,
+                y,
+                z,
+                size,
+                hue ?? 0,
+                k * 9 + j + s,
+                9,
+                0.1,
+              );
+            }
             continue;
           }
           const out = s * (half + 0.2);

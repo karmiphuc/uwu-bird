@@ -159,6 +159,8 @@ export const MERLION = { x: -1.8, z: 7.3, yaw: HALF } as const;
 
 export type TreeKind = "rain" | "palm" | "angsana" | "frangipani" | "loose" | "lime";
 export interface ITree {
+  /** A palm with round, pleated leaves instead of feathers. */
+  fan?: boolean;
   x: number;
   z: number;
   height: number;
@@ -170,6 +172,9 @@ export const TREES: readonly ITree[] = [
   // Merlion Park.
   { x: -38, z: 18, height: 13, crown: 9, kind: "rain" },
   { x: -24, z: -6, height: 7.6, crown: 5, kind: "lime" },
+  // The fan palms that stand behind the Merlion.
+  { x: -4, z: 19.5, height: 9.4, crown: 2.6, fan: true, kind: "palm" },
+  { x: -10.8, z: 16.8, height: 10.8, crown: 2.6, fan: true, kind: "palm" },
   { x: -32, z: 1.5, height: 6.8, crown: 5, kind: "lime" },
   { x: -13, z: 31, height: 12.5, crown: 4.4, kind: "loose" },
   { x: -16, z: -4, height: 8.4, crown: 4.2, kind: "lime" },
