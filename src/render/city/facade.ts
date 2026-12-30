@@ -16,6 +16,7 @@ import {
   normalLocal,
   normalWorld,
   positionWorld,
+  saturate,
   sin,
   smoothstep,
   step,
@@ -107,8 +108,8 @@ function table(): DataTexture {
     // Roots, so that dark glass keeps its colour in a byte.
     const rows = [
       [s.w, s.h, s.panes / 8, s.frame],
-      [s.gloss, s.mirror, s.dash, 1],
-      [Math.sqrt(c.r), Math.sqrt(c.g), Math.sqrt(c.b), 1],
+      [s.gloss, s.mirror, s.dash, s.bay / 10],
+      [Math.sqrt(c.r), Math.sqrt(c.g), Math.sqrt(c.b), s.floor / 10],
     ];
     rows.forEach((row, j) =>
       row.forEach((v, k) => (data[(j * n + i) * 4 + k] = Math.round(v * 255))),
@@ -190,29 +191,30 @@ export function facadeMaterial(grime: Texture): MeshStandardNodeMaterial {
   // of their own, broken by panes that hang askew. Above them it is all sky.
   const mirrored = smoothstep(0.62, 0.82, c.g).mul(float(1).sub(lobby));
   const askew = hash(roomU, roomV, 3.1).sub(0.5).mul(float(1).sub(far));
-  // Whole columns and storeys of glass hang askew together, so the picture in them is ragged from afar too.
-  const near = float(1).sub(far);
-  const [ragged, bent] = [hash(roomU, kind, 6.1), hash(roomV, kind, 4.7)].map((n) =>
-    n.sub(0.5).mul(near),
-  ) as [Num, Num];
-  // Float glass is never flat: what stands in it swims in soft waves, storey by storey.
-  const plan = positionWorld.x.mul(0.74).add(positionWorld.z.mul(0.67));
-  const swim = texture(grime, vec2(plan.div(43), positionWorld.y.div(9.5)));
-  const broad = texture(grime, vec2(plan.div(170), positionWorld.y.div(120)));
-  const across = plan
-    .add(askew.mul(0.7))
-    .add(swim.r.sub(0.5).mul(9))
-    .add(broad.g.sub(0.5).mul(22))
-    .div(31);
-  const rooftop = hash(floor(across), kind, 2.2)
-    .mul(118)
-    .add(smoothstep(0.3, 0.34, fract(across)).mul(16))
-    .add(ragged.mul(2))
-    .add(20);
-  const over = positionWorld.y.add(askew.mul(3)).add(swim.g.sub(0.5).mul(16)).sub(rooftop);
-  // The towers in the mirror differ too, and the sky in it brightens with height.
-  const block = mix(float(0.34), float(0.6), hash(floor(across.mul(1.7)), kind, 7.9)).mul(
-    mix(float(0.8), float(1.3), swim.r),
+  // Whole storeys of glass hang askew together, so the picture in them is ragged from afar too.
+  const bent = hash(roomV, kind, 4.7).sub(0.5).mul(float(1).sub(far));
+  // Each pane is flat and shows one bit of the street, so the mirrored skyline runs in steps of whole
+  // panes: metres along the wall and up it, taken at the middle of the pane.
+  const [along, high] = [
+    roomU.mul(c.a.mul(10)),
+    positionWorld.y.sub(fract(y).sub(0.5).mul(row(2).a.mul(10))),
+  ];
+  const swim = texture(grime, vec2(along.div(43), high.div(19)));
+  const across = along
+    .add(bent.mul(3))
+    .add(swim.r.sub(0.5).mul(6))
+    .div(36)
+    .add(hash(kind, float(3), 5.5));
+  const tower = floor(across);
+  const wing = floor(fract(across).mul(4));
+  const rooftop = hash(tower, kind, 2.2)
+    .mul(125)
+    .add(hash(tower.mul(5).add(wing), kind, 6.4).mul(30))
+    .add(10);
+  const over = high.add(askew.mul(5)).sub(rooftop);
+  // The towers in the mirror differ too, and here and there a window shines in them.
+  const block = mix(float(0.24), float(0.44), hash(tower.mul(5).add(wing), kind, 7.9)).mul(
+    mix(float(1), float(1.4), step(0.88, hash(roomU, roomV, 12.3)).mul(float(1).sub(far))),
   );
   const drift = texture(
     grime,
@@ -221,15 +223,21 @@ export function facadeMaterial(grime: Texture): MeshStandardNodeMaterial {
   const heaven = mix(float(0.62), float(1.12), smoothstep(10, 215, positionWorld.y)).mul(
     mix(float(0.8), float(1.18), smoothstep(0.25, 0.75, drift)),
   );
-  const sky = mix(float(1), mix(block, heaven, smoothstep(-2.5, 2.5, over)), mirrored);
-  const inside = tinted.mul(min(streets, sky)).mul(
-    luck
-      .sub(0.5)
-      .mul(mix(float(0.55), float(0.1), gloss))
-      .add(1)
-      // Curtain walls differ by whole storeys more than from pane to pane.
-      .add(bent.mul(gloss).mul(0.14)),
-  );
+  const sky = mix(float(1), mix(block, heaven, smoothstep(-0.5, 0.5, over)), mirrored);
+  // Dark glass is the deeper in colour: only its tint is left.
+  const lit = min(streets, sky);
+  const hue = tinted.div(max(max(tinted.r, tinted.g), max(tinted.b, 0.001)));
+  const inside = tinted
+    .mul(lit)
+    .mul(mix(hue, vec3(1), saturate(lit.mul(0.7).add(0.45))))
+    .mul(
+      luck
+        .sub(0.5)
+        .mul(mix(float(0.34), float(0.16), gloss))
+        .add(1)
+        // Curtain walls differ by whole storeys more than from pane to pane.
+        .add(bent.mul(gloss).mul(0.14)),
+    );
   const shaded = mix(inside, vec3(0.3, 0.29, 0.27), blind.mul(float(1).sub(gloss)).mul(0.2));
   // A deep reveal: the lintel's shade lies on the top of the pane.
   const reveal = float(1).sub(
@@ -237,14 +245,14 @@ export function facadeMaterial(grime: Texture): MeshStandardNodeMaterial {
   );
   const pane = mix(shaded.mul(reveal), paint.mul(0.6), bars);
   const glass = open.mul(float(1).sub(bars));
-  material.colorNode = mix(wall.mul(mix(float(1), sky, gloss)), pane, open);
+  material.colorNode = mix(wall.mul(mix(float(1), sky.mul(0.6).add(0.4), gloss)), pane, open);
   material.roughnessNode = mix(mix(float(0.8), float(0.2), gloss), float(0.06), glass);
   material.metalnessNode = mix(gloss.mul(0.55), c.g, glass);
   // Seen along the wall, a tower's glass gives back its neighbours and not the bright sky.
-  const along = positionWorld.sub(cameraPosition).normalize().dot(normalWorld).abs();
+  const facing = positionWorld.sub(cameraPosition).normalize().dot(normalWorld).abs();
   material.aoNode = mix(
     float(1),
-    mix(float(0.22), float(1), smoothstep(0.05, 0.75, along)),
+    mix(float(0.22), float(1), smoothstep(0.05, 0.75, facing)),
     max(gloss, glass),
   );
   // No two panes hang quite true: each gives back its own bit of sky.

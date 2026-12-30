@@ -10,14 +10,14 @@ type Patch = Partial<Pick<IBuilding, "b" | "t" | "s" | "c" | "r" | "rh" | "rd" |
 type Look = Patch | false | ((h: IBuilding) => Patch | false);
 
 //                          bay storey  w     h   panes frame gloss mirror glass    dash
-export const FINANCIAL = glaze(1.5, 4.2, 1, 0.76, 1, 0.03, 1, 0.8, 0x3f7ba6);
-const financialDark = glaze(1.5, 4.2, 1, 0.76, 1, 0.03, 1, 0.75, 0x285278);
-const lattice = glaze(1.5, 2.1, 0.86, 0.8, 1, 0.06, 1, 0.7, 0x4f86a8);
+export const FINANCIAL = glaze(1.5, 4.2, 1, 0.87, 1, 0.03, 1, 0.84, 0x4a86b0);
+const financialDark = glaze(1.5, 4.2, 1, 0.87, 1, 0.03, 1, 0.8, 0x2a5f8a);
+const lattice = glaze(1.5, 2.1, 0.86, 0.8, 1, 0.06, 1, 0.7, 0x5f879c);
 const balconies = glaze(4.4, 3.5, 1, 0.62, 3, 0.03, 0.4, 0.55, 0x1d3752);
 const sail = glaze(1.6, 3.4, 0.9, 0.7, 1, 0.07, 0.8, 0.7, 0x668894, 0.05);
 const sailHomes = glaze(1.8, 3.4, 0.9, 0.74, 1, 0.08, 0.6, 0.6, 0x4a6470, 0.12);
-const greenGlass = glaze(1.6, 4.1, 0.95, 0.72, 1, 0.05, 1, 0.9, 0x587f84);
-const seaGlass = glaze(1.6, 4.1, 0.95, 0.72, 1, 0.05, 1, 0.6, 0x4d7581);
+const greenGlass = glaze(1.6, 4.1, 0.95, 0.86, 1, 0.05, 1, 0.9, 0x587f84);
+const seaGlass = glaze(1.6, 4.1, 0.95, 0.86, 1, 0.05, 1, 0.84, 0x36566a);
 const paleGlass = glaze(1.6, 4.1, 0.95, 0.66, 1, 0.05, 1, 0.88, 0x6b8e98);
 const asia = glaze(1.5, 4.2, 0.96, 0.78, 1, 0.04, 1, 0.92, 0x3f6a94, 0.16);
 const ocean = glaze(1.5, 4.3, 1, 0.84, 1, 0.05, 0.5, 0.8, 0x708f8a);
@@ -31,13 +31,13 @@ export const FINS = glaze(1.2, 4.2, 0.5, 0.96, 1, 0.02, 0.8, 0.8, 0x2f363c);
 /** Thin pale floors and mullions before deep dark rooms. */
 const verdant = glaze(2.4, 4.2, 0.92, 0.82, 1, 0.05, 0.3, 0.55, 0x2f3d3b, 0.06);
 /** Dark green glass between slender upright ribs. */
-const upright = glaze(1.5, 4.2, 0.86, 0.97, 1, 0.03, 0.9, 0.65, 0x365a5b);
+const upright = glaze(1.5, 4.2, 0.86, 0.97, 1, 0.03, 0.9, 0.84, 0x2c4a4a);
 const grille = glaze(2.6, 3.6, 0.94, 0.58, 2, 0.06, 0, 0.3, 0x2f353a);
 /** Silver louvres before pale glass. */
 const silvered = glaze(3, 4.2, 0.96, 0.62, 2, 0.05, 0.4, 0.75, 0x566469);
 const ribbon = glaze(6, 4, 1, 0.56, 4, 0.03, 0, 0.85, 0x4a6680);
 export const STRIPES = glaze(6, 5.2, 1, 0.52, 4, 0.02, 0.3, 0.7, 0x3f5a70);
-const cage = glaze(9, 3.95, 1, 0.56, 6, 0.02, 0.6, 0.75, 0x263442);
+const cage = glaze(9, 3.95, 1, 0.6, 6, 0.02, 0.6, 0.6, 0x3f5d78);
 /** White panels with a dark joint at every storey. */
 const jointed = glaze(9, 3.95, 1, 0.1, 6, 0.01, 0.2, 0.3, 0x59636e);
 export const CREAM = glaze(6, 3.6, 1, 0.42, 5, 0.02, 0, 0.7, 0x1d2022);
@@ -48,13 +48,13 @@ export const PANELS = glaze(3, 4, 0.004, 0.004, 1, 0.01, 0.35, 0.1);
 export const METAL_GRID = glaze(2.6, 4.1, 0.82, 0.58, 1, 0.05, 0.35, 0.75, 0x2c363d);
 export const GRID = glaze(2.6, 4.1, 0.66, 0.52, 1, 0.06, 0, 0.75, 0x46525c);
 export const OFFICE = glaze(3, 5.5, 0.9, 0.7, 2, 0.05, 0.3, 0.8, 0x39464c);
-const navy = glaze(1.6, 4.1, 0.95, 0.76, 1, 0.05, 1, 0.8, 0x435f6a);
+const navy = glaze(1.6, 4.1, 0.95, 0.88, 1, 0.05, 1, 0.8, 0x3a525c);
 /** Bare wall. */
 export const BLANK = glaze(6, 4, 0.01, 0.01, 1, 0.01, 0, 0.1);
 const panels = glaze(6, 4, 0.94, 0.3, 4, 0.02, 0, 0.25, 0x4c5154);
-const bank = glaze(6, 4, 1, 0.58, 4, 0.03, 0, 0.8, 0x6d8e8a);
+const bank = glaze(6, 4, 1, 0.58, 4, 0.03, 0, 0.8, 0x5c7672);
 const pinstripe = glaze(3.2, 4, 0.42, 0.98, 1, 0.04, 0, 0.8, 0x39485a);
-const granite = glaze(4.4, 3.95, 0.9, 0.46, 3, 0.05, 0, 0.55, 0x4a4238);
+const granite = glaze(4.4, 3.95, 0.92, 0.46, 3, 0.05, 0, 0.6, 0x3d4b4a);
 const whiteBand = glaze(6, 4, 1, 0.42, 4, 0.035, 0, 0.85, 0x3d5266);
 const reclad = glaze(1.6, 4, 0.94, 0.8, 1, 0.05, 1, 0.55, 0x566a7a);
 export const LINES = glaze(3, 4.4, 1, 0.9, 2, 0.03, 1, 0.85, 0x3a404b);
@@ -95,23 +95,23 @@ const marinaSquare = (h: IBuilding): Patch => {
 export const LOOKS: Readonly<Record<string, Look>> = {
   // Marina Bay Financial Centre and the homes beside it: one family of blue glass.
   "Marina Bay Financial Centre Tower 1": (h) => ({
-    c: 0x3a6a98,
+    c: 0x6a8fab,
     s: h.t > 190 ? lattice : FINANCIAL,
     ...(h.t > 190 ? { cut: [151, 157] as const, r: 1, rd: 155, rh: 32 } : {}),
   }),
   "Marina Bay Financial Centre Tower 2": (h) => ({
-    c: 0x33608f,
+    c: 0x587c9b,
     s: h.t > 200 ? FINANCIAL : financialDark,
     ...(h.t > 230 ? { r: 1, rd: 212, rh: 12 } : {}),
   }),
   "Marina Bay Financial Centre Tower 3": (h) => ({
-    c: 0x33608f,
+    c: 0x587c9b,
     s: h.t > 230 ? FINANCIAL : financialDark,
     ...(h.t > 240 ? { r: 0 } : {}),
   }),
   "Marina Bay Residences": (h) =>
     h.t > 210
-      ? { c: 0x3a6a98, r: 1, rd: 218, rh: 24, s: FINANCIAL }
+      ? { c: 0x6a8fab, r: 1, rd: 218, rh: 24, s: FINANCIAL }
       : { c: 0x54728f, s: balconies },
   w393092728: { c: 0xb9c3c8, s: balconies },
   "Marina Bay Tower": (h) => ({
@@ -132,7 +132,7 @@ export const LOOKS: Readonly<Record<string, Look>> = {
   "Ocean Financial Centre": { c: 0xa9b8b3, s: ocean },
   "OUE Bayfront": false,
   "OUE Tower": false,
-  "NTUC Centre": { c: 0x7e9794, s: upright },
+  "NTUC Centre": { c: 0x657c79, s: upright },
   // Raffles Place.
   "UOB Plaza Tower 1": (h) =>
     h.b >= 260 && h.p.length > 30 ? false : { c: 0x969389, s: h.b === 260 ? BLANK : uob },

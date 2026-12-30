@@ -540,16 +540,16 @@ function framedTower(b: City): void {
       const out: P2 = [-along[1], along[0]];
       const at = (t: number): P2 => [mix(p[0], q[0], t), mix(p[1], q[1], t)];
       for (const t of [0.8 / l, 1 - 0.8 / l])
-        pilaster(b, at(t), along, out, y0, y1, 1.1, 0.5, white);
+        pilaster(b, at(t), along, out, y0, y1, 0.7, 0.4, white);
       for (const y of pairs) {
         for (const up of [0, 3.95, 7.9])
-          pilaster(b, at(0.5), along, out, y + up - 0.34, y + up + 0.34, l, 0.6, white);
-        pilaster(b, at(0.5), along, out, y, y + 7.9, 0.6, 0.55, white);
+          pilaster(b, at(0.5), along, out, y + up - 0.2, y + up + 0.2, l, 0.45, white);
+        pilaster(b, at(0.5), along, out, y, y + 7.9, 0.4, 0.42, white);
       }
       // The lower block wears a thin white line at every storey.
       if (ring === low)
         for (let y = 24.8; y < 98; y += 3.95)
-          pilaster(b, at(0.5), along, out, y - 0.2, y + 0.2, l, 0.4, white);
+          pilaster(b, at(0.5), along, out, y - 0.13, y + 0.13, l, 0.3, white);
     }
   };
   wall(tall, 16, 147.6, [21, 60, 99.5, 138.6]);
