@@ -283,7 +283,7 @@ function fullertonHotel(b: City): void {
     for (const x of [-1.02, 0, 1.02])
       b.box("plaster", x, 1.15, -0.24, 0.12, 1.45, 0.1, { color: 0xf3f1ea });
     b.box("plaster", 0, 2.55, -0.24, 2.2, 0.14, 0.12, { color: 0xf3f1ea });
-    shrub(b, 0, 0.95, -0.05, 0.55, 0x7f8a5a, seed);
+    shrub(b, 0, 0.95, -0.05, 0.55, 0xd2d8a8, seed);
   });
   // The white storeys above, with glass doors between flat piers and flowers before each.
   const snow = 0xe9e7e0;
@@ -296,8 +296,8 @@ function fullertonHotel(b: City): void {
     for (const x of [-2.9, 2.9]) b.box("plaster", x, 0, 0.1, 0.7, 4.5, 0.4, { color: snow });
     for (let k = 0; k < 7; k += 1) {
       const x = (k - 3) * 0.6;
-      shrub(b, x, 0.02, 0.75, 0.6, 0x86795c, seed + k);
-      blossoms(b, x, 0.1, 0.75, 0.6, 0xa8677f, seed + k * 3, 14, 0.05);
+      shrub(b, x, 0.02, 0.75, 0.6, 0xd2d8a8, seed + k);
+      blossoms(b, x, 0.1, 0.75, 0.62, 0xd98aa6, seed + k * 3, 22, 0.055);
     }
   });
   // A square turret with a flat hipped roof on each corner of the bay front, and a lower block beside it.
@@ -372,8 +372,8 @@ function fullertonHotel(b: City): void {
     rail(b, [...edge, edge[0] as P2], y);
   }
   bays(lookout(0.8), 1.6, 48.5, (seed) => {
-    shrub(b, 0, 0, 0, 0.8, 0x77745a, seed);
-    blossoms(b, 0, 0.1, 0, 0.8, 0x9a4f78, seed, 12, 0.06);
+    shrub(b, 0, 0, 0, 0.8, 0xd2d8a8, seed);
+    blossoms(b, 0, 0.1, 0, 0.82, 0xc86aa0, seed, 22, 0.06);
   });
   for (const [x, z, r] of [
     [-155.5, 64.5, 3.4],

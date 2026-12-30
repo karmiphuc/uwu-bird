@@ -306,9 +306,9 @@ function broadTree(b: City, leaves: Leaves, t: ITree, look: ICrown, seed: number
       "bark",
       0xd3c6b2,
     );
-    // Level where the koel sits, then an easy climb: no elbow.
+    // Level where the koel sits, then it sinks a little, clear of the view to the Merlion.
     const climb = (d: number): number =>
-      y - 0.03 * Math.max(0, -d) + 0.19 * Math.max(0, d - 0.5) ** 2;
+      y - 0.03 * Math.max(0, -d) - 0.07 * Math.max(0, d - 0.5) ** 2;
     b.tube(
       "bark",
       Array.from({ length: 11 }, (_, i) => {
