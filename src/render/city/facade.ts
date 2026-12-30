@@ -258,18 +258,22 @@ export function facadeMaterial(grime: Texture): MeshPhysicalNodeMaterial {
   // Between the storeys of a curtain wall lies glass too, backed with metal.
   const between = mix(wall, wall.mul(hue).mul(1.25), gloss.mul(0.7));
   const glass = open.mul(float(1).sub(bars));
-  material.colorNode = mix(between.mul(mix(float(1), sky.mul(0.6).add(0.4), gloss)), pane, open);
+  // Seen along the wall, a tower's glass gives back its neighbours and not the bright sky: there it
+  // keeps its own colour and its storeys instead of paling to one grey sheet.
+  const facing = positionWorld.sub(cameraPosition).normalize().dot(normalWorld).abs();
+  const slant = float(1)
+    .sub(smoothstep(0.05, 0.6, facing))
+    .mul(max(gloss, glass));
+  material.colorNode = mix(
+    between.mul(mix(float(1), sky.mul(0.6).add(0.4), gloss)),
+    pane,
+    open,
+  ).mul(slant.mul(0.7).add(1));
   material.roughnessNode = mix(mix(float(0.8), float(0.2), gloss), float(0.06), glass);
   material.metalnessNode = mix(gloss.mul(0.55), c.g, glass);
   // Stone and dusty paint mirror little of the sky.
   material.specularIntensityNode = mix(float(0.25), float(1), max(gloss, glass));
-  // Seen along the wall, a tower's glass gives back its neighbours and not the bright sky.
-  const facing = positionWorld.sub(cameraPosition).normalize().dot(normalWorld).abs();
-  material.aoNode = mix(
-    float(1),
-    mix(float(0.42), float(1), smoothstep(0.05, 0.7, facing)),
-    max(gloss, glass),
-  );
+  material.aoNode = float(1).sub(slant.mul(0.84));
   // No two panes hang quite true: each gives back its own bit of sky.
   const tilt = vec3(hash(roomU, roomV, 3.1), hash(roomU, roomV, 5.3), hash(roomU, roomV, 9.7))
     .sub(0.5)

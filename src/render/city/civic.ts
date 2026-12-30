@@ -149,7 +149,7 @@ function skirt(b: City, low: Outline, y0: number, high: Outline, y1: number, col
   });
 }
 
-/** A white casement in the wall at local z 0, looking to +Z: dark glass behind its frame and bars. */
+/** A white casement in the wall at local z 0, looking to +Z: glass behind its frame and bars. */
 function casement(
   b: City,
   y: number,
@@ -157,16 +157,29 @@ function casement(
   h: number,
   panes: number,
   rows: number,
-  glass = 0x1c2224,
+  glass = b.district === "hero-fullerton" ? 0x7d868a : 0x1c2224,
 ): void {
   const white = 0xe4e2da;
-  b.box("gloss", 0, y, 0.03, w, h, 0.05, { color: glass });
-  for (let k = 0; k <= panes; k += 1) {
-    const thick = k === 0 || k === panes ? 0.16 : 0.1;
-    b.box("plaster", (k / panes - 0.5) * w, y, 0.07, thick, h, 0.09, { color: white });
+  const [frame, bar] = b.district === "hero-fullerton" ? [0.2, 0.12] : [0.16, 0.1];
+  b.face("gloss", V(-w / 2, y, 0.04), V(w, 0, 0), V(0, h, 0), glass);
+  for (const side of [-1, 1]) {
+    b.box("plaster", (side * (w - frame)) / 2, y + frame, 0.06, frame, h - 2 * frame, 0.2, {
+      color: white,
+      skip: "zyY",
+    });
+    b.box("plaster", 0, side < 0 ? y : y + h - frame, 0.06, w, frame, 0.2, {
+      color: white,
+      skip: "z",
+    });
   }
-  for (let k = 0; k <= rows; k += 1)
-    b.box("plaster", 0, y + (k / rows) * (h - 0.1), 0.065, w, 0.1, 0.07, { color: white });
+  for (let k = 1; k < panes; k += 1) {
+    const x = (k / panes - 0.5) * (w - 2 * frame + bar);
+    b.face("plaster", V(x - bar / 2, y + frame, 0.08), V(bar, 0, 0), V(0, h - 2 * frame, 0), white);
+  }
+  for (let k = 1; k < rows; k += 1) {
+    const bottom = y + frame + (k / rows) * (h - 2 * frame + bar) - bar;
+    b.face("plaster", V(frame - w / 2, bottom, 0.12), V(w - 2 * frame, 0, 0), V(0, bar, 0), white);
+  }
 }
 /** Tiles from one outline up to a smaller one, with a window let into them at every bay. */
 function tiledWindows(
@@ -175,39 +188,45 @@ function tiledWindows(
   bay: number,
   color: number,
 ): void {
-  const [below, above, wide] = [0.26, 0.68, 1.25];
+  const [below, above, wide] = [0.22, 0.56, 1.35];
+  const repeat = 9 * 0.35; // Nine courses in tex-roof-tiles.
   low.forEach((p, i) => {
     const j = (i + 1) % low.length;
     const [q, r, s] = [low[j], high[j], high[i]] as [P2, P2, P2];
     const long = Math.hypot(q[0] - p[0], q[1] - p[1]);
-    const up = Math.hypot(s[0] - p[0], s[1] - p[1], y1 - y0);
-    const at = (u: number, v: number): Vector3 =>
+    const [ax, az] = [(q[0] - p[0]) / long, (q[1] - p[1]) / long];
+    const up = Math.hypot(ax * (s[1] - p[1]) - az * (s[0] - p[0]), y1 - y0);
+    // Each cut has separate fractions along eaves and ridge so it stays parallel on a taper.
+    const at = ([u, t]: P2, v: number): Vector3 =>
       V(
-        mix(mix(p[0], q[0], u), mix(s[0], r[0], u), v),
+        mix(mix(p[0], q[0], u), mix(s[0], r[0], t), v),
         mix(y0, y1, v),
-        mix(mix(p[1], q[1], u), mix(s[1], r[1], u), v),
+        mix(mix(p[1], q[1], u), mix(s[1], r[1], t), v),
       );
-    const tiles = (u0: number, u1: number, v0: number, v1: number): void =>
+    const tiles = (u0: P2, u1: P2, v0: number, v1: number): void =>
       b.quad(
         "roof",
         [at(u0, v0), at(u1, v0), at(u1, v1), at(u0, v1)],
         [
-          [(u0 * long) / 2.6, (v0 * up) / 2.6],
-          [(u1 * long) / 2.6, (v0 * up) / 2.6],
-          [(u1 * long) / 2.6, (v1 * up) / 2.6],
-          [(u0 * long) / 2.6, (v1 * up) / 2.6],
+          [(u0[0] * long) / repeat, (v0 * up) / repeat],
+          [(u1[0] * long) / repeat, (v0 * up) / repeat],
+          [(u1[0] * long) / repeat, (v1 * up) / repeat],
+          [(u0[0] * long) / repeat, (v1 * up) / repeat],
         ],
         color,
       );
     const n = Math.floor(long / bay);
-    if (n === 0) return tiles(0, 1, 0, 1);
-    const yaw = Math.atan2(-(q[1] - p[1]), q[0] - p[0]);
-    const half = wide / long;
+    const top = Math.hypot(r[0] - s[0], r[1] - s[1]);
+    // The two twisting returns behind the towers have no straight recess.
+    if (!n || Math.abs(ax * (r[1] - s[1]) - az * (r[0] - s[0])) > 0.01)
+      return tiles([0, 0], [1, 1], 0, 1);
+    const yaw = Math.atan2(-az, ax);
     for (let k = 0; k < n; k += 1) {
       const [from, to, mid] = [k / n, (k + 1) / n, (k + 0.5) / n];
-      const [a, c] = [mid - half, mid + half];
-      tiles(from, a, 0, 1);
-      tiles(c, to, 0, 1);
+      const a: P2 = [mid - wide / long, mid - wide / top];
+      const c: P2 = [mid + wide / long, mid + wide / top];
+      tiles([from, from], a, 0, 1);
+      tiles(c, [to, to], 0, 1);
       tiles(a, c, 0, below);
       tiles(a, c, above, 1);
       const [l0, l1, u0, u1] = [at(a, below), at(c, below), at(a, above), at(c, above)];
@@ -218,16 +237,16 @@ function tiledWindows(
         [1, 1],
         [0, 1],
       ] as const;
-      const [ax, az] = [(q[0] - p[0]) / long, (q[1] - p[1]) / long];
-      const lining = 0x8f8b82;
+      const lining = 0xd8d4ca;
       b.quad("concrete", [l0, l1, w1, w0], flat, lining);
       b.quad("concrete", [l0, w0, u0, u0], flat, lining, Array(4).fill(V(ax, 0, az)));
       b.quad("concrete", [l1, u1, u1, w1], flat, lining, Array(4).fill(V(-ax, 0, -az)));
-      const high_ = u0.y - l0.y;
+      const height = u0.y - l0.y;
+      b.quad("plain", [w0, w1, u1, u0], flat, lining);
       b.at((w0.x + w1.x) / 2, l0.y, (w0.z + w1.z) / 2, yaw, () => {
-        casement(b, 0, wide * 2, high_, 3, 1);
-        b.box("plaster", 0, high_ - 0.02, 0.1, wide * 2 + 0.3, 0.12, 0.4, { color: 0xe4e2da });
-        for (const x of [-0.7, 0, 0.7]) shrub(b, x, 0, 1.55, 0.5, 0xb9c48e, i * 40 + k + x);
+        casement(b, 0.04, wide * 2 - 0.08, height - 0.04, 4, 1);
+        b.box("plaster", 0, height - 0.04, 0.1, wide * 2 + 0.3, 0.12, 0.4, { color: 0xe4e2da });
+        for (const x of [-0.7, 0, 0.7]) shrub(b, x, 0, 1.05, 0.5, 0xb9c48e, i * 40 + k + x);
       });
     }
   });
@@ -240,7 +259,10 @@ function fullertonHotel(b: City): void {
   const [base, top] = [7, 24.6];
   const [axis, north, pitch, radius] = [-139.3, 17.6, 6.53, 0.68];
   const face = axis + radius;
-  const ashlar = 0xa8a59c;
+  const ashlar = 0xaaa79e;
+  const column = 0xc4c1b6;
+  const shadow = 0x8d8a82;
+  const pale = 0xc9c4b6;
   // Keep the surveyed river and rear walls. Only the plinth follows the carriage porch.
   const walled = survey.flatMap<P2>((p) => {
     if (p[0] === -143.4 && p[1] === 120.4)
@@ -257,8 +279,8 @@ function fullertonHotel(b: City): void {
   );
   b.prism(ring, 0, base - 0.9);
   fronts(b, ring, 0, 1.1, 15, 400, 1.1, 0x9a968b);
-  fronts(b, ring, 1.1, base - 0.9, 12, 5, 4.9, STONE);
-  band(b, grow(ring, 0.9), base - 0.9, base - 0.3, STONE);
+  fronts(b, ring, 1.1, base - 0.9, 12, 5, 4.9, ashlar);
+  band(b, grow(ring, 0.9), base - 0.9, base - 0.3, ashlar);
   const [first, last] = FULLERTON.fronts;
   const join = first.from + first.bay * first.bays + 0.5;
   const core = walled.flatMap<P2>((p) =>
@@ -279,24 +301,38 @@ function fullertonHotel(b: City): void {
   b.prism(core, base - 0.3, top);
   roomFront(b, 0, north, join, base, top);
   roomFront(b, 1, 90.1, 120.6, base, top);
-  front(b, [last.x, 90.1], [last.x, join], base - 0.3, top, BLANK, 2, 1, ashlar);
-  front(b, [last.x, join], [first.x, join], base - 0.3, top, BLANK, 2, 1, ashlar);
-  // colonnade sets the end axes one radius in from its endpoints.
-  colonnade(
-    b,
-    [axis, north + pitch - radius],
-    [axis, north + 14 * pitch + radius],
-    base - 0.3,
-    22.15,
-    0,
-    pitch,
-    radius,
-    COLUMN,
-  );
-  for (const z of [north, 115.5]) {
-    b.box("concrete", axis, base - 0.3, z, 1.64, 15.15, 1.36, { color: COLUMN });
-    b.box("concrete", axis, 21.85, z, 1.8, 0.3, 1.76, { color: COLUMN });
-    b.solid(axis, base - 0.3, z, 1.64, 15.45, 1.36);
+  front(b, [last.x, 90.1], [last.x, join], base - 0.3, top, BLANK, 2, 1, shadow);
+  front(b, [last.x, join], [first.x, join], base - 0.3, top, BLANK, 2, 1, shadow);
+  for (let k = 0; k <= 15; k += 1) {
+    const z = k === 15 ? 115.5 : north + k * pitch;
+    if (k === 0 || k === 15) {
+      b.box("concrete", axis, base - 0.3, z, 1.64, 15.1, 1.36, { color: column });
+      b.solid(axis, base - 0.3, z, 1.64, 15.45, 1.36);
+    } else {
+      b.lathe(
+        "concrete",
+        axis,
+        z,
+        [
+          [0.96, base - 0.3],
+          [0.96, base],
+          [0.76, base + 0.3],
+          [0.74, 13],
+          [0.64, 21.05],
+          [0.76, 21.1],
+          [0.76, 21.28],
+          [0.65, 21.33],
+          [0.86, 21.8],
+        ],
+        18,
+        column,
+      );
+      // Preserve the flight path to the third sleeper beside this line of columns.
+      b.pillar(axis, base - 0.3, z, radius * 1.05, 15.45);
+    }
+    b.box("concrete", axis, 21.8, z, 1.9, 0.35, 1.9, { color: column, skip: "Y" });
+    b.bar("concrete", V(-138.55, 23.22, z), V(-138.42, 23.22, z), 0.45, pale, 14);
+    b.box("concrete", -137.97, 24.78, z, 0.42, 0.48, 0.36, { color: pale });
   }
   front(b, [face, north], [face, 5], base - 0.3, top, BLANK, 2, 1, ashlar);
   front(b, [first.x, north], [face, north], base - 0.3, top, BLANK, 2, 1, ashlar);
@@ -331,20 +367,28 @@ function fullertonHotel(b: City): void {
     b.face("concrete", V(right, base - 0.3, 0), V(0, 0, -depth), V(0, top - base + 0.3, 0), ashlar);
   });
   /** Calls `draw` at every bay of a ring in its own frame: +Z looks out. */
-  const bays = (r: Outline, wide: number, y: number, draw: (seed: number) => void): void =>
+  const bays = (
+    r: Outline,
+    wide: number,
+    y: number,
+    draw: (seed: number, span: number) => void,
+  ): void =>
     r.forEach((p, i) => {
       const q = r[(i + 1) % r.length] as P2;
-      const n = Math.floor(Math.hypot(q[0] - p[0], q[1] - p[1]) / wide + 0.2);
+      const length = Math.hypot(q[0] - p[0], q[1] - p[1]);
+      const n = Math.floor(length / wide + 0.2);
       for (let k = 0; k < n; k += 1) {
         const t = (k + 0.5) / n;
         const yaw = Math.atan2(-(q[1] - p[1]), q[0] - p[0]);
-        b.at(mix(p[0], q[0], t), y, mix(p[1], q[1], t), yaw, () => draw(i * 40 + k));
+        b.at(mix(p[0], q[0], t), y, mix(p[1], q[1], t), yaw, () => draw(i * 40 + k, length / n));
       }
     });
   const windows = (): void => {
-    casement(b, 15.6, 1.75, 4.9, 2, 4);
-    casement(b, 7.1, 1.75, 6.2, 2, 5);
-    b.box("concrete", 0, 14.1, 0.06, 2, 0.9, 0.12, { color: 0x77736a });
+    casement(b, 16.2, 1.7, 4.4, 2, 4);
+    casement(b, 7.6, 1.7, 5, 2, 5);
+    b.box("concrete", 0, 13.5, 0.04, 1.9, 1.7, 0.16, { color: 0x514e49, skip: "z" });
+    for (let k = -3; k <= 3; k += 1)
+      b.face("metal", V(k * 0.23 - 0.04, 13.62, 0.17), V(0.08, 0, 0), V(0, 1.46, 0), ashlar);
   };
   for (let k = 3; k < 11; k += 1) b.at(last.x, 0, north + (k + 0.5) * pitch, HALF, windows);
   walled.forEach((p, i) => {
@@ -369,11 +413,14 @@ function fullertonHotel(b: City): void {
   });
   // A single straight entablature, with the gutter lip at x = -137.9.
   const beam: Outline = walled.map(([x, z]) => [x === face ? -140.4 : x, z]);
-  band(b, grow(beam, 1.9), 22.15, 24.6, STONE);
-  band(b, grow(beam, 2.2), 22.75, 22.95, STONE, false);
-  band(b, grow(beam, 1.95), 24.05, 24.55, 0x605e57, false);
-  band(b, grow(beam, 2.35), 24.6, 25.15, 0x8d8a84);
-  band(b, grow(beam, 2.5), 25.15, 25.4, 0x4c4b48);
+  const frieze = 0xb4b1a8;
+  band(b, grow(beam, 1.9), 22.15, 24.24, frieze);
+  band(b, grow(beam, 2.05), 22.32, 22.52, pale, false);
+  band(b, grow(beam, 2.12), 24.05, 24.2, 0x65635e, false);
+  band(b, grow(beam, 2.35), 24.24, 25.15, frieze);
+  band(b, grow(beam, 2.5), 25.15, 25.4, 0x555451);
+  for (const z of [11.3, 121.75])
+    b.at(-138.5, 0, z, HALF, () => casement(b, 22.88, 2.1, 0.8, 2, 1));
   const plan = outward([
     [-200, 56],
     [-175, 9.5],
@@ -406,11 +453,16 @@ function fullertonHotel(b: City): void {
     });
   });
   b.box("plaster", -141.58, 28.15, 66.25, 0.28, 0.19, 97.5, { color: snow });
-  for (let k = 0; k < 115; k += 1)
-    b.box("plaster", -141.58, 28.34, 66.25 + (k - 57) * 0.84, 0.16, 0.78, 0.33, {
-      color: snow,
-      skip: "yY",
-    });
+  const panel = 97.5 / 57;
+  for (let k = 0; k <= 57; k += 1) {
+    const z = 17.5 + k * panel;
+    b.box("plaster", -141.58, 28.34, z, 0.22, 0.78, 0.18, { color: snow, skip: "yY" });
+    if (k === 57) break;
+    for (const s of [-1, 1]) {
+      const x = -141.58 + s * 0.035;
+      b.bar("plaster", V(x, 28.73 - s * 0.38, z), V(x, 28.73 + s * 0.38, z + panel), 0.08, snow, 4);
+    }
+  }
   b.box("plaster", -141.58, 29.12, 66.25, 0.5, 0.18, 97.5, { color: snow });
   b.solid(-141.58, 28.15, 66.25, 0.3, 1.15, 97.5);
 
@@ -455,9 +507,13 @@ function fullertonHotel(b: City): void {
   fronts(b, grow(white, 0.1), 41.8, 43.4, SLOTS, 3.1, 1.6, snow);
   band(b, grow(white, 0.35), 43.4, 45.6, snow);
   b.prism(white, 37.6, 45.6);
-  bays(white, pitch, 37.6, (seed) => {
-    casement(b, 0.3, 3.9, 2.2, 6, 2, 0x545c5a);
-    b.box("plaster", pitch / 2, 0, 0.1, 0.88, 3.8, 0.4, { color: snow });
+  bays(white, pitch, 37.6, (seed, span) => {
+    const width = Math.min(5, span - 1.4);
+    for (const k of [-1, 0, 1])
+      b.at((k * width) / 3, 0, 0, 0, () => casement(b, 0.18, width / 3 - 0.04, 2.4, 2, 1));
+    casement(b, 2.62, width, 0.9, 9, 1);
+    b.box("plaster", span / 2, 0, 0.1, 1.2, 3.8, 0.4, { color: snow, skip: "yYz" });
+    b.box("plaster", span / 2, 3.5, 0.16, 1.36, 0.22, 0.46, { color: snow, skip: "z" });
     b.box("concrete", 0, 0, 0.46, 4.3, 0.28, 0.85, { color: PALE });
     for (let k = 0; k < 7; k += 1) {
       const x = (k - 3) * 0.6;
@@ -468,12 +524,24 @@ function fullertonHotel(b: City): void {
   // The corner towers and the lower, three-window blocks are mirrored about z = 66.55.
   for (const side of [-1, 1]) {
     const low = 66.55 + side * 52.75;
-    b.box("concrete", -145.4, 26.5, low, 8, 6.5, 8.8, { color: STONE });
+    b.box("concrete", -145.4, 26.5, low, 8, 6.5, 8.8, { color: ashlar, skip: "yY" });
+    b.box("concrete", -145.4, 26.5, low, 8.4, 0.4, 9.2, { color: pale });
+    b.box("concrete", -145.4, 31.2, low, 8.4, 0.25, 9.2, { color: pale });
     for (const k of [-1, 0, 1])
       b.at(-141.4, 0, low + 2.15 * k, HALF, () => casement(b, 28.6, 1.7, 1.7, 2, 1));
-    b.box("concrete", -145.4, 33, low, 8.8, 0.32, 9.6, { color: COLUMN });
+    b.box("concrete", -145.4, 33, low, 8.8, 0.32, 9.6, { color: pale });
     b.solid(-145.4, 26.5, low, 8, 6.82, 8.8);
-    hipped(b, -145.4, low, HALF, 9.6, 8.8, 33.32, 0.48, 0xb9b0a1);
+    // A shallow stone hip, inset from the cornice. The shared hipped roof uses clay tiles.
+    b.at(-145.4, 33.32, low, 0, () => {
+      for (const s of [-1, 1]) {
+        const a = V(s * 3.6, 0, 4);
+        const c = V(s * 3.6, 0, -4);
+        const peak = V(0, 1.1, s * 0.4);
+        b.poly("plain", [a, c, V(0, 1.1, -0.4), V(0, 1.1, 0.4)], 0xd2cba6);
+        b.poly("plain", [V(-3.6, 0, s * 4), V(3.6, 0, s * 4), peak], 0xd2cba6);
+      }
+      for (let k = 0; k < 4; k += 1) b.solid(0, k * 0.275, 0, 6.3 - k * 1.8, 0.275, 7.1 - k * 1.8);
+    });
 
     const z = 66.55 + side * 60.95;
     b.at(-147.75, 0, z, 0, () => {
@@ -483,36 +551,93 @@ function fullertonHotel(b: City): void {
         [3.75, 3.8],
         [3.75, -3.8],
       ];
-      fronts(b, shaft, 26.5, 35, TALL, 7.5, 8.5, STONE);
       b.prism(shaft, 26.5, 35);
-      band(b, grow(shaft, 0.55), 35, 35.32, PALE);
-      const lantern = inset(shaft, 0.75).map(([x, h]): P2 => [x, Math.sign(h) * 3]);
-      skirt(b, grow(shaft, 0.55), 35.32, lantern, 37.5, COLUMN);
+      band(b, grow(shaft, 0.8), 35, 35.32, pale);
       b.solid(0, 35.32, 0, 7, 4.88, 7);
       for (let i = 0; i < 4; i += 1)
         b.at(0, 0, 0, i * HALF, () => {
-          const holes = [-1.55, 0, 1.55].map((x) => ({
-            x,
-            y: 38.25,
-            w: 1.05,
-            h: 1.05,
+          const [w, d] = i % 2 ? [3.8, 3.75] : [3.75, 3.8];
+          // The inward face abuts the low block up to its cornice.
+          const inside = i === (side < 0 ? 0 : 2);
+          front(
+            b,
+            [-w, d],
+            [w, d],
+            26.5,
+            35,
+            inside ? TALL : BLANK,
+            7.5,
+            8.5,
+            inside ? STONE : ashlar,
+          );
+          if (!inside)
+            b.at(0, 0, d, 0, () => {
+              for (const s of [-1, 1]) {
+                b.box("concrete", s * (w - 0.45), 26.5, 0.075, 0.9, 8.5, 0.15, {
+                  color: pale,
+                  skip: "yYz",
+                });
+                b.box("plaster", s * 1.4, 26.7, 0.06, 0.2, 1.5, 0.2, { color: snow, skip: "z" });
+                b.box("plaster", 0, 27.35 + s * 0.65, 0.1, 2.6, 0.2, 0.2, {
+                  color: snow,
+                  skip: "xzX",
+                });
+                const out = 0.13 + s * 0.04;
+                b.bar(
+                  "plaster",
+                  V(-1.32, 27.45 - s * 0.56, out),
+                  V(1.32, 27.45 + s * 0.56, out),
+                  0.14,
+                  snow,
+                  4,
+                );
+              }
+              casement(b, 29, 1.5, 4.6, 3, 5);
+            });
+
+          // Three progressively steeper slopes from the drip edge to the lantern.
+          for (const [a, y0, c, y1] of [
+            [1, 35.32, 0.46, 35.55],
+            [0.46, 35.55, 0.15, 36.2],
+            [0.15, 36.2, 0, 37.5],
+          ] as const) {
+            const [x0, z0] = [mix(3, w + 0.8, a), mix(3, d + 0.8, a)];
+            const [x1, z1] = [mix(3, w + 0.8, c), mix(3, d + 0.8, c)];
+            b.quad(
+              "plain",
+              [V(-x0, y0, z0), V(x0, y0, z0), V(x1, y1, z1), V(-x1, y1, z1)],
+              [],
+              pale,
+            );
+          }
+          const holes = [-1.25, 0, 1.25].map((x) => ({
+            x: i === 1 ? x - side * 0.65 : x,
+            y: 38.4,
+            w: 0.75,
+            h: 0.75,
             depth: 0.34,
           }));
-          b.wall("concrete", -3, 3, 37.5, 40.2, 3, holes, STONE);
-          for (const { x } of holes)
+          if (i === 1) {
+            holes.push({ x: side * 2, y: 37.5, w: 1.05, h: 2.1, depth: 0.34 });
+            b.face("plain", V(side * 2 - 0.525, 37.5, 2.66), V(1.05, 0, 0), V(0, 2.1, 0), 0x303437);
+          }
+          b.wall("concrete", -3, 3, 37.5, 40.2, 3, holes, ashlar);
+          for (const { x, h, w } of holes) {
+            if (h !== w) continue;
             for (const s of [-1, 1])
               b.bar(
                 "plaster",
-                V(x - 0.55, 38.775 - s * 0.55, 2.94),
-                V(x + 0.55, 38.775 + s * 0.55, 2.94),
-                0.085,
+                V(x - 0.38, 38.775 - s * 0.38, 2.94),
+                V(x + 0.38, 38.775 + s * 0.38, 2.94),
+                0.065,
                 snow,
                 4,
               );
+          }
         });
-      b.box("concrete", 0, 40.2, 0, 8, 0.28, 8, { color: PALE });
-      b.solid(0, 40.2, 0, 8, 0.28, 8);
-      hipped(b, 0, 0, 0, 8, 8, 40.48, 0.92, 0xa3a09a);
+      b.box("plain", 0, 40.2, 0, 8.4, 0.25, 8.4, { color: pale, skip: "Y" });
+      b.solid(0, 40.2, 0, 8.4, 0.25, 8.4);
+      gable(b, 0, 0, 0, 8.4, 8.4, 40.45, 0.92, pale, pale, false, "plain");
     });
   }
   // The river front ends in two square blocks, each stepped back once under a low hipped cap.
@@ -613,7 +738,7 @@ function roomFront(b: City, which: 0 | 1, z0: number, z1: number, base: number, 
   const f = FULLERTON.fronts[which];
   b.at(f.x, 0, f.from, HALF, () => {
     const [x0, x1] = [f.from - z1, f.from - z0];
-    b.wall("concrete", x0, x1, base - 0.3, base, 0, [], STONE);
+    b.wall("concrete", x0, x1, base - 0.3, base, 0, [], 0x8d8a82);
     FULLERTON.floors.forEach((y, floor) => {
       const next = FULLERTON.floors[floor + 1] ?? top;
       const bays = Array.from({ length: f.bays }, (_, i) => -f.bay * (i + 0.5));
@@ -625,7 +750,7 @@ function roomFront(b: City, which: 0 | 1, z0: number, z1: number, base: number, 
         next,
         0,
         bays.map((x) => ({ depth: 0.2, h: 1.5, w: 2.4, x, y: y + 0.6 })),
-        0xa8a59c,
+        0x8d8a82,
       );
       bays.forEach((x, bay) => {
         b.box("concrete", x, y + 2.22, 0.06, 2.9, 0.24, 0.16, {
@@ -654,10 +779,10 @@ function roomFront(b: City, which: 0 | 1, z0: number, z1: number, base: number, 
             1.2,
             1.5,
             windowCell(bay * 5 + floor * 3 + s),
-            { color: 0x39434a },
+            { color: 0x7d868a },
           );
-        b.box("metal", x, y + 0.6, -0.13, 0.07, 1.5, 0.07, { color: 0xe8e6df });
-        b.box("metal", x, y + 1.62, -0.13, 2.4, 0.06, 0.07, {
+        b.box("metal", x, y + 0.6, -0.09, 0.12, 1.5, 0.08, { color: 0xe8e6df });
+        b.box("metal", x, y + 1.62, -0.05, 2.4, 0.12, 0.08, {
           color: 0xe8e6df,
         });
       });

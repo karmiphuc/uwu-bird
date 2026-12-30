@@ -12,6 +12,7 @@ import {
 } from "three";
 import {
   abs,
+  attribute,
   dot,
   float,
   mix,
@@ -177,6 +178,9 @@ export function leafMaterial(map: Texture, through: number, cut = 0.4): MeshPhys
   material.twoSidedFoliage = true;
   // The engine adds this light without dividing by pi, so the leaf colour goes in small.
   material.subsurfaceColor = new Color(through).multiplyScalar(0.105);
+  // Light goes from leaf to leaf inside a crown: its shade is a deep green and never black.
+  if (through > 0)
+    material.emissiveNode = texture(map).rgb.mul(attribute("color", "vec3")).mul(0.06);
   return material;
 }
 

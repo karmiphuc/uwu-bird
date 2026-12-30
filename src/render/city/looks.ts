@@ -17,14 +17,14 @@ const balconies = glaze(4.4, 3.5, 0.94, 0.66, 3, 0.05, 0.4, 0.5, 0x24475f);
 const sail = glaze(1.6, 3.4, 0.9, 0.7, 1, 0.07, 0.8, 0.7, 0x668894, 0.05);
 const sailHomes = glaze(1.8, 3.4, 0.9, 0.74, 1, 0.08, 0.6, 0.6, 0x4a6470, 0.12);
 const greenGlass = glaze(1.6, 4.1, 0.95, 0.86, 1, 0.05, 1, 0.9, 0x587f84);
-const seaGlass = glaze(1.6, 4.1, 0.95, 0.86, 1, 0.05, 1, 0.84, 0x466a70);
+const seaGlass = glaze(1.6, 4.1, 1, 0.82, 1, 0.04, 0.85, 0.7, 0x486468);
 const paleGlass = glaze(1.6, 4.1, 0.95, 0.66, 1, 0.05, 1, 0.88, 0x6b8e98);
 const asia = glaze(1.5, 4.2, 0.96, 0.78, 1, 0.04, 1, 0.92, 0x3f6a94, 0.16);
 const ocean = glaze(1.5, 4.3, 1, 0.84, 1, 0.05, 0.5, 0.8, 0x5a7270);
 /** The tall dark glass of a hall between thin pale bars. */
 export const HALL = glaze(4, 1.25, 0.985, 0.94, 1, 0.02, 1, 0.85, 0x3c5a68);
 export const SMOKE = glaze(1.5, 4, 0.94, 0.74, 1, 0.06, 1, 0.8, 0x3a4248);
-const uob = glaze(2.9, 4.05, 0.58, 0.52, 1, 0.08, 0, 0.35, 0x1b2226);
+export const uob = glaze(2.9, 4.05, 0.58, 0.52, 1, 0.08, 0, 0.35, 0x2f383c);
 const facet = glaze(3, 4.2, 1, 0.66, 2, 0.03, 0.8, 0.9, 0x66757e);
 const republic = glaze(3.1, 4.2, 0.94, 0.8, 2, 0.05, 0.8, 0.88, 0x5e809f);
 export const FINS = glaze(1.2, 4.2, 0.5, 0.96, 1, 0.02, 0.8, 0.8, 0x2f363c);
@@ -52,17 +52,17 @@ const navy = glaze(1.6, 4.1, 0.95, 0.88, 1, 0.05, 1, 0.8, 0x4a646f);
 /** Bare wall. */
 export const BLANK = glaze(6, 4, 0.01, 0.01, 1, 0.01, 0, 0.1);
 const panels = glaze(6, 4, 0.94, 0.3, 4, 0.02, 0, 0.25, 0x4c5154);
-const bank = glaze(6, 4, 1, 0.58, 4, 0.03, 0, 0.8, 0x5c7672);
+export const BANK = glaze(6, 3.9, 1, 0.54, 4, 0.04, 0, 0.7, 0x5a6a6c, 0.02);
 const pinstripe = glaze(3.2, 4, 0.42, 0.98, 1, 0.04, 0, 0.8, 0x39485a);
 const granite = glaze(4.4, 3.95, 0.92, 0.46, 3, 0.05, 0, 0.6, 0x4a5750);
 const whiteBand = glaze(6, 4, 1, 0.42, 4, 0.035, 0, 0.85, 0x3d5266);
 const reclad = glaze(1.6, 4, 0.94, 0.8, 1, 0.05, 1, 0.55, 0x566a7a);
 export const LINES = glaze(3, 4.4, 1, 0.9, 2, 0.03, 1, 0.85, 0x565b60);
-const stamford = glaze(6.1, 3, 0.84, 0.8, 3, 0.05, 0, 0.25, 0x263038);
+export const STAMFORD = glaze(5, 3, 0.85, 0.6, 3, 0.05, 0, 0.25, 0x263038);
 const gold = glaze(3.4, 3.5, 0.9, 0.66, 2, 0.05, 0, 0.85, 0x9a8a60);
 const silver = glaze(1.5, 4.1, 0.9, 0.76, 1, 0.05, 1, 0.9, 0x7d97a4);
 const drum = glaze(6.2, 3, 0.74, 0.7, 3, 0.05, 0, 0.2, 0x14191c);
-const squares = glaze(2.6, 3.9, 0.42, 0.5, 1, 0.06, 0, 0.7, 0x3c4650);
+export const PAIRS = glaze(3.2, 3.8, 0.56, 0.4, 2, 0.2, 0, 0.45, 0x30363b);
 export const PIER = glaze(2.4, 4.2, 0.5, 0.5, 1, 0.05, 0, 0.8, 0x2b343a);
 const slab = glaze(6, 3.9, 1, 0.4, 4, 0.03, 0, 0.8, 0x363f46);
 const slots = glaze(3.6, 3.9, 0.6, 0.52, 2, 0.05, 0, 0.6, 0x464b50);
@@ -80,6 +80,12 @@ const terraces = glaze(5, 4.4, 1, 0.52, 3, 0.03, 0, 0.6, 0x3c4648);
 const classic = glaze(3.2, 4.4, 0.42, 0.58, 2, 0.08, 0, 0.5, 0x3a444a);
 const mullions = glaze(1.6, 4.4, 0.82, 0.94, 1, 0.05, 0.4, 0.8, 0x46545a);
 const officeGlass = glaze(1.5, 4, 0.94, 0.7, 1, 0.05, 1, 0.88, 0x5b7484);
+export const RAFFLES = glaze(3, 4.2, 1, 0.91, 2, 0.01, 0.4, 0.15, 0x434f4d);
+export const RAFFLES_CROWN = glaze(4, 4.2, 1, 0.96, 1, 0, 0.4, 0.1, 0x8b9694);
+export const LOUNGE = glaze(5, 4, 1, 0.97, 3, 0.065, 0, 0.2, 0x4a5262);
+export const BLUE_BANDS = glaze(6, 5.2, 1, 0.52, 4, 0.02, 0, 0.7, 0x2c4560);
+const battery = glaze(6, 3.9, 0.84, 0.4, 4, 0.04, 0, 0.66, 0x2f403e);
+export const TRIPLES = glaze(4.2, 4.1, 0.68, 0.75, 3, 0.2, 0, 0.45, 0x30363b);
 
 /** The hotels round Marina Square share one outline on the map; where a part lies tells which it is. */
 const marinaSquare = (h: IBuilding): Patch => {
@@ -138,11 +144,11 @@ export const LOOKS: Readonly<Record<string, Look>> = {
   "OUE Tower": false,
   "NTUC Centre": { c: 0x657c79, s: upright },
   // Raffles Place.
-  "UOB Plaza Tower 1": (h) => (h.b >= 260 ? false : { c: 0x969389, s: uob }),
-  "UOB Plaza Tower 2": (h) => (h.b >= 140 ? false : { c: 0x969389, s: uob, t: Math.min(h.t, 148) }),
+  "UOB Plaza Tower 1": (h) => (h.b >= 260 ? false : { c: 0xa19f98, s: uob }),
+  "UOB Plaza Tower 2": (h) => (h.b >= 140 ? false : { c: 0xa19f98, s: uob, t: Math.min(h.t, 148) }),
   // Skyline.ts builds the low hall between the two towers.
   "UOB Plaza": false,
-  w335574380: { c: 0x969389, s: uob },
+  w335574380: { c: 0xa19f98, s: uob },
   "One Raffles Place Tower 1": false,
   "One Raffles Place Tower 2": false,
   "Republic Plaza": (h) =>
@@ -156,9 +162,9 @@ export const LOOKS: Readonly<Record<string, Look>> = {
     s: h.b > 10 ? grille : h.t > 100 ? BLANK : slots,
   }),
   Maybank: (h) => (h.b === 0 ? { c: 0xcfc9bc, s: slots } : false),
-  BOC: (h) => ({ c: 0xf1f0ec, s: h.t < 30 ? BLANK : squares, t: Math.min(h.t, 168) }),
+  BOC: (h) => ({ c: 0xf1f0ec, s: BLANK, t: Math.min(h.t, 168) }),
   "Six Battery Road": (h) =>
-    h.t < 20 ? { c: 0x4a433f, s: granite, t: 12 } : { c: 0x75614f, s: granite },
+    h.t < 20 ? { c: 0x4a433f, s: granite, t: 12 } : { c: 0x5a5552, s: battery },
   // Reclad in blue glass in 2024.
   "Singapore Land Tower": { c: 0x8c98a2, s: reclad },
   "Chevron House": { c: 0xeceeee, s: whiteBand },
@@ -176,11 +182,11 @@ export const LOOKS: Readonly<Record<string, Look>> = {
   "MYP Centre": (h) => {
     const look = { c: 0x34494c, s: seaGlass };
     if (h.t === 22) return look;
-    if (h.t === 43) return { ...look, t: 63.6 };
-    if (h.t === 69) return { ...look, b: 70.9, t: 104 };
+    if (h.t === 43) return { ...look, r: 1, rh: 0, t: 63.6 };
+    if (h.t === 69) return { ...look, b: 70.9, r: 1, rh: 0, t: 104 };
     return h.t === 148 && { ...look, b: 112, r: 1, rc: 0x3d6066, rd: 180, rh: 14, t: 158 };
   },
-  HSBC: { c: 0x93a8a2, s: bank },
+  HSBC: (h) => h.b === 0 && { c: 0x84908d, s: BANK },
   // Its tower, and the one beside it that the map has lost, are in skyline.ts.
   "The Arcade": (h) => h.b === 0 && { c: 0xc4b49a, s: CREAM },
   "Tung Centre": { c: 0x4f6470, s: navy },
@@ -219,7 +225,7 @@ export const LOOKS: Readonly<Record<string, Look>> = {
   "One George Street": (h) => (h.b > 100 ? { c: 0x6f6862, s: FINS } : { c: 0x868d90, s: silvered }),
   // City Hall and Marina Centre.
   "Esplanade Theatres on the Bay": { c: 0xb48f80, s: 2 },
-  "Swissôtel The Stamford": { c: 0x99998d, s: stamford, t: 204.5 },
+  "Swissôtel The Stamford": false,
   "Raffles City Tower": { c: 0xcbcbc6, s: slab },
   "Fairmont Singapore": { c: 0xc4c5bf, s: drum },
   "Millenia Tower": { c: 0xb59c90, r: 0, s: GRID, t: 188 },
