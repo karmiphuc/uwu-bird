@@ -53,6 +53,29 @@ export function rand(a: number, b = 0, c = 0): number {
 const tint = new Color();
 const V = (x = 0, y = 0, z = 0): Vector3 => new Vector3(x, y, z);
 
+/** One material's share of a sculpture, packed by `tools/blender/merlion.py`. */
+export interface ISculpture {
+  readonly position: string;
+  readonly normal: string;
+  readonly color: string;
+  readonly index: string;
+}
+const SIX = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+/** Base64 by hand: the native player promises no `atob`. */
+function bytes(text: string): Uint8Array<ArrayBuffer> {
+  const end = text.indexOf("=");
+  const n = end < 0 ? text.length : end;
+  const out = new Uint8Array(Math.floor((n * 3) / 4));
+  for (let i = 0, held = 0, k = 0; i < n; i += 1) {
+    held = ((held << 6) | SIX.indexOf(text.charAt(i))) & 0xffffff;
+    if (i % 4 > 0) {
+      out[k] = held >> (6 - 2 * (i % 4));
+      k += 1;
+    }
+  }
+  return out;
+}
+
 export class Builder<K extends string> {
   readonly boxes: IBox[] = [];
   readonly pillars: IPillar[] = [];
@@ -129,6 +152,23 @@ export class Builder<K extends string> {
       this.#vertex(b, p, normals?.[i] ?? n, at[0], at[1]);
     });
     b.index.push(start, start + 1, start + 2, start, start + 2, start + 3);
+  }
+
+  /** A sculpture from `src/world/data`, `k` times its size, its texture laid on in metres. */
+  sculpture(key: K, part: ISculpture, k = 1): void {
+    const b = this.#bucket(key);
+    const start = b.position.length / 3;
+    const at = new Int16Array(bytes(part.position).buffer);
+    const normal = new Int8Array(bytes(part.normal).buffer);
+    const color = bytes(part.color);
+    for (let i = 0; i < at.length; i += 3) {
+      const p = V(at[i], at[i + 1], at[i + 2]).multiplyScalar(k / 1000);
+      const n = V(normal[i], normal[i + 1], normal[i + 2]).normalize();
+      const across = Math.abs(n.x) > Math.abs(n.z) ? p.z : p.x;
+      tint.setRGB((color[i] ?? 0) / 255, (color[i + 1] ?? 0) / 255, (color[i + 2] ?? 0) / 255);
+      this.#vertex(b, p, n, across, Math.abs(n.y) > 0.8 ? p.z : p.y);
+    }
+    for (const i of new Uint16Array(bytes(part.index).buffer)) b.index.push(start + i);
   }
 
   /** A flat rectangle whose texture is measured in metres. `u` and `v` are its two edges. */

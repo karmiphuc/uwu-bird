@@ -205,7 +205,7 @@ const add = (item, ground) => {
   const pick = hash(cx, cz + 7);
   // Old terraces: small, low, long and narrow. They get tiled gables.
   const terrace = !found && top <= 17 && item.area < 420 && item.area > 40 && outer.length <= 14 && (cx < -330 || kind === "shophouse") && item.e.type === "way" && !item.of;
-  if (terrace) top = 9.6 + Math.floor(pick * 3) * 1.6;
+  if (terrace) top = 7.4 + Math.floor(pick * 3) * 1.6;
   const style = found?.[1] ?? (terrace ? S.colonial : /apart|resid/.test(kind) ? S.flats : kind === "hotel" ? S.hotel : mat === "glass" ? (pick < 0.5 ? S.curtain : S.mullion) : tall ? [S.bands, S.punched, S.fins, S.grid, S.mullion, S.dark][Math.floor(pick * 6)] : top < 7 || item.area < 90 ? S.plain : [S.mall, S.fins, S.punched, S.bands][Math.floor(pick * 4)]);
   const paint = ["#f0dcc4", "#dfe9e4", "#f4ead0", "#e9cfc4", "#dfe6f0", "#f3efe6", "#e6dcc0", "#cfe0dc"][Math.floor(pick * 8)];
   const tag = colourOf(t["building:colour"] ?? item.of?.t["building:colour"]);
@@ -287,7 +287,9 @@ const greens = things.filter((e) => ["park", "garden", "pitch"].includes(e.tags?
 const built = [...outlines, ...parts.filter((p) => !p.of && num(p.t.min_height) < 3)];
 const buildingArt = built.map((o) => poly({ holes: o.holes, outers: [o.outer] })).join("");
 const notLawn = black(buildingArt + plaza.map((e) => poly(shape(e))).join("") + pierArt) + `<g stroke="#000" fill="none">${roads.map((e) => stroke(e, 5)).join("")}${walks.map((e) => stroke(e)).join("")}</g>`;
-const lawn = await raster(LAND, N, white(greens.map(shape).map(poly).join("")) + notLawn);
+// Merlion Park is paved up to the water.
+const PARK = [[-34, -26], [36, -26], [36, 14], [14, 30], [-6, 60], [-34, 60]];
+const lawn = await raster(LAND, N, white(greens.map(shape).map(poly).join("")) + notLawn + black(poly({ holes: [], outers: [PARK] })));
 const solid = await raster(LAND, N, white(buildingArt));
 // Empty ground far from any house, road or walk is grass: the reclaimed land south of the towers.
 const busy = await raster(LAND, N, white(buildingArt) + `<g stroke="#fff" fill="none">${roads.map((e) => stroke(e)).join("")}</g>` + white(plaza.map((e) => poly(shape(e))).join("")));
@@ -389,9 +391,13 @@ const paint = roads.filter((e) => ["motorway", "trunk", "primary", "secondary", 
 const cell = (m, x, z) => { const [i, j] = [Math.floor((x - LAND.x) * 2), Math.floor((z - LAND.z) * 2)]; return i >= 0 && j >= 0 && i < half && j < half ? m.real[j * half + i] : -99; };
 const blocked = (x, z) => { const [i, j] = [Math.floor((x - LAND.x) * 4), Math.floor((z - LAND.z) * 4)]; return i < 8 || j < 8 || i >= N - 8 || j >= N - 8 || [[0, 0], [7, 0], [-7, 0], [0, 7], [0, -7]].some(([a, b]) => solid[(j + b) * N + i + a]); };
 const trees = [];
+const PADANG = [[-309, -254], [-338, -254], [-331, -231], [-289, -189]];
 const near = new Map();
 const plant = (x, z, kind, gap) => {
   if (x > -180 && x < -85 && z > 185 && z < 310) kind = 2; // the great dark crowns behind Clifford Square
+  if (x > -30 && x < -4 && z > -8 && z < 52 && hash(z, x) < 0.55) kind = 1; // palms flank the Merlion
+  // The Padang's near corner is open: four rain trees, and the clubhouse in full view.
+  if (x > -372 && x < -235 && z > -338 && z < -192 && !PADANG.some(([a, b]) => Math.hypot(a - x, b - z) < 0.5)) return;
   if (x > 380 && x < 575 && z > -190 && z < -90) return; // the Float's stage is a football pitch
   if (cell(maps.water, x, z) > -1.6 || cell(maps.road, x, z) > -0.9 || blocked(x, z)) return;
   const [i, j] = [Math.floor(x / 10), Math.floor(z / 10)];
@@ -401,6 +407,7 @@ const plant = (x, z, kind, gap) => {
 };
 const kindOf = (t, x, z) => (/arecaceae|palm|roystonea/i.test(`${t.genus} ${t.species} ${t["leaf_type"]} ${t.taxon}`) ? 1 : /samanea|rain/i.test(`${t.genus} ${t.species} ${t.name}`) ? 2 : hash(x, z) < 0.2 ? 2 : 0);
 for (const e of things) if (e.type === "node" && e.tags?.natural === "tree") { const [x, z] = xz(e); plant(x, z, kindOf(e.tags, x, z), 2.5); }
+for (const [x, z] of PADANG) plant(x, z, 2, 0);
 const mapped = trees.length / 3;
 for (let x = -118; x < -84; x += 11) for (let z = 205; z < 300; z += 11) plant(x + hash(x, z) * 4, z + hash(z, x) * 4, 2, 7);
 const along = (pts, step, off, use) => { let carry = 0; for (let i = 1; i < pts.length; i += 1) { const [a, b] = [pts[i - 1], pts[i]]; const len = Math.hypot(b[0] - a[0], b[1] - a[1]); for (let s = step - carry; s < len; s += step) { const t = s / len; use(a[0] + (b[0] - a[0]) * t - ((b[1] - a[1]) / len) * off, a[1] + (b[1] - a[1]) * t + ((b[0] - a[0]) / len) * off); } carry = (carry + len) % step; } };

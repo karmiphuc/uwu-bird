@@ -1,7 +1,7 @@
 // The street level of the district: Boat Quay's terrace fronts with their awnings and parasols, lamps
 // along the promenades and roads, shrubs in the parks, and the crow's nest.
 import { Vector3 } from "three";
-import { ANCHORS, CROW_NEST, FULLERTON, PIGEON_SPOTS } from "../../world/layout.js";
+import { ANCHORS, CROW_NEST, FULLERTON, MERLION, PIGEON_SPOTS } from "../../world/layout.js";
 import { BUILDINGS, PAINT, QUAYS, isGrass, isRoad, isWater } from "../../world/land.js";
 import { inRing } from "../../world/solids.js";
 import { shopSign, shutter, windowCell } from "./atlas.js";
@@ -188,6 +188,47 @@ function boatQuay(b: City): void {
   }
 }
 
+/** The dark dining sheds that stand shoulder to shoulder on the river's edge of Boat Quay. */
+function sheds(b: City): void {
+  let i = 0;
+  for (const line of QUAYS)
+    for (const [x, z, dx, dz] of along(line, 5.6)) {
+      if (x < -640 || x > -470 || z < -170 || z > 90) continue;
+      // The land lies on the side away from (dz, -dx).
+      const at = (d: number, s = 0): P2 => [x - dz * d + dx * s, z + dx * d + dz * s];
+      const [px, pz] = at(2.6);
+      const clear = [-2.4, 0, 2.4].every((s) =>
+        [0.6, 2.6, 4.6].every((d) => {
+          const [qx, qz] = at(d, s);
+          return open(qx, qz) && !isRoad(qx, qz) && !isWater(qx, qz) && !isGrass(qx, qz);
+        }),
+      );
+      // Only where the terrace houses stand behind.
+      const houses = [12, 17, 22].some((d) => !open(...at(d)));
+      if (!clear || !free(px, pz, 5) || !houses) continue;
+      i += 1;
+      b.district = tileOf("near", px, pz, 128);
+      const roof = [0x3a3432, 0x4b2f33, 0x2f3331, 0x57504a][i % 4] as number;
+      b.at(px, 0, pz, Math.atan2(-dz, dx), () => {
+        b.box("metal", 0, 2.85, 0, 5.5, 0.12, 3.7, { color: roof });
+        b.box("plain", 0, 2.45, 1.86, 5.4, 0.42, 0.06, { color: roof });
+        for (const sx of [-2.6, 2.6])
+          for (const sz of [-1.7, 1.7])
+            b.box("metal", sx, 0, sz, 0.1, 2.85, 0.1, { color: 0x2b2b2b });
+        // A rail and planters on the water's side.
+        b.box("metal", 0, 0.95, -1.8, 5.5, 0.07, 0.07, { color: 0x2f2f2f });
+        b.box("plain", 0, 0, -1.8, 5.2, 0.5, 0.3, { color: 0x4f4640 });
+        b.solid(0, 2.8, 0, 5.5, 0.2, 3.7);
+        for (const tx of [-1.5, 1.2]) {
+          table(b, tx, 0, "hawker", i);
+          for (const s of [-0.75, 0.75]) stool(b, tx + s, 0.1, 0x3a2a20);
+        }
+        shrub(b, i % 2 ? -1.6 : 1.4, 0.4, -1.8, 0.7, 0x7f8f58, i);
+        if (i % 5 === 0) b.perch(`shed:${i}`, 0, 2.98, 0.4, 0);
+      });
+    }
+}
+
 /** Points every `step` metres along a line x, z, x, z ... with the direction there. */
 function* along(
   line: readonly number[],
@@ -214,6 +255,8 @@ function lamps(b: City): void {
   const taken: P2[] = [];
   const put = (x: number, z: number, yaw: number, height: number): void => {
     if (!inTown(x, z) || isWater(x, z) || isRoad(x, z) || !open(x, z) || !free(x, z, 2.2)) return;
+    // No lamp post before the Merlion's face.
+    if (Math.hypot(x - MERLION.x, z - MERLION.z) < 16) return;
     if (taken.some((t) => Math.hypot(t[0] - x, t[1] - z) < 14)) return;
     if (
       FULLERTON.fronts.some(
@@ -298,6 +341,7 @@ function crowNest(b: City): void {
 
 export function buildQuayside(b: City): void {
   boatQuay(b);
+  sheds(b);
   lamps(b);
   planting(b);
   crowNest(b);

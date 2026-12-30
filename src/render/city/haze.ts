@@ -18,7 +18,7 @@ export function tropicalHaze(
   if (!(own instanceof FogExp2)) return () => undefined;
   const { r, g, b } = own.color;
   const light = 0.2126 * r + 0.7152 * g + 0.0722 * b;
-  const pale = new Color(light * 2.05, light * 2.3, light * 2.6);
+  const pale = new Color(light * 2.75, light * 2.95, light * 3.15);
   const before = scene.fogNode;
   const fog = new FogExp2(0xffffff, 0);
   fog.color.copy(pale);

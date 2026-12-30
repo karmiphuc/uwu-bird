@@ -24,264 +24,34 @@ import {
   skin,
   walls,
 } from "./shapes.js";
+import lion from "../../world/data/merlion.json" with { type: "json" };
 import { NICHES, SMOKE } from "./looks.js";
 import { inset } from "./towers.js";
 
 type P2 = readonly [number, number];
 const HALF = Math.PI / 2;
 const GRANITE = 0xbfb8a8;
-const TILE = 0xd07a54;
+const TILE = 0xb8704f;
 const grow = (ring: Outline, d: number): Outline => inset(ring as P2[], -d);
 
-/** The lion with the fish's body, `k` times 8.6 m high, looking along local +Z. */
-function merlion(b: City, k: number): void {
-  const white = 0xf3f1ea;
-  const P = (x: number, y: number, z: number): Vector3 => V(x * k, y * k, z * k);
-  const ball = (
-    x: number,
-    y: number,
-    z: number,
-    r: number,
-    color = white,
-    tall = 1,
-    seg = 16,
-  ): void => b.ball("concrete", x * k, y * k, z * k, r * k, color, tall, seg);
-  // The foot: a breaking wave laid in blue and white tiles.
-  for (let i = 0; i < 34; i += 1) {
-    const a = (i / 34) * TAU;
-    const at = (t: number): Vector3 => {
-      const r = mix(0.8, 2.75, t);
-      const w = a + t * 0.7;
-      return P(Math.sin(w) * r, 1.25 * (1 - t ** 2.2) + 0.12, Math.cos(w) * r * 0.92);
-    };
-    b.tube(
-      "gloss",
-      Array.from({ length: 9 }, (_, j) => at(j / 8)),
-      (t) => mix(0.15, 0.31, t) * k,
-      8,
-      i % 3 === 0 ? 0xdfe8ec : [0x2c50a8, 0x4a72bf, 0x244393][i % 3 === 1 ? 0 : 1],
-      true,
-    );
-  }
-  b.lathe(
-    "concrete",
-    0,
-    0,
-    [
-      [3.1 * k, 0],
-      [3.1 * k, 0.14 * k],
-      [0, 0.141 * k],
-    ],
-    40,
-    0x8d8a83,
-  );
-  // The body: a column of scales, slimmest at the waist, with the tail folded up its back.
-  const girth = (t: number): number =>
-    1.12 - 0.24 * Math.sin(Math.PI * Math.min(1, t * 1.15)) + 0.05 * t;
-  const low = 0.95;
-  const high = 4.9;
-  b.lathe(
-    "concrete",
-    0,
-    0,
-    Array.from({ length: 13 }, (_, i): [number, number] => [
-      girth(i / 12) * k,
-      mix(low, high, i / 12) * k,
-    ]),
-    28,
-    white,
-  );
-  for (let row = 0; row < 17; row += 1) {
-    const t = row / 17;
-    const r = girth(t);
-    const y = mix(low, high, t) + 0.16;
-    for (let n = 0; n < 20; n += 1) {
-      const a = ((n + (row % 2) / 2) / 20) * TAU;
-      const out = V(Math.sin(a), 0, Math.cos(a));
-      const side = V(Math.cos(a), 0, -Math.sin(a)).multiplyScalar(r * 0.17 * k);
-      const p = out
-        .clone()
-        .multiplyScalar(r * k)
-        .setY(y * k);
-      const tip = p
-        .clone()
-        .addScaledVector(out, 0.13 * k)
-        .add(V(0, 0.05 * k, 0));
-      // One scale: a rounded flake that curls away from the body at its upper edge.
-      b.quad(
-        "concrete",
-        [
-          p.clone().add(V(0, -0.2 * k, 0)),
-          tip.clone().add(side),
-          tip.clone().add(V(0, 0.17 * k, 0)),
-          tip.clone().sub(side),
-        ],
-        [
-          [0.5, 0],
-          [1, 0.5],
-          [0.5, 1],
-          [0, 0.5],
-        ],
-        n % 4 ? white : 0xe4e1d8,
-        Array(4).fill(
-          out
-            .clone()
-            .add(V(0, 0.25, 0))
-            .normalize(),
-        ),
-      );
-    }
-  }
-  b.tube(
-    "concrete",
-    [P(0, 1.1, -0.9), P(0, 2, -1.35), P(0.05, 3, -1.45), P(0.1, 3.9, -1.3), P(0.15, 4.6, -1.5)],
-    (t) => (0.5 - 0.2 * t) * k,
-    12,
-    white,
-    true,
-  );
-  for (const s of [-1, 1])
-    b.tube(
-      "concrete",
-      [P(0.1, 4.1, -1.35), P(s * 0.4, 4.6, -1.85), P(s * 0.95, 4.9, -2.1), P(s * 1.3, 5.3, -1.9)],
-      (t) => 0.3 * Math.sin(Math.PI * (0.35 + 0.62 * t)) * k,
-      8,
-      white,
-      true,
-    );
-  // The mane: one heavy cloth of hair from the crown to a zigzag hem, wider than the body.
-  const hem = (a: number): number =>
-    3.75 + 0.42 * Math.abs((((((a / TAU) * 9) % 1) + 1) % 1) - 0.5) * 2;
-  const mane = (u: number, v: number): Vector3 => {
-    const a = u * TAU;
-    const y = mix(hem(a), 8.55, v);
-    const shoulder = 1.34 * (1 - Math.max(0, (v - 0.66) / 0.34) ** 2.4) ** 0.5;
-    const fold = 0.085 * (1 - v) ** 0.4 * Math.sin(a * 13 + 3 * v);
-    // It parts under the chin.
-    const open = Math.max(0, Math.cos(a)) ** 10 * 0.32 * (v < 0.6 ? 1 : 0.4);
-    const r = shoulder * (1 + 0.1 * Math.sin(v * 5)) + fold * (shoulder / 1.34) - open;
-    return P(Math.sin(a) * r, y, Math.cos(a) * r * 0.96 - 0.05);
-  };
-  skin(b, "concrete", mane, 104, 18, { color: white });
-  skin(b, "concrete", (u, v) => mane(u, v * 0.3).multiply(V(0.94, 1, 0.94)), 52, 3, {
-    color: 0xcfccc3,
-    flip: true,
-  });
-  for (const s of [-1, 1]) {
-    b.tube(
-      "concrete",
-      [
-        P(s * 0.82, 6.75, 0.95),
-        P(s * 0.74, 6, 1.22),
-        P(s * 0.5, 5.1, 1.32),
-        P(s * 0.26, 4.2, 1.2),
-        P(s * 0.2, 3.7, 1.02),
-      ],
-      (t) => 0.27 * (1 - 0.72 * t) * k,
-      10,
-      white,
-      true,
-    );
-    b.tube(
-      "concrete",
-      [P(s * 0.34, 6.05, 1.2), P(s * 0.28, 5.3, 1.4), P(s * 0.08, 4.5, 1.36)],
-      (t) => 0.2 * (1 - 0.6 * t) * k,
-      9,
-      white,
-      true,
-    );
-    b.tube(
-      "concrete",
-      [
-        P(s * 1.08, 7.3, 0.55),
-        P(s * 1.16, 6.3, 0.72),
-        P(s * 1.05, 5.2, 0.92),
-        P(s * 0.9, 4.1, 0.95),
-      ],
-      (t) => 0.24 * (1 - 0.6 * t) * k,
-      9,
-      white,
-      true,
-    );
-    // Small round ears, brows, eyes under them, full cheeks.
-    ball(s * 0.92, 8.12, 0.42, 0.31, white, 1.15);
-    ball(s * 0.93, 8.12, 0.6, 0.19, 0xc9c4b8, 1.15, 12);
-    b.tube(
-      "concrete",
-      [P(s * 0.12, 7.62, 1.36), P(s * 0.45, 7.78, 1.26), P(s * 0.82, 7.55, 0.95)],
-      0.13 * k,
-      9,
-      white,
-      true,
-    );
-    ball(s * 0.45, 7.5, 1.17, 0.18, white, 0.85);
-    ball(s * 0.46, 7.49, 1.27, 0.1, 0x7a756c, 1, 10);
-    ball(s * 0.35, 6.98, 1.5, 0.33, white, 0.88);
-    ball(s * 0.72, 6.85, 1.0, 0.4, white, 1.1);
-    ball(s * 0.17, 7.17, 1.78, 0.12, white, 0.8, 12);
-  }
-  ball(0, 7.25, 0.55, 1.02, white, 1.12, 26);
-  // Nose bridge, broad nose, the open jaw with its teeth.
-  b.tube(
-    "concrete",
-    [P(0, 7.72, 1.2), P(0, 7.42, 1.48), P(0, 7.2, 1.72)],
-    (t) => (0.2 + 0.08 * t) * k,
-    12,
-    white,
-    true,
-  );
-  ball(0, 7.2, 1.76, 0.21, 0xe9e5db, 0.75, 14);
-  b.tube("plain", [P(0, 6.66, 0.95), P(0, 6.66, 1.58)], 0.36 * k, 16, 0x35302c, true);
-  b.tube(
-    "concrete",
-    [P(0, 6.22, 0.7), P(0, 6.24, 1.3), P(0, 6.3, 1.62)],
-    (t) => (0.44 - 0.1 * t) * k,
-    14,
-    white,
-    true,
-  );
-  for (const s of [-1, 1])
-    for (const [x, long] of [
-      [0.09, 0.12],
-      [0.24, 0.24],
-    ] as const) {
-      b.cylinder(
-        "gloss",
-        s * x * k,
-        (6.88 - long) * k,
-        1.62 * k,
-        0.012 * k,
-        long * k,
-        7,
-        0xfbfaf5,
-        0.055 * k,
-      );
-      b.cylinder(
-        "gloss",
-        s * x * k,
-        6.52 * k,
-        1.66 * k,
-        0.055 * k,
-        long * 0.8 * k,
-        7,
-        0xfbfaf5,
-        0.012 * k,
-      );
-    }
+/** The lion with the fish's body on its wave, sculpted in Blender from photographs. */
+function merlion(b: City, model: (typeof lion)["large"], k: number): void {
+  b.sculpture("concrete", model.stone, k);
+  b.sculpture("gloss", model.tiles, k);
 }
 function merlionPark(b: City): void {
   b.district = "hero-merlion";
-  b.at(MERLION.x, 0, MERLION.z, MERLION.yaw, () => {
-    merlion(b, 1);
-    b.pillar(0, 0, 0, 2.6, 1);
-    b.pillar(0, 1, 0, 1.4, 5.4);
-    b.solid(0, 5.9, 0.35, 2.7, 2.6, 2.6);
-    b.perch("lion-head", 0, 8.56, 0.1, 0, "Head of the Merlion");
+  b.at(MERLION.x, 0.1, MERLION.z, MERLION.yaw, () => {
+    merlion(b, lion.large, 1);
+    b.pillar(0, 0, 0, 2.5, 1.5);
+    b.pillar(0, 1.5, 0, 1.6, 6);
+    b.solid(0, 7.3, 0.1, 2.7, 2.5, 3.1);
+    b.perch("lion-head", 0, 9.94, 0.2, 0, "Head of the Merlion");
   });
   b.at(-27, 0, 7.3, HALF, () => {
-    merlion(b, 0.24);
+    merlion(b, lion.small, 0.21);
     b.pillar(0, 0, 0, 0.6, 2);
-    b.perch("lion-cub", 0, 2.06, 0.02, 0);
+    b.perch("lion-cub", 0, 2.08, 0.04, 0);
   });
 }
 
@@ -412,7 +182,7 @@ function fullertonHotel(b: City): void {
       [-141.2 - deep, 120.6],
     ],
   ]);
-  const [base, top] = [7, 19];
+  const [base, top] = [7, 24];
   b.prism(ring, 0, base - 0.2);
   b.prism(core, base - 0.2, top);
   fronts(b, ring, 0, 1.1, 15, 400, 1.1, 0xb9b5ab);
@@ -451,9 +221,6 @@ function fullertonHotel(b: City): void {
     [-152.5, 8],
     [-142.5, 14],
     [-140, 40],
-    [-127, 47],
-    [-123.5, 62],
-    [-127, 83],
     [-140, 91],
     [-143, 121],
     [-151, 128],
@@ -461,8 +228,8 @@ function fullertonHotel(b: City): void {
     [-175, 128],
     [-199, 78],
   ]);
-  // Three plain storeys carry the eaves to the 36.6 m the walls really have.
-  const eaves = top + 12;
+  // An attic of plain storeys carries the eaves to the height the walls really have.
+  const eaves = top + 8;
   fronts(b, upper, top + 1.5, eaves, 9, 3.4, 3.5, GRANITE);
   band(b, grow(upper, 0.9), eaves, eaves + 0.5, 0xccc6b8);
   b.prism(upper, top + 1.5, eaves + 0.5);
@@ -501,7 +268,7 @@ function fullertonHotel(b: City): void {
   b.prism(inner, eaves + 0.5, eaves + 11);
   b.prism(last, eaves + 11, eaves + 15);
   // The little lighthouse tower on the roof.
-  b.at(-161, eaves + 15.5, 48, 0.35, () => {
+  b.at(-161, eaves + 15.5, 68, 0, () => {
     b.box("plaster", 0, 0, 0, 7.5, 8, 7.5, { color: white });
     for (const yaw of [0, HALF, Math.PI, -HALF])
       for (const x of [-2, 0, 2])
@@ -1065,20 +832,43 @@ function victoria(b: City): void {
         b.panel("windows", 0, 27, 4.32, 2.4, 5.4, windowCell(5), {
           color: 0x8a9494,
         });
-        clockFace(b, 0, 36.4, 3.62, 1.75);
+        clockFace(b, 0, 36.4, 3.62, 1.75, true);
       });
-    b.cylinder("plaster", 0, 40.6, 0, 2.9, 4.2, 8, white);
+    // The open belfry: pairs of columns round a dark bell chamber, under a ribbed copper dome.
+    b.cylinder("plain", 0, 40.6, 0, 1.5, 4, 12, 0x3d403c);
+    b.lathe(
+      "concrete",
+      0,
+      0,
+      [
+        [3.8, 44.2],
+        [4.1, 44.5],
+        [4.1, 44.85],
+        [0, 44.86],
+      ],
+      24,
+      0xfbf9f3,
+    );
     for (let i = 0; i < 8; i += 1)
-      b.cylinder(
-        "concrete",
-        Math.sin((i * TAU) / 8) * 3.3,
-        40.6,
-        Math.cos((i * TAU) / 8) * 3.3,
-        0.3,
-        4,
-        8,
-        0xfbf9f3,
+      for (const s of [-0.13, 0.13]) {
+        const a = ((i + 0.5) * TAU) / 8 + s;
+        b.cylinder("concrete", Math.sin(a) * 3.3, 40.6, Math.cos(a) * 3.3, 0.27, 3.7, 10, 0xfbf9f3);
+      }
+    for (let i = 0; i < 16; i += 1) {
+      const [s, c] = [Math.sin((i * TAU) / 16), Math.cos((i * TAU) / 16)];
+      b.tube(
+        "metal",
+        [
+          [3.72, 45.2],
+          [3.32, 47],
+          [2.22, 49],
+          [0.8, 50],
+        ].map(([r, y]) => V(s * (r as number), y as number, c * (r as number))),
+        0.09,
+        5,
+        0x76907c,
       );
+    }
     b.lathe(
       "metal",
       0,
@@ -1095,7 +885,7 @@ function victoria(b: City): void {
         [0, 54.51],
       ],
       24,
-      0x9aa79f,
+      0x86a08c,
     );
     b.solid(0, 0, 0, 9.2, 33, 9.2);
     b.solid(0, 33, 0, 8, 7.6, 8);
@@ -1103,10 +893,18 @@ function victoria(b: City): void {
     b.perch("clock-tower", 3.6, 40.62, 3.6, 0.8, "Clock tower of the Victoria Theatre");
   });
 }
-/** A white dial with its hands at five to nine. */
-export function clockFace(b: City, x: number, y: number, z: number, r: number): void {
+/** A white dial with its hands at five to nine, or a black one with pale hands. */
+export function clockFace(
+  b: City,
+  x: number,
+  y: number,
+  z: number,
+  r: number,
+  night = false,
+): void {
+  const [dial, ink] = night ? [0x17191a, 0xe9e2cc] : [0xf8f6ee, 0x1c1f1e];
   b.at(x, y, z, 0, () => {
-    b.tube("gloss", [V(0, 0, -0.1), V(0, 0, 0.06)], r, 32, 0xf8f6ee, true);
+    b.tube("gloss", [V(0, 0, -0.1), V(0, 0, 0.06)], r, 32, dial, true);
     b.tube(
       "gloss",
       Array.from({ length: 33 }, (_, i) =>
@@ -1123,7 +921,7 @@ export function clockFace(b: City, x: number, y: number, z: number, r: number): 
         V(Math.sin(a) * r * 0.74, Math.cos(a) * r * 0.74, 0.075),
         V(Math.sin(a) * r * 0.9, Math.cos(a) * r * 0.9, 0.075),
         r * 0.025,
-        0x1c1f1e,
+        ink,
         4,
       );
     }
@@ -1131,14 +929,7 @@ export function clockFace(b: City, x: number, y: number, z: number, r: number): 
       [(8.9 / 12) * TAU, 0.5, 0.05],
       [(55 / 60) * TAU, 0.78, 0.032],
     ] as const)
-      b.bar(
-        "plain",
-        V(0, 0, 0.1),
-        V(Math.sin(a) * r * l, Math.cos(a) * r * l, 0.1),
-        r * w,
-        0x1c1f1e,
-        4,
-      );
+      b.bar("plain", V(0, 0, 0.1), V(Math.sin(a) * r * l, Math.cos(a) * r * l, 0.1), r * w, ink, 4);
   });
 }
 

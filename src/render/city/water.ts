@@ -37,7 +37,7 @@ import { waterGeometry } from "./ground.js";
 
 const MIRROR_LAYER = 3;
 /** The statue's mouth, and how far out the jet falls into the bay. */
-export const JET = { from: new Vector3(MERLION.x + 1.75, 6.75, MERLION.z), reach: 15 } as const;
+export const JET = { from: new Vector3(MERLION.x + 1.7, 8.03, MERLION.z), reach: 15 } as const;
 export function mirrored(object: Object3D): void {
   object.traverse((part) => part.layers.enable(MIRROR_LAYER));
 }
@@ -91,32 +91,43 @@ export function createWater(
   surface.receiveShadow = true;
   surface.name = "bay-water";
 
-  // The jet: one thick rope and a looser sheath, both torn by scrolling noise.
+  // The jet: a rope that frays into white spray, torn by scrolling noise.
   const objects: Object3D[] = [surface];
   if (mirror?.target !== undefined) objects.push(mirror.target);
   const end = new Vector3(JET.from.x + JET.reach, WATER.level, JET.from.z);
-  const bend = new Vector3(JET.from.x + 9, JET.from.y + 1.4, JET.from.z);
+  const bend = new Vector3(JET.from.x + 7.5, JET.from.y - 0.1, JET.from.z);
   const curve = new QuadraticBezierCurve3(JET.from, bend, end);
   for (const [radius, density, speed] of [
-    [0.1, 0.75, 1.5],
-    [0.17, 0.42, 1.3],
-    [0.29, 0.22, 1.1],
+    [0.05, 0.9, 1.5],
+    [0.09, 0.62, 1.3],
+    [0.13, 0.42, 1.1],
+    [0.18, 0.28, 0.95],
   ] as const) {
     const jet = new MeshStandardNodeMaterial({
-      color: new Color(0xb9ccd2),
-      roughness: 0.2,
+      color: new Color(0xf4f8fa),
+      roughness: 1,
       side: DoubleSide,
     });
     jet.transparent = true;
     jet.depthWrite = false;
     const at = uv();
-    const torn = texture(grime, vec2(at.x.mul(0.7).sub(time.mul(speed * 0.33)), at.y.mul(3))).r;
-    const fine = texture(grime, vec2(at.x.mul(4.1).sub(time.mul(speed * 1.9)), at.y.mul(5))).b;
+    const torn = texture(grime, vec2(at.x.mul(2.3).sub(time.mul(speed * 0.9)), at.y.mul(1))).r;
+    const fine = texture(grime, vec2(at.x.mul(9).sub(time.mul(speed * 3.6)), at.y.mul(2))).b;
     // Solid at the mouth, beads and gaps by the time it falls.
     jet.opacityNode = saturate(
-      torn.mul(0.6).add(fine.mul(0.7)).sub(at.x.mul(0.42)).sub(0.12).mul(2.4),
+      torn.mul(1.1).add(fine.mul(1.3)).sub(at.x.mul(0.5)).sub(0.78).mul(4),
     ).mul(density);
-    const rope = new Mesh(new TubeGeometry(curve, 28, radius, 9), jet);
+    const shape = new TubeGeometry(curve, 28, radius, 9);
+    const place = shape.getAttribute("position");
+    const spot = new Vector3();
+    for (let i = 0; i < place.count; i += 1) {
+      const u = Math.floor(i / 10) / 28;
+      const centre = curve.getPointAt(u);
+      spot.fromBufferAttribute(place, i).sub(centre);
+      spot.multiplyScalar(0.8 + 4.2 * u).add(centre);
+      place.setXYZ(i, spot.x, spot.y, spot.z);
+    }
+    const rope = new Mesh(shape, jet);
     rope.name = "fountain-jet";
     objects.push(rope);
   }

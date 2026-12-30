@@ -568,7 +568,7 @@ function frangipani(b: City, leaves: Leaves, t: ITree, seed: number): void {
 /** A crown for the thousands of street trees, 10 m tall, standing at the origin: a heap of sprays. */
 function farTree(leaves: Leaves, seed: number, cards: number, flat: number): void {
   const h = 10;
-  const heart = V(0, h * 0.62, 0);
+  const heart = V(0, h * (flat > 0.4 ? 0.6 : 0.58), 0);
   // A third of the sprays lie flat over the middle, or a bird looks down into an empty basket.
   const caps = Math.round(cards * 0.32);
   for (let k = 0; k < cards; k += 1) {
@@ -577,7 +577,9 @@ function farTree(leaves: Leaves, seed: number, cards: number, flat: number): voi
     const y = cap ? 1 - (0.55 * k) / caps : 0.72 - ((k - caps + 0.5) / (cards - caps)) * 1.22;
     const out = cap ? Math.sqrt((k + 0.4) / caps) * 0.72 : Math.sqrt(Math.max(0.05, 1 - y * y));
     const n = V(Math.sin(a) * out, y, Math.cos(a) * out);
-    const o = heart.clone().add(V(n.x * h * flat, n.y * h * (0.56 - flat * 0.68), n.z * h * flat));
+    const o = heart
+      .clone()
+      .add(V(n.x * h * flat, n.y * h * (flat > 0.4 ? 0.37 : 0.42), n.z * h * flat));
     // Fewer sprays must be larger to fill the same crown.
     const size = h * (0.2 + rand(seed, k) * 0.1) * Math.sqrt(60 / cards) ** 0.8 * (cap ? 1.25 : 1);
     // Each spray turns its own way: all pointing outward, a crown seen from above was a pinwheel.

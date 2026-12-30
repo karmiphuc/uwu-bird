@@ -1,12 +1,12 @@
 // The tops, terraces and frames that make a tower itself and that no outline on a map can say.
 // Shapes read off photographs; places from the map. looks.ts leaves out the parts rebuilt here.
 import { Vector3 } from "three";
-import { BRIDGES, BUILDINGS, type IBuilding } from "../../world/land.js";
+import { BRIDGES, BUILDINGS, type IBridge, type IBuilding, isWater } from "../../world/land.js";
 import { rand } from "./builder.js";
 import { band } from "./civic.js";
 import { ALOFT, STRIDE, STYLES } from "./facade.js";
 import type { City } from "./furniture.js";
-import { BLANK, GRID, FINS, LINES, OFFICE, SMOKE } from "./looks.js";
+import { BLANK, GRID, FINS, LINES, OFFICE, PIER, SMOKE } from "./looks.js";
 import { type Outline, TAU, V, front, fronts, lid, middle, mix, outward, skin } from "./shapes.js";
 import { shrub } from "./street.js";
 import { inset, tileOf } from "./towers.js";
@@ -254,32 +254,35 @@ function oueTower(b: City): void {
 
 /** The blank grey head of the Maybank tower with its yellow sign, left without the name. */
 function maybank(b: City): void {
-  const ring = part("Maybank", (h) => h.b === 52 && h.p.length === 8);
-  const other = part("Maybank", (h) => h.b === 20);
-  const all = other.length > ring.length ? other : ring;
-  fronts(b, inset(all, -0.15) as Outline, 163, 178.6, BLANK, 6, 4, 0xa9a6a0);
-  for (const [p, q, l] of edges(all)) {
+  const ring = part("Maybank", (h) => h.b === 20);
+  fronts(b, inset(ring as P2[], -0.3) as Outline, 147.6, 152, SMOKE, 1.5, 4.4, 0x2a4b6e);
+  fronts(b, ring, 152, 178.6, BLANK, 6, 4, 0xb3b0a9);
+  lid(b, "concrete", ring, 177.6, 0x9d9a94);
+  b.prism(ring, 148, 178.6);
+  for (const [p, q, l] of edges(ring)) {
     if (l < 14) continue;
     const along: P2 = [(q[0] - p[0]) / l, (q[1] - p[1]) / l];
-    const out: P2 = [-along[1], along[0]];
-    pilaster(
-      b,
-      [mix(p[0], q[0], 0.5), mix(p[1], q[1], 0.5)],
-      along,
-      out,
-      166,
-      169.6,
-      11,
-      0.5,
-      0xd9a02c,
-    );
+    const m: P2 = [mix(p[0], q[0], 0.5), mix(p[1], q[1], 0.5)];
+    pilaster(b, m, along, [-along[1], along[0]], 157, 161, l * 0.66, 0.6, 0xd9a02c);
   }
 }
 
-/** The white tower's one pair of blue seams up the middle of each broad side. */
+/** The white tower's three dark lines up the middle of each broad side, and its stepped crown. */
 function bankOfChina(b: City): void {
   const ring = part("BOC", (h) => h.t > 100);
   const [cx, cz] = middle(ring);
+  for (const [d, y0, y1] of [
+    [3, 168, 173],
+    [7, 173, 178],
+  ] as const) {
+    const step = ring.map(([x, z]): P2 => {
+      const r = Math.hypot(x - cx, z - cz);
+      return [mix(x, cx, d / r), mix(z, cz, d / r)];
+    });
+    fronts(b, step, y0, y1, BLANK, 6, 4, 0xf1f0ec);
+    lid(b, "concrete", step, y1, 0xcfcdc6);
+    b.prism(step, y0, y1);
+  }
   const long = edges(ring)
     .filter(([p, q]) => Math.hypot((p[0] + q[0]) / 2 - cx, (p[1] + q[1]) / 2 - cz) < 30)
     .sort((a, c) => c[2] - a[2])
@@ -287,12 +290,88 @@ function bankOfChina(b: City): void {
   for (const [p, q, l] of long) {
     const along: P2 = [(q[0] - p[0]) / l, (q[1] - p[1]) / l];
     const out: P2 = [-along[1], along[0]];
-    for (const s of [-1.3, 1.3]) {
-      const at: P2 = [(p[0] + q[0]) / 2 + along[0] * s, (p[1] + q[1]) / 2 + along[1] * s];
-      pilaster(b, at, along, out, 12, 162, 1.3, 0.3, 0x5a7fae, "glass");
-    }
     const m: P2 = [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2];
-    pilaster(b, m, along, out, 4, 173, 0.9, 0.9, 0xf4f3ee);
+    pilaster(b, m, along, out, 4, 172, 7.4, 0.25, 0xeceae4);
+    for (const s of [-2.2, 0, 2.2])
+      pilaster(
+        b,
+        [m[0] + along[0] * s, m[1] + along[1] * s],
+        along,
+        out,
+        8,
+        166,
+        1.3,
+        0.4,
+        0x1d2226,
+      );
+  }
+}
+
+/** Three steps of dark glass close the Republic Plaza; pink granite climbs its four cut corners. */
+function republicPlaza(b: City): void {
+  const ring = part("Republic Plaza", (h) => h.t === 275);
+  const [x, z] = middle(ring);
+  const scaled = (k: number): Outline => ring.map(([px, pz]): P2 => [mix(x, px, k), mix(z, pz, k)]);
+  for (const [k, y0, y1] of [
+    [0.82, 262, 267],
+    [0.73, 267, 274],
+    [0.65, 274, 280],
+  ] as const) {
+    fronts(b, scaled(k), y0, y1, SMOKE, 1.5, 3.5, 0x32454f);
+    lid(b, "metal", scaled(k), y1, 0x55666e);
+    b.prism(scaled(k), y0, y1);
+  }
+  for (const [p, q, l] of edges(ring)) {
+    if (l > 12) continue;
+    const out: P2 = [-(q[1] - p[1]) / l, (q[0] - p[0]) / l];
+    const at = (a: P2, d: number, k: number): P2 => {
+      const m: P2 = [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2];
+      return [mix(m[0], a[0], k) + out[0] * d, mix(m[1], a[1], k) + out[1] * d];
+    };
+    front(b, at(p, 0.4, 0.8), at(q, 0.4, 0.8), 22, 260, PIER, 2.4, 4.2, 0x8f7668);
+    b.quad(
+      "plain",
+      [
+        V(at(p, 0.4, 0.8)[0], 260, at(p, 0.4, 0.8)[1]),
+        V(at(q, 0.4, 0.8)[0], 260, at(q, 0.4, 0.8)[1]),
+        V(at(q, -3.4, 0.55)[0], 264, at(q, -3.4, 0.55)[1]),
+        V(at(p, -3.4, 0.55)[0], 264, at(p, -3.4, 0.55)[1]),
+      ],
+      [
+        [0, 0],
+        [1, 0],
+        [1, 1],
+        [0, 1],
+      ],
+      0x6b5c55,
+    );
+  }
+}
+
+/** An open strip below the slanting glass crown of the first Marina Bay tower. */
+function financialTerrace(b: City): void {
+  const ring = part("Marina Bay Financial Centre Tower 1", (h) => h.b > 100);
+  const wide = inset(ring, -0.45) as Outline;
+  fronts(b, wide, 151, 157, BLANK, 1.5, 6, 0x1d262c);
+  for (const [p, q, l] of edges(ring)) {
+    if (l < 6) continue;
+    const along: P2 = [(q[0] - p[0]) / l, (q[1] - p[1]) / l];
+    const out: P2 = [-along[1], along[0]];
+    const m: P2 = [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2];
+    pilaster(b, m, along, out, 150, 151.2, l, 0.8, 0xb9c6cf);
+    const n = Math.round(l / 4.5);
+    for (let k = 0; k <= n; k += 1)
+      pilaster(
+        b,
+        [mix(p[0], q[0], k / n), mix(p[1], q[1], k / n)],
+        along,
+        out,
+        151,
+        157,
+        0.7,
+        0.8,
+        0xb9c6cf,
+      );
   }
 }
 
@@ -330,7 +409,7 @@ function rafflesPlace(b: City): void {
         );
       };
       // Narrow sides stay blank.
-      const edge = l < 12 ? 0 : Math.min(0.2, 4.6 / l);
+      const edge = l < 12 ? 0 : l > 35 ? 0.27 : Math.min(0.2, 4.6 / l);
       if (edge === 0) {
         pane(0, 1, 0, top, false);
         continue;
@@ -350,29 +429,79 @@ function rafflesPlace(b: City): void {
   }
 }
 
-/** The stone rims that close the open crowns of the two UOB towers. */
+/** The square stone rims over the open crowns of the two UOB towers. */
 function uobCrowns(b: City): void {
-  const tall = part("UOB Plaza Tower 1", (h) => h.b === 270);
-  const wide = tall.map((p): P2 => [mix(-479.9, p[0], 1.03), mix(151.6, p[1], 1.03)]);
-  band(b, outward(wide), 275.5, 282, 0xb3a996);
-  band(
-    b,
-    inset(
-      part("UOB Plaza Tower 2", (h) => h.b === 156 && h.p.length === 16),
-      -0.4,
-    ) as Outline,
-    155.5,
-    163.6,
-    0xb3a996,
-  );
+  const stone = 0xd0c5b2;
+  for (const [y0, y1, ring] of [
+    [
+      275,
+      281.6,
+      [
+        [-481.7, 171],
+        [-499.3, 149.8],
+        [-478.1, 132.4],
+        [-460.4, 153.7],
+      ],
+    ],
+    [
+      156,
+      163.6,
+      [
+        [-359.1, 146.8],
+        [-361.4, 170.8],
+        [-385.1, 168.2],
+        [-383, 144.2],
+      ],
+    ],
+  ] as [number, number, P2[]][]) {
+    const rim = outward(ring);
+    fronts(b, rim, y0, y1, BLANK, 6, 4, stone);
+    lid(b, "concrete", rim, y1, 0xb5ac9a);
+    lid(b, "concrete", rim, y0, 0x8f887b, true);
+    b.prism(rim, y0, y1);
+    // Between the stone corners the crown is open: a dark core stands well back in it.
+    const core = inset(rim as P2[], 3.4) as Outline;
+    const low = y1 > 200 ? 260 : 148;
+    fronts(b, core, low, y0, BLANK, 6, 4, 0x6f6a60);
+    b.prism(core, low, y0);
+  }
 }
 
-/** The dark sky lounge under the rim of the round hotel tower. */
+/** The blank head of the round hotel tower with its band of dark sky lounges. */
 function stamford(b: City): void {
-  const ring = part("Swissôtel The Stamford");
+  const ring = part("Swissôtel The Stamford") as P2[];
   const [x, z] = middle(ring);
-  const wide = ring.map(([px, pz]): P2 => [x + (px - x) * 1.006, z + (pz - z) * 1.006]);
-  fronts(b, wide, 208, 217, SMOKE, 2.4, 9, 0x4a5054);
+  // The drum is an arc with two square corners at its back. The bands follow the true circle of it.
+  const far = (p: P2): number => Math.hypot(p[0] - x, p[1] - z);
+  const corners = [...ring].sort((p, q) => far(q) - far(p)).slice(0, 2);
+  const first = ring.findIndex((p, k) => {
+    const before = ring[(k + ring.length - 1) % ring.length] as P2;
+    return !corners.includes(p) && corners.includes(before);
+  });
+  const arc = Array.from(
+    { length: ring.length - 2 },
+    (_, k) => ring[(first + k) % ring.length] as P2,
+  );
+  const [p, m, q] = [arc[0], arc[Math.floor(arc.length / 2)], arc.at(-1)] as [P2, P2, P2];
+  const [ax, az, bx, bz] = [m[0] - p[0], m[1] - p[1], q[0] - p[0], q[1] - p[1]];
+  const [a2, b2, d] = [ax * ax + az * az, bx * bx + bz * bz, 2 * (ax * bz - az * bx)];
+  const [cx, cz] = [p[0] + (bz * a2 - az * b2) / d, p[1] + (ax * b2 - bx * a2) / d];
+  const r = Math.hypot(p[0] - cx, p[1] - cz) + 0.35;
+  const from = Math.atan2(p[1] - cz, p[0] - cx);
+  let sweep = Math.atan2(q[1] - cz, q[0] - cx) - from;
+  const way = Math.sign(ax * bz - az * bx);
+  while (sweep * way < 0) sweep += way * Math.PI * 2;
+  const wide = Array.from({ length: 41 }, (_, k): P2 => {
+    const a = from + (sweep * k) / 40;
+    return [cx + Math.cos(a) * r, cz + Math.sin(a) * r];
+  });
+  for (let k = 0; k < 40; k += 1)
+    for (const [y0, y1, look, floor, color] of [
+      [204.5, 212.5, BLANK, 4, 0xc4c5bf],
+      [212.5, 220.5, SMOKE, 8, 0x8a8d8c],
+      [220.5, 227.4, BLANK, 4, 0xc4c5bf],
+    ] as const)
+      front(b, wide[k] as P2, wide[k + 1] as P2, y0, y1, look, 2.4, floor, color);
 }
 
 /** The dark box by the pier: it stands on legs, with a loggia cut into its corner and a terrace on top. */
@@ -431,47 +560,54 @@ function oueBayfront(b: City): void {
   }
 }
 
+/** A garden in the sky: a dark opening in a wall, its frame, its columns and its trees. */
+function skyGarden(
+  b: City,
+  [p, q, l]: readonly [P2, P2, number],
+  t: number,
+  y0: number,
+  y1: number,
+  w: number,
+  color: number,
+): void {
+  const along: P2 = [(q[0] - p[0]) / l, (q[1] - p[1]) / l];
+  const out: P2 = [-along[1], along[0]];
+  const m: P2 = [mix(p[0], q[0], t), mix(p[1], q[1], t)];
+  pilaster(b, m, along, out, y0, y1, w, 0.15, color);
+  for (const y of [y0 - 0.5, y1]) pilaster(b, m, along, out, y, y + 0.5, w + 1, 0.7, 0xc4cac8);
+  for (let k = 0; k <= 4; k += 1) {
+    const s = (k / 4 - 0.5) * w;
+    const at: P2 = [m[0] + along[0] * s, m[1] + along[1] * s];
+    pilaster(b, at, along, out, y0, y1, 0.7, 0.6, 0xc4cac8, "metal");
+    if (k < 4)
+      for (const o of [0.12, 0.2])
+        shrub(
+          b,
+          at[0] + along[0] * w * o + out[0],
+          y0,
+          at[1] + along[1] * w * o + out[1],
+          2.6 + rand(k, y0) * 1.4,
+          0x8f9f68,
+          k,
+        );
+  }
+}
 /** Green glass with a garden behind four columns, and a copper niche high in the notch. */
 function ntuc(b: City): void {
-  const ring = part("NTUC Centre", (h) => h.t > 100);
-  const long = edges(ring).sort((a, c) => c[2] - a[2]);
-  const show = (
-    p: P2,
-    q: P2,
-    l: number,
-    y0: number,
-    y1: number,
-    w: number,
-    color: number,
-  ): void => {
-    const along: P2 = [(q[0] - p[0]) / l, (q[1] - p[1]) / l];
-    const out: P2 = [-along[1], along[0]];
-    const m: P2 = [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2];
-    pilaster(b, m, along, out, y0, y1, w, 0.15, color);
-    for (const y of [y0 - 0.5, y1]) pilaster(b, m, along, out, y, y + 0.5, w + 1, 0.7, 0xc4cac8);
-    for (let k = 0; k <= 4; k += 1) {
-      const s = (k / 4 - 0.5) * w;
-      const at: P2 = [m[0] + along[0] * s, m[1] + along[1] * s];
-      pilaster(b, at, along, out, y0, y1, 0.7, 0.6, 0xc4cac8, "metal");
-      if (k < 4)
-        for (const o of [0.12, 0.2])
-          shrub(
-            b,
-            at[0] + along[0] * w * o + out[0],
-            y0,
-            at[1] + along[1] * w * o + out[1],
-            2.6 + rand(k, y0) * 1.4,
-            0x8f9f68,
-            k,
-          );
-    }
-  };
-  const [p, q, l] = long.find(([a, c]) => (a[0] + c[0]) / 2 > -190) as [P2, P2, number];
-  show(p, q, l, 58, 76, 24, 0x0c1517);
-  const niche = edges(ring).find(
+  const all = edges(part("NTUC Centre", (h) => h.t > 100));
+  const bay = all.filter(([a, c]) => (a[0] + c[0]) / 2 > -190).sort((a, c) => c[2] - a[2])[0];
+  const niche = all.find(
     ([a, c]) => Math.hypot((a[0] + c[0]) / 2 + 202.6, (a[1] + c[1]) / 2 - 497) < 2,
   );
-  if (niche !== undefined) show(...niche, 116, 146, 13, 0x7d6248);
+  if (bay !== undefined) skyGarden(b, bay, 0.5, 58, 76, 24, 0x0c1517);
+  if (niche !== undefined) skyGarden(b, niche, 0.5, 116, 146, 13, 0x7d6248);
+}
+/** The garden cut into the corner of One George Street that looks to the river and the bay. */
+function georgeStreet(b: City): void {
+  for (const e of edges(part("One George Street", (h) => h.t === 121))) {
+    const near = [e[0], e[1]].findIndex(([x, z]) => Math.hypot(x + 726.1, z - 90.1) < 1);
+    if (near >= 0) skyGarden(b, e, near === 0 ? 11 / e[2] : 1 - 11 / e[2], 82, 98, 15, 0x10181b);
+  }
 }
 
 /** The pool and gardens on the roof of the glass hotel over the water. */
@@ -821,6 +957,13 @@ function deck(test: (x: number, z: number) => boolean): {
 } {
   const way = BRIDGES.find((w) => test(w.p[0] as number, w.p[2] as number));
   if (way === undefined) throw new Error("No such bridge on the map");
+  return deckOf(way);
+}
+
+function deckOf(way: IBridge): {
+  at: (t: number, off: number, y: number) => Vector3;
+  long: number;
+} {
   const n = way.p.length / 3 - 1;
   const point = (i: number): Vector3 =>
     V(...(way.p.slice(i * 3, i * 3 + 3) as [number, number, number]));
@@ -840,6 +983,117 @@ function deck(test: (x: number, z: number) => boolean): {
     },
     long,
   };
+}
+
+/** Deep curved haunches of raw concrete under a deck: slim in mid-span, deep over each pier. */
+function haunches(
+  b: City,
+  way: IBridge,
+  span: number,
+  mid: number,
+  deep: number,
+  from: number,
+  heading: 1 | -1,
+): void {
+  const { at, long } = deckOf(way);
+  const half = way.w / 2 + 0.3;
+  const n = Math.max(2, Math.round(long / 3));
+  const depth = (t: number): number =>
+    mid + (deep - mid) * Math.abs(Math.cos(((from + heading * t * long) / span) * Math.PI)) ** 4;
+  skin(
+    b,
+    "concrete",
+    (u, v) => {
+      const c = 1 - 2 * v;
+      const hang = Math.min(at(u, 0, 0).y + 2.4, depth(u)) * (1 - Math.abs(c) ** 2.6);
+      return at(u, c * half, -0.35 - hang);
+    },
+    n,
+    10,
+    { color: 0xa3a698 },
+  );
+  const [low, high] = [
+    Math.min(from, from + heading * long),
+    Math.max(from, from + heading * long),
+  ];
+  for (let k = Math.ceil(low / span); k * span < high; k += 1) {
+    const t = ((k * span - from) * heading) / long;
+    const c = at(t, 0, 0);
+    if (!isWater(c.x, c.z)) continue;
+    const q = at(Math.min(1, t + 0.02), 0, 0);
+    const yaw = Math.atan2(-(q.z - c.z), q.x - c.x);
+    const top = Math.max(-0.5, c.y - Math.min(c.y + 2.4, depth(t)));
+    b.box("concrete", c.x, -4, c.z, 3.4, top + 4.6, way.w * 0.62, { color: 0xc3c2b8, yaw });
+    b.pillar(c.x, -4, c.z, way.w * 0.32, top + 4.4);
+  }
+}
+/** Esplanade Drive and the footbridge beside it: haunches, leaning rails, flowers and bowed lamps. */
+function esplanadeBridge(b: City): void {
+  for (const [name, span, mid, deep] of [
+    ["Esplanade Drive", 38, 1.3, 4.2],
+    ["Jubilee Bridge", 62, 0.9, 3.8],
+  ] as const) {
+    // How far each piece lies along the crossing, so that the piers stand in rows.
+    for (const way of BRIDGES.filter((w) => w.n === name)) {
+      const from = (way.p[2] as number) + 400;
+      const { at, long } = deckOf(way);
+      const south = (way.p[way.p.length - 1] as number) > (way.p[2] as number) ? 1 : -1;
+      haunches(b, way, span, mid, deep, from, south);
+      const half = way.w / 2;
+      const foot = way.f === 1;
+      const n = Math.round(long / (foot ? 2.4 : 3.2));
+      for (let k = 0; k < n; k += 1) {
+        const [t, u] = [k / n, (k + 1) / n];
+        for (const s of [-1, 1]) {
+          if (!foot) {
+            const c = at(t, s * (half - 0.4), 0.7);
+            shrub(b, c.x, c.y, c.z, 1.5 + rand(k, s) * 0.5, 0xe07ab4, k + s);
+            continue;
+          }
+          const out = s * (half + 0.2);
+          b.bar("metal", at(t, out, 0), at(t, out + s * 0.45, 1.75), 0.07, 0x2c2f31, 4);
+          for (const y of [1.25, 1.6])
+            b.bar(
+              "metal",
+              at(t, out + s * 0.25 * y, y),
+              at(u, out + s * 0.25 * y, y),
+              0.03,
+              0x9a9d9c,
+              3,
+            );
+        }
+      }
+      if (foot) continue;
+      // Pairs of tall bowed masts with a white banner between them.
+      for (let d = 12; d < long; d += 34) {
+        const t = d / long;
+        for (const s of [-1, 1])
+          for (const o of [0, 1.5])
+            b.tube(
+              "metal",
+              Array.from({ length: 8 }, (_, i) => {
+                const a = (i / 7) * 1.35;
+                return at(
+                  t + o / long,
+                  s * (half - 0.6 - 6.5 * (1 - Math.cos(a))),
+                  12.5 * Math.sin(a),
+                );
+              }),
+              (u) => mix(0.16, 0.07, u),
+              6,
+              0xb9bfc3,
+            );
+        for (const s of [-1, 1]) {
+          const c = at(t + 0.75 / long, s * (half - 0.7), 3.4);
+          const q = at(t + 1.5 / long, s * (half - 0.7), 3.4);
+          b.box("plain", c.x, c.y, c.z, 1.1, 4, 0.06, {
+            color: 0xf0f0ee,
+            yaw: Math.atan2(-(q.z - c.z), q.x - c.x),
+          });
+        }
+      }
+    }
+  }
 }
 
 /** Steel lattice that rises to the middle, with arches over the road: Anderson Bridge. */
@@ -949,6 +1203,10 @@ export function buildSkyline(b: City): void {
   place(-208, 500, ntuc);
   place(-106, 405, harbourHotel);
   place(-430, 155, uobCrowns);
+  place(-400, 427, republicPlaza);
+  place(-30, 735, financialTerrace);
+  place(-740, 110, georgeStreet);
+  place(-20, -120, esplanadeBridge);
   place(-125, -712, stamford);
   place(-420, -410, supremeCourt);
   place(-905, 140, pickering);

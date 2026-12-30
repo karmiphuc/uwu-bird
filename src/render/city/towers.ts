@@ -80,7 +80,7 @@ function boxOf(r: Ring): {
 type Slope = readonly [number, number, number];
 function slopes(h: IBuilding, r: Ring): { planes: Slope[]; rise: number } {
   const o = boxOf(r);
-  const rise = h.rh ?? Math.min(h.old ? 2.6 : 8, o.short * (h.r === 3 ? 0.8 : 0.55));
+  const rise = h.rh ?? Math.min(h.old ? 3.6 : 8, o.short * (h.r === 3 ? 0.8 : 0.55));
   /** Falls from the full rise at the middle to nothing `reach` metres out along (dx, dz). */
   const fall = (dx: number, dz: number, reach: number): Slope => {
     const k = rise / reach;

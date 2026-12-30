@@ -18,6 +18,7 @@ import {
 } from "three/tsl";
 import { MeshPhysicalNodeMaterial } from "three/webgpu";
 import { BRIDGES, FAR, LAND, PAINT, QUAYS, isWater } from "../../world/land.js";
+import { MERLION } from "../../world/layout.js";
 import type { City } from "./furniture.js";
 import type { CityTextures } from "./materials.js";
 import { tileOf } from "./towers.js";
@@ -233,9 +234,80 @@ function buildQuays(b: City): void {
       if (long < 0.01) continue;
       b.district = tileOf("quay", ax, az);
       // The lines run with the water at (dz, -dx), which is the side `face` shows for the way back.
-      b.face("stone", V(bx, BED, bz), V(ax - bx, 0, az - bz), V(0, -BED, 0), 0xb6ada0);
+      b.face("stone", V(bx, BED, bz), V(ax - bx, 0, az - bz), V(0, -BED, 0), 0x7f8080);
     }
   }
+}
+
+/** Granite steps go down into the bay before the Merlion, who stands on a round bastion of his own. */
+function buildSteps(b: City): void {
+  const shore = QUAYS.map((q) =>
+    Array.from(
+      { length: q.length / 2 },
+      (_, i) => [q[i * 2] as number, q[i * 2 + 1] as number] as const,
+    ),
+  )
+    .map((q) => q.filter(([x, z]) => x > -1 && x < 14 && z > -14 && z < 27))
+    .find((q) => q.length > 4);
+  if (shore === undefined) throw new Error("No shore before the Merlion in city.json");
+  const side = sideways(shore);
+  b.district = "quay-steps";
+  const at = (i: number, out: number, y: number): Vector3 => {
+    const [p, s] = [shore[i], side[i]] as [readonly [number, number], readonly [number, number]];
+    return V(p[0] - s[0] * out, y, p[1] - s[1] * out);
+  };
+  for (let k = 0; k < 5; k += 1) {
+    const [y, near] = [-0.38 * (k + 1), k * 0.85];
+    for (let i = 0; i + 1 < shore.length; i += 1) {
+      const long = Math.hypot(
+        (shore[i + 1]?.[0] ?? 0) - (shore[i]?.[0] ?? 0),
+        (shore[i + 1]?.[1] ?? 0) - (shore[i]?.[1] ?? 0),
+      );
+      if (long < 0.01) continue;
+      const uv = (h: number): [number, number][] => [
+        [0, 0],
+        [long / 3, 0],
+        [long / 3, h],
+        [0, h],
+      ];
+      const [f, g] = [near + 0.85, i + 1];
+      b.quad(
+        "concrete",
+        [at(g, f, y), at(i, f, y), at(i, near, y), at(g, near, y)],
+        uv(0.28),
+        0x9b958c,
+      );
+      b.quad(
+        "concrete",
+        [at(g, f, y - 0.4), at(i, f, y - 0.4), at(i, f, y), at(g, f, y)],
+        uv(0.13),
+        0x7d7871,
+      );
+    }
+  }
+  b.lathe(
+    "stone",
+    MERLION.x + 0.9,
+    MERLION.z,
+    [
+      [5, BED],
+      [4.75, 0.02],
+    ],
+    44,
+    0x5d5853,
+  );
+  b.lathe(
+    "concrete",
+    MERLION.x + 0.9,
+    MERLION.z,
+    [
+      [4.95, 0],
+      [4.95, 0.14],
+      [0, 0.141],
+    ],
+    44,
+    0x8a8379,
+  );
 }
 
 /** Dashes between the lanes. */
@@ -360,7 +432,8 @@ function buildBridges(b: City): void {
       }
       run += long;
       next -= long;
-      if (next < 0 && lo > 2.4) {
+      // skyline.ts sets the haunches and piers of these two.
+      if (next < 0 && lo > 2.4 && way.n !== "Esplanade Drive" && way.n !== "Jubilee Bridge") {
         next = way.f === 1 ? 22 : 30;
         for (const off of way.w > 9 ? [-half * 0.55, half * 0.55] : [0]) {
           const c = at(p, m, off, 0);
@@ -383,6 +456,7 @@ function buildBridges(b: City): void {
 
 export function buildGround(b: City): void {
   buildQuays(b);
+  buildSteps(b);
   buildPaint(b);
   buildBridges(b);
 }
