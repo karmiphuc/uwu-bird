@@ -194,7 +194,8 @@ export function createWater(
   }
   const surface = new Mesh(waterGeometry(), material);
   surface.position.y = WATER.level;
-  surface.receiveShadow = true;
+  // Brown water shows hardly any shadow; what stands over it is in the mirror.
+  surface.receiveShadow = false;
   surface.name = "bay-water";
 
   const objects: Object3D[] = [surface];

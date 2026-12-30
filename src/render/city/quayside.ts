@@ -351,17 +351,17 @@ function sheds(b: City): void {
     }
   // Upstream they end at an old wall that carries the way up to the bridge, with a white stair to it.
   b.district = tileOf("near", -585, -209, 128);
-  b.at(-584.5, 0, -209.3, Math.atan2(0.971, -0.238), () => {
-    b.box("concrete", 0, 0, 0, 10, 3.1, 3.6, { color: 0x4f4335 });
+  b.at(-587, 0, -208.7, Math.atan2(0.971, -0.238), () => {
+    b.box("stone", 0, 0, 0, 10, 3.1, 3.6, { color: 0x77706a });
     b.solid(0, 0, 0, 10, 3.1, 3.6);
     // The stair: down along the wall's face, on the side of the sheds.
     for (let k = 0; k < 12; k += 1)
-      b.box("concrete", -5.2 - k * 0.3, 0, 0.9, 0.3, 3.1 - k * 0.25, 1.3, { color: 0x9a968c });
+      b.box("concrete", -2.4 - k * 0.34, 0, 2.5, 0.34, 3.1 - k * 0.25, 1.3, { color: 0x9a968c });
     for (const y of [0.45, 0.8, 1.1])
-      b.bar("steel", V(-5, 3.1 + y, 1.6), V(-8.8, y, 1.6), 0.035, 0xeceae4, 5);
-    for (const x of [-6, -7.4, -8.8]) {
-      const foot = (3.1 * (8.8 + x)) / 3.8;
-      b.box("steel", x, foot, 1.6, 0.06, 1.12, 0.06, { color: 0xeceae4 });
+      b.bar("steel", V(-2.2, 3.1 + y, 3.1), V(-6.5, y, 3.1), 0.035, 0xeceae4, 5);
+    for (const x of [-2.2, -3.6, -5, -6.5]) {
+      const foot = (3.1 * (6.5 + x)) / 4.3;
+      b.box("steel", x, foot, 3.1, 0.06, 1.12, 0.06, { color: 0xeceae4 });
     }
     for (const y of [3.5, 3.85, 4.2])
       b.box("steel", 0, y, 1.7, 10, 0.05, 0.05, { color: 0xeceae4 });
@@ -604,6 +604,22 @@ function padang(b: City): void {
     [-333.8, -258],
     [-347, -255.6],
   ];
+  // Before the gallery across the road: grey and blue slabs, laid in rows.
+  const court: P2[] = [
+    [-322.9, -277.4],
+    [-326.2, -272.2],
+    [-329.7, -269.3],
+    [-340.3, -263.3],
+    [-344.6, -261.6],
+    [-352, -281],
+    [-323, -283],
+  ];
+  marking(b, court, 0.02, 0x474d51);
+  for (let k = 0; k < 90; k += 1) {
+    const [x, z] = [-325 - (k % 10) * 2.1, -264.5 - Math.floor(k / 10) * 2];
+    if (!inRing(court.flat(), x, z)) continue;
+    b.box("concrete", x, 0, z, 1.5, 0.035, 0.7, { color: k % 3 ? 0x6f777b : 0x4a5d68, yaw: 0.5 });
+  }
   let n = 0;
   for (const [x, z, dx, dz] of along(bed.flat(), 1.7))
     for (const row of [0, 2.1]) {

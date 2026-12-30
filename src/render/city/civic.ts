@@ -1746,24 +1746,24 @@ function cricketClub(b: City): void {
       const [stone, plaster] = [0x9b9a96, 0xe6e4de];
       const bend = Array.from({ length: 9 }, (_, k): P2 => {
         const a = (k / 8) * HALF;
-        return [-35 - Math.sin(a) * 5, -7.6 - Math.cos(a) * 5];
+        return [-41.1 - Math.sin(a) * 2.9, -4.7 - Math.cos(a) * 2.9];
       });
       const ring = outward([
-        [-18, -11.5],
-        [-29.4, -11.5],
-        [-29.4, -15.8],
-        [-34.6, -15.8],
-        [-34.6, -12.6],
+        [-18, -6],
+        [-36.3, -6],
+        [-36.3, -10.3],
+        [-41.1, -10.3],
+        [-41.1, -7.6],
         ...bend,
-        [-40, 6.6],
-        [-18, 6.6],
+        [-44, 8],
+        [-18, 8],
       ]);
       // Behind the arches of the porch it is dark; everywhere else the plaster wall stands.
       ring.forEach((p, i) => {
         const q = ring[(i + 1) % ring.length] as P2;
         const long = Math.hypot(q[0] - p[0], q[1] - p[1]);
         const m = [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2] as const;
-        const porch = m[1] < -13.5 && m[0] < -31;
+        const porch = m[1] < -8 && m[0] < -36;
         if (porch) {
           front(b, p, q, 0, 5.4, SMOKE, 3, 5.4, 0x3a3c3a);
           const [ux, uz] = [(q[0] - p[0]) / long, (q[1] - p[1]) / long];
@@ -1817,15 +1817,15 @@ function cricketClub(b: City): void {
       band(b, grow(ring, 0.75), 5.8, 6.05, 0xaeada8, false);
       // Steps of red tile up to the porch, between white cheeks.
       for (let k = 0; k < 6; k += 1)
-        b.box("concrete", -32, 0, -16.6 - k * 0.36, 2.6, 1.05 - k * 0.17, 0.38, {
+        b.box("concrete", -38.7, 0, -11.1 - k * 0.36, 2.6, 1.05 - k * 0.17, 0.38, {
           color: 0x8a5140,
         });
-      for (const x of [-30.5, -33.5])
-        b.box("plaster", x, 0, -17.6, 0.3, 1.3, 2.4, { color: plaster });
+      for (const x of [-37.2, -40.2])
+        b.box("plaster", x, 0, -12.1, 0.3, 1.3, 2.4, { color: plaster });
       return ring;
     };
     for (const [x0, x1] of [
-      [-40, -18],
+      [-44, -26],
       [9, 36],
     ] as const) {
       const ring = x0 < 0 ? annexe() : block(x0, -11.5, x1, 6.6, 5.4);
@@ -1842,37 +1842,49 @@ function cricketClub(b: City): void {
       });
       // Green pots among the tables of the roof terrace.
       for (let k = 0; k < 9; k += 1)
-        shrub(b, x0 + 2 + (k * (x1 - x0 - 4)) / 8, 6.4, 5.4, 1 + rand(k, 3) * 0.7, 0xb8c68a, k);
+        shrub(
+          b,
+          x0 + 2 + (k * (x1 - x0 - 4)) / 8,
+          6.4,
+          x0 < 0 ? 6.8 : 5.4,
+          1 + rand(k, 3) * 0.7,
+          0xb8c68a,
+          k,
+        );
       for (let k = 0; k < 28; k += 1) {
-        const [tx, tz] = [x0 + 3 + (k % 7) * ((x1 - x0 - 6) / 6), -9.4 + Math.floor(k / 7) * 4.2];
+        const [tx, tz] = [
+          x0 + 3 + (k % 7) * ((x1 - x0 - 6) / 6),
+          (x0 < 0 ? -4.6 : -9.4) + Math.floor(k / 7) * (x0 < 0 ? 3.3 : 4.2),
+        ];
         b.box("wood", tx, 7.02, tz, 1, 0.06, 1, { color: 0x5b3f30 });
         b.box("wood", tx, 6.33, tz, 0.1, 0.7, 0.1, { color: 0x3a2a22 });
         for (const side of [-0.95, 0.95])
           b.box("wood", tx + side, 6.33, tz, 0.5, 0.85, 0.5, { color: 0x4a3328 });
       }
       // Green blinds under a lean-to of tin.
-      const [m, long] = x0 < 0 ? [-24, 11.5] : [(x0 + x1) / 2, x1 - x0 - 4];
-      b.face("metal", V(m + long / 2, 4.1, -16.4), V(-long, 0, 0), V(0, 1.1, 4.9), 0xa9aba6);
-      b.box("plain", m, 0, -11.7, long, 4.4, 0.3, { color: 0x232826 });
-      b.box("concrete", m, 0, -13.8, long, 1, 4.4, { color: 0x4a504d });
+      const [m, long, on] = x0 < 0 ? [-28.7, 15, 5.5] : [(x0 + x1) / 2, x1 - x0 - 4, 0];
+      b.face("metal", V(m + long / 2, 4.1, on - 16.4), V(-long, 0, 0), V(0, 1.1, 4.9), 0xa9aba6);
+      b.box("plain", m, 0, on - 11.7, long, 4.4, 0.3, { color: 0x232826 });
+      b.box("concrete", m, 0, on - 13.8, long, 1, 4.4, { color: 0x4a504d });
       for (let k = 0; k < 6; k += 1) {
         const x = m - long / 2 + (long * (k + 0.5)) / 6;
         // Some blinds hang lower than others; flower boxes stand on the rail.
         const drop = 1.3 + rand(k, x0) * 1.2;
-        b.box("plain", x, 4.1 - drop, -16.1, long / 6 - 0.12, drop, 0.1, { color: 0x2c5145 });
-        b.box("plain", x - long / 12, 0, -16.1, 0.16, 4.1, 0.16, { color: 0x2c5145 });
-        shrub(b, x, 1.35, -16.2, 0.55, 0xb8c68a, k + 40);
+        b.box("plain", x, 4.1 - drop, on - 16.1, long / 6 - 0.12, drop, 0.1, { color: 0x2c5145 });
+        b.box("plain", x - long / 12, 0, on - 16.1, 0.16, 4.1, 0.16, { color: 0x2c5145 });
+        shrub(b, x, 1.35, on - 16.2, 0.55, 0xb8c68a, k + 40);
       }
-      b.box("plain", m, 0.9, -16.15, long, 0.5, 0.08, { color: 0x31574b });
+      b.box("plain", m, 0.9, on - 16.15, long, 0.5, 0.08, { color: 0x31574b });
     }
-    block(-18, -4, 12, 18, 10);
+    block(-19.2, -4, 12, 18, 10);
     // The cream pavilion over the terrace: two bay windows under a pediment, white stones at its corners.
-    block(-24.4, 2, -18, 12, 10);
-    gable(b, -21.4, 7, 0, 7, 11.4, 10, 3, tile, 0xd9d3c3);
-    b.at(-24.4, 0, 7, -HALF, () => {
+    // It stands askew on the corner, as on the map.
+    b.at(-21.6, 0, -1.1, -2.47, () => {
+      block(-4.4, -10, 4.4, 0, 10);
+      gable(b, 0, -3.6, HALF, 9, 10.4, 10, 2.7, tile, 0xd9d3c3);
       const trim = 0xe4dfd1;
-      b.box("plaster", 0, 6.3, 0.05, 9.9, 3.7, 0.1, { color: 0xcfc7b4 });
-      for (const x of [-2.2, 2.2]) {
+      b.box("plaster", 0, 6.3, 0.05, 8.4, 3.7, 0.1, { color: 0xcfc7b4 });
+      for (const x of [-1.95, 1.95]) {
         const bow = Array.from({ length: 7 }, (_, k): P2 => {
           const a = -HALF + (k / 6) * Math.PI;
           return [x + Math.sin(a) * 1.35, Math.cos(a) * 0.8 + 0.05];
@@ -1891,13 +1903,13 @@ function cricketClub(b: City): void {
         band(b, grow(ring, 0.06), 6.3, 6.9, trim, false);
         band(b, grow(ring, 0.12), 9, 9.7, trim, false);
       }
-      for (const x of [-4.75, 0, 4.75])
+      for (const x of [-4, 0, 4])
         for (let k = 0; k < 7; k += 1)
           b.box("concrete", x, 6.35 + k * 0.5, 0.1, k % 2 ? 0.45 : 0.75, 0.42, 0.22, {
             color: trim,
           });
-      b.box("concrete", 0, 9.75, 0.2, 10.8, 0.35, 0.8, { color: trim });
-      b.at(0, 11.3, 0.35, 0, () =>
+      b.box("concrete", 0, 9.75, 0.2, 9.6, 0.35, 0.8, { color: trim });
+      b.at(0, 11.1, 1.15, 0, () =>
         b.tube(
           "concrete",
           Array.from({ length: 19 }, (_, k) =>
@@ -1914,9 +1926,38 @@ function cricketClub(b: City): void {
       b.box("plain", -17.6 + k * 4.4, 0, -9.4, 0.3, 5.6, 0.3, { color: 0x35564a });
     b.box("plain", -4.4, 3.6, -9.4, 26.4, 1.7, 0.1, { color: 0x2c5145 });
     b.face("roof", V(-18.4, 5.5, -10.4), V(0, 2.6, 6.6), V(28, 0, 0), tile, true);
-    hipped(b, -3, 7, 0, 34, 25, 10, 5, tile);
-    b.box("plaster", -3, 12, 7, 20, 1.8, 10, { color: cream, skip: "yY" });
-    gable(b, -3, 7, 0, 23, 12.6, 13.6, 3.8, tile, cream);
+    hipped(b, -3.7, 7.5, 0, 34.4, 24, 10, 4, tile);
+    // A dark row of openings lifts the long top roof off the lower one; its gables are boarded.
+    b.box("concrete", -4.5, 12, 7.5, 21.6, 1.1, 7.2, { color: 0x4a4540, skip: "yY" });
+    gable(b, -4.5, 7.5, 0, 24, 8.8, 13.1, 2.8, tile, 0xcdc6b6);
+    for (const s of [-1, 1])
+      for (let k = -8; k <= 8; k += 1)
+        b.box(
+          "plain",
+          s * 12.05 - 4.5,
+          13.1,
+          7.5 + k * 0.45,
+          0.08,
+          2.5 * (1 - Math.abs(k) / 9.4),
+          0.08,
+          {
+            color: 0xa79f8e,
+          },
+        );
+    // The eaves stand far out on brackets.
+    band(
+      b,
+      outward([
+        [-20.6, -4.2],
+        [13.2, -4.2],
+        [13.2, 19.2],
+        [-20.6, 19.2],
+      ]),
+      9.6,
+      10,
+      0xd8d1c0,
+      false,
+    );
   });
 }
 

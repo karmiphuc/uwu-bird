@@ -185,7 +185,7 @@ export function facadeMaterial(grime: Texture): MeshStandardNodeMaterial {
   // Glass is a tinted mirror; behind clear panes some rooms are lighter than others.
   // Looking down, it gives back the streets and not the sky: a real city is dark there.
   const falling = positionWorld.sub(cameraPosition).normalize().y;
-  const streets = mix(float(0.42), float(1), smoothstep(-0.4, 0.02, falling));
+  const streets = mix(float(0.34), float(1), smoothstep(-0.2, 0, falling));
   // At eye level a mirror wall gives back the towers across the street: darker shapes with a skyline
   // of their own, broken by panes that hang askew. Above them it is all sky.
   const mirrored = smoothstep(0.62, 0.82, c.g).mul(float(1).sub(lobby));

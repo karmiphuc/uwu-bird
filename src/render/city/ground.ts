@@ -177,6 +177,7 @@ function horizon(t: CityTextures): Mesh {
 
 /** How far off the far blocks are drawn at most, and how deep the band is they are pressed into. */
 const [WALL, DEEP] = [2900, 430];
+const CRANES = 34;
 /**
  * The thousands of tall blocks up to eleven kilometres off, each at its real place and height. The lens
  * sees four: every corner beyond WALL is drawn nearer on its own line of sight, where it looks the same.
@@ -203,12 +204,21 @@ function farTowns(): Mesh {
     vec3(0.3, 0.325, 0.345),
     air.mul(0.6).add(0.08),
   );
-  const count = TALL.length / 5;
+  const real = TALL.length / 5;
+  // The map knows the tall blocks only; between them lie lower houses, sheds and trees without number.
+  const LOWER = 5;
+  const count = real * (1 + LOWER) + CRANES * 4;
   const mesh = new InstancedMesh(g, material, count);
   const tint = new Float32Array(count * 3);
   const c = new Color();
   const at = new Matrix4();
-  for (let i = 0; i < count; i += 1) {
+  let n = 0;
+  const put = (colour: number): void => {
+    mesh.setMatrixAt(n, at);
+    c.set(colour).toArray(tint, n * 3);
+    n += 1;
+  };
+  for (let i = 0; i < real; i += 1) {
     const [x, z, w, deep, h] = TALL.slice(i * 5, i * 5 + 5) as [
       number,
       number,
@@ -217,10 +227,39 @@ function farTowns(): Mesh {
       number,
     ];
     at.makeScale(w, h, deep).setPosition(x, 0, z);
-    mesh.setMatrixAt(i, at);
     // White, cream and rose: the colours of the housing estates.
-    c.set([0xd6d4cd, 0xcfc3a8, 0xc9a296, 0xdcdcd8, 0xb4bcc2, 0xd8cfbd][i % 6] as number);
-    c.toArray(tint, i * 3);
+    put([0xd6d4cd, 0xcfc3a8, 0xc9a296, 0xdcdcd8, 0xb4bcc2, 0xd8cfbd][i % 6] as number);
+    for (let k = 0; k < LOWER; k += 1) {
+      const [r, a] = [60 + rand(i, k, 1) * 420, rand(i, k, 2) * Math.PI * 2];
+      const [px, pz] = [x + Math.sin(a) * r, z + Math.cos(a) * r];
+      const green = k > 2;
+      const drawn = px > FAR.x && px < FAR.x + FAR.size && pz > FAR.z && pz < FAR.z + FAR.size;
+      const size = green ? 90 + rand(i, k, 3) * 150 : 26 + rand(i, k, 3) * 60;
+      const high = green ? 9 + rand(i, k, 4) * 8 : 12 + rand(i, k, 4) ** 2 * 42;
+      at.makeRotationY(rand(i, k, 5) * Math.PI)
+        .scale(new Vector3(size, drawn ? 0 : high, green ? size * 0.7 : 14 + rand(i, k, 6) * 16))
+        .setPosition(px, 0, pz);
+      put(
+        green
+          ? 0x3f5138
+          : ([0xdad8d2, 0xd3c8b0, 0xc4a79a, 0xc9ccce, 0xb06a4e][(i + k) % 5] as number),
+      );
+    }
+  }
+  // The gantries of the container port, their booms raised.
+  for (let k = 0; k < CRANES; k += 1) {
+    const t = k / (CRANES - 1);
+    const [x, z] = [-7180 - 2780 * t, 1640 - 1220 * t + (rand(k, 7) - 0.5) * 260];
+    for (const s of [-1, 1]) {
+      at.makeScale(5, 62, 5).setPosition(x + s * 11, 0, z);
+      put(0x8fa3b0);
+    }
+    at.makeScale(9, 7, 60).setPosition(x, 48, z);
+    put(0x8fa3b0);
+    at.makeRotationX(0.3)
+      .scale(new Vector3(5, 74, 5))
+      .setPosition(x, 50, z - 26);
+    put(k % 4 ? 0x9db0ba : 0xb5695a);
   }
   g.setAttribute("instanceTint", new InstancedBufferAttribute(tint, 3));
   mesh.name = "city:farland|towns";
@@ -421,6 +460,8 @@ const nearBank = (x: number, z: number): boolean =>
 const STAIR = { x: -532.2, z: -228.9, yaw: Math.atan2(-0.518, -0.855) } as const;
 const inStair = (x: number, z: number): boolean => x > -533.7 && x < -529 && z < -228.2 && z > -236;
 
+/** The high wall stands this far out over the land's own edge. */
+const PROUD = 0.32;
 function buildQuays(b: City): void {
   for (const q of QUAYS) {
     for (let i = 0; i + 3 < q.length; i += 2) {
@@ -445,7 +486,9 @@ function buildQuays(b: City): void {
           if (h + g > 0)
             b.quad(
               "stone",
-              [r, p, V(p.x, g, p.z), V(r.x, h, r.z)],
+              [r, p, V(p.x, g, p.z), V(r.x, h, r.z)].map((v) =>
+                v.clone().add(V(((bz - az) / long) * PROUD, 0, ((ax - bx) / long) * PROUD)),
+              ) as [Vector3, Vector3, Vector3, Vector3],
               [
                 [0, 0],
                 [r.distanceTo(p) / 3, 0],
@@ -465,7 +508,9 @@ function buildQuays(b: City): void {
     const side = sideways(line);
     const at = (i: number, out: number, y: number): Vector3 => {
       const [p, s] = [line[i], side[i]] as [Line[number], Line[number]];
-      return V(p[0] - s[0] * out, y + rise(p[0], p[1]), p[1] - s[1] * out);
+      const high = rise(p[0], p[1]);
+      const far = out > 0 && high > 0 ? out + PROUD : out;
+      return V(p[0] - s[0] * far, y + high, p[1] - s[1] * far);
     };
     let run = 0;
     for (let i = 0; i + 1 < line.length; i += 1) {
@@ -556,7 +601,7 @@ function steps(
       ];
       const [f, g] = [near + wide, i + 1];
       const tone = old
-        ? [top, 0x6b6252, 0x9a907e, 0x5d5647, 0x7d725f][Math.floor(rand(i, k, 3) * 5)]
+        ? [top, 0x68645c, 0x948f86, 0x5c5952, 0x7a766c][Math.floor(rand(i, k, 3) * 5)]
         : top;
       b.quad(key, [at(g, f, y), at(i, f, y), at(i, near, y), at(g, near, y)], uv(wide / 3), tone);
       const foot = y - drop - 0.02;
@@ -587,11 +632,11 @@ function buildRails(b: City): void {
 function buildSteps(b: City): void {
   b.district = "quay-bank";
   for (const shore of shores(nearBank))
-    steps(b, shore, "stone", 10, 0.17, 0.42, 0x94897a, 0x564e41);
+    steps(b, shore, "stone", 10, 0.17, 0.42, 0x8b8780, 0x55524b);
   b.at(STAIR.x, 0, STAIR.z, STAIR.yaw, () => {
     for (let k = 0; k < 12; k += 1)
       b.box("stone", 0, BED, 0.18 + 0.36 * k, 4.4, WALK.high - 0.27 * (k + 1) - BED, 0.36, {
-        color: k % 2 ? 0x5e564a : 0x6b6254,
+        color: k % 2 ? 0x55524b : 0x625f57,
       });
   });
   // What stands on the raised walk stands on solids.

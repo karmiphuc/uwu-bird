@@ -318,7 +318,9 @@ const CORNER = [[-499.5, -179.9], [-533.6, -228.2], [-538, -228], [-535, -223]];
 const water = await raster(LAND, N, white(waters.map(poly).join("") + poly({ holes: [], outers: [STAIR] }) + poly({ holes: [], outers: [CORNER] })) + `<path d="${d(STONES)}" fill="none" stroke="#fff" stroke-width="8.4" stroke-linejoin="round"/>` + black(pierArt));
 // The wide mouth of the road between the club's car park and the frangipani.
 const ROUND = [[-314.6, -282], [-315, -262], [-316, -246], [-317, -237], [-323.5, -236], [-324.4, -250], [-326.5, -262], [-329, -282]];
-const road = await raster(LAND, N, `<g fill="none" stroke="#fff">${roads.map((e) => stroke(e)).join("")}</g>` + white(poly({ holes: [], outers: [ROUND] })));
+// The paved court before the gallery, on the other side of its mouth.
+const COURT = [[-322.9, -277.4], [-326.2, -272.2], [-329.7, -269.3], [-340.3, -263.3], [-344.6, -261.6], [-352, -281], [-323, -283]];
+const road = await raster(LAND, N, `<g fill="none" stroke="#fff">${roads.map((e) => stroke(e)).join("")}</g>` + white(poly({ holes: [], outers: [ROUND] })) + black(poly({ holes: [], outers: [COURT] })));
 const greens = things.filter((e) => ["park", "garden", "pitch"].includes(e.tags?.leisure) || ["grass", "forest", "flowerbed", "recreation_ground", "village_green"].includes(e.tags?.landuse) || ["wood", "scrub", "grassland", "park"].includes(e.tags?.natural));
 const built = [...outlines, ...parts.filter((p) => !p.of && num(p.t.min_height) < 3)];
 const buildingArt = built.map((o) => poly({ holes: o.holes, outers: [o.outer] })).join("");
@@ -492,7 +494,7 @@ const tall = raw.horizon.flatMap((e) => {
   const h = num(e.tags.height) || num(e.tags["building:levels"]) * 3.1;
   // What stands on the ground we draw is among the far houses already.
   const drawn = x > drawnTo[0] && x < drawnTo[1] && z > drawnTo[2] && z < drawnTo[3];
-  if (drawn || far > 11000 || h < 28) return [];
+  if (drawn || far > 20000 || h < (far > 11000 ? 40 : 28)) return [];
   return [x, z, Math.max(12, Math.abs(c[0] - a[0]) * 0.8), Math.max(12, Math.abs(c[1] - a[1]) * 0.8), h].map(Math.round);
 });
 console.log({ drawnTo, tall: tall.length / 5 });

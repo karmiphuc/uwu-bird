@@ -40,7 +40,7 @@ export function tropicalHaze(
     transparent: true,
   });
   const ray = positionWorld.sub(cameraPosition).normalize();
-  material.colorNode = vec3(pale.r, pale.g, pale.b);
+  material.colorNode = vec3(pale.r, pale.g, pale.b).mul(1.18);
   material.opacityNode = smoothstep(-0.004, 0.05, ray.y).oneMinus();
   material.positionNode = positionLocal.add(vec3(cameraPosition.x, 0, cameraPosition.z));
   const ring = new Mesh(new CylinderGeometry(RING, RING, 900, 64, 1, true), material);

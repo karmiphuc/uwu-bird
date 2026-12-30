@@ -203,7 +203,7 @@ export function visitors(world: ISolids): IVisitor[] {
   gather([-375, 315, -320, 385], 12, [-346, 350], 0.1);
   // Guests on the roof terrace of the cricket club.
   for (let k = 0; k < 22; k += 1) {
-    const [x, z] = [-38 + luck() * 18, -10 + luck() * 14];
+    const [x, z] = [-42.5 + luck() * 16, -4.6 + luck() * 11];
     const [c, s] = [Math.cos(-0.518), Math.sin(-0.518)];
     const clip: Clip = luck() > 0.3 ? "stand_idle" : "stand_phone";
     const at = { x: -264 + x * c + z * s, y: 6.33, z: -234 - x * s + z * c };

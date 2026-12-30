@@ -14,21 +14,24 @@ export const FINANCIAL = glaze(1.5, 4.2, 1, 0.76, 1, 0.03, 1, 0.8, 0x3f7ba6);
 const financialDark = glaze(1.5, 4.2, 1, 0.76, 1, 0.03, 1, 0.75, 0x285278);
 const lattice = glaze(1.5, 2.1, 0.86, 0.8, 1, 0.06, 1, 0.7, 0x4f86a8);
 const balconies = glaze(4.4, 3.5, 1, 0.62, 3, 0.03, 0.4, 0.55, 0x1d3752);
-const sail = glaze(1.6, 3.4, 0.9, 0.7, 1, 0.07, 0.8, 0.7, 0x6f8a98, 0.05);
+const sail = glaze(1.6, 3.4, 0.9, 0.7, 1, 0.07, 0.8, 0.7, 0x668894, 0.05);
 const sailHomes = glaze(1.8, 3.4, 0.9, 0.74, 1, 0.08, 0.6, 0.6, 0x4a6470, 0.12);
-const greenGlass = glaze(1.6, 4.1, 0.95, 0.72, 1, 0.05, 1, 0.9, 0x35504f);
-const seaGlass = glaze(1.6, 4.1, 0.95, 0.72, 1, 0.05, 1, 0.6, 0x27454f);
+const greenGlass = glaze(1.6, 4.1, 0.95, 0.72, 1, 0.05, 1, 0.9, 0x587f84);
+const seaGlass = glaze(1.6, 4.1, 0.95, 0.72, 1, 0.05, 1, 0.6, 0x4d7581);
 const paleGlass = glaze(1.6, 4.1, 0.95, 0.66, 1, 0.05, 1, 0.88, 0x6b8e98);
 const asia = glaze(1.5, 4.2, 0.96, 0.78, 1, 0.04, 1, 0.92, 0x3f6a94, 0.16);
-const ocean = glaze(1.5, 4.3, 1, 0.84, 1, 0.05, 0.5, 0.8, 0x425552);
+const ocean = glaze(1.5, 4.3, 1, 0.84, 1, 0.05, 0.5, 0.8, 0x708f8a);
 /** The tall dark glass of a hall between thin pale bars. */
 export const HALL = glaze(4, 1.25, 0.985, 0.94, 1, 0.02, 1, 0.85, 0x1f3438);
 export const SMOKE = glaze(1.5, 4, 0.94, 0.74, 1, 0.06, 1, 0.8, 0x3a4248);
 const uob = glaze(2.9, 4.05, 0.58, 0.52, 1, 0.08, 0, 0.35, 0x1b2226);
 const facet = glaze(3, 4.2, 1, 0.66, 2, 0.03, 0.8, 0.9, 0x66757e);
-const republic = glaze(3.1, 4.2, 0.94, 0.8, 2, 0.05, 0.8, 0.88, 0x34495c);
+const republic = glaze(3.1, 4.2, 0.94, 0.8, 2, 0.05, 0.8, 0.88, 0x5e809f);
 export const FINS = glaze(1.2, 4.2, 0.5, 0.96, 1, 0.02, 0.8, 0.8, 0x2f363c);
-const garden = glaze(3, 4.2, 0.94, 0.78, 2, 0.04, 0.6, 0.85, 0x596d6f);
+/** Thin pale floors and mullions before deep dark rooms. */
+const verdant = glaze(2.4, 4.2, 0.92, 0.82, 1, 0.05, 0.3, 0.55, 0x2f3d3b, 0.06);
+/** Dark green glass between slender upright ribs. */
+const upright = glaze(1.5, 4.2, 0.86, 0.97, 1, 0.03, 0.9, 0.65, 0x365a5b);
 const grille = glaze(2.6, 3.6, 0.94, 0.58, 2, 0.06, 0, 0.3, 0x2f353a);
 /** Silver louvres before pale glass. */
 const silvered = glaze(3, 4.2, 0.96, 0.62, 2, 0.05, 0.4, 0.75, 0x566469);
@@ -45,16 +48,16 @@ export const PANELS = glaze(3, 4, 0.004, 0.004, 1, 0.01, 0.35, 0.1);
 export const METAL_GRID = glaze(2.6, 4.1, 0.82, 0.58, 1, 0.05, 0.35, 0.75, 0x2c363d);
 export const GRID = glaze(2.6, 4.1, 0.66, 0.52, 1, 0.06, 0, 0.75, 0x46525c);
 export const OFFICE = glaze(3, 5.5, 0.9, 0.7, 2, 0.05, 0.3, 0.8, 0x39464c);
-const navy = glaze(1.6, 4.1, 0.95, 0.76, 1, 0.05, 1, 0.8, 0x2f4247);
+const navy = glaze(1.6, 4.1, 0.95, 0.76, 1, 0.05, 1, 0.8, 0x435f6a);
 /** Bare wall. */
 export const BLANK = glaze(6, 4, 0.01, 0.01, 1, 0.01, 0, 0.1);
 const panels = glaze(6, 4, 0.94, 0.3, 4, 0.02, 0, 0.25, 0x4c5154);
-const bank = glaze(6, 4, 1, 0.58, 4, 0.03, 0, 0.8, 0x4a625e);
+const bank = glaze(6, 4, 1, 0.58, 4, 0.03, 0, 0.8, 0x6d8e8a);
 const pinstripe = glaze(3.2, 4, 0.42, 0.98, 1, 0.04, 0, 0.8, 0x39485a);
 const granite = glaze(4.4, 3.95, 0.9, 0.46, 3, 0.05, 0, 0.55, 0x4a4238);
 const whiteBand = glaze(6, 4, 1, 0.42, 4, 0.035, 0, 0.85, 0x3d5266);
 const reclad = glaze(1.6, 4, 0.94, 0.8, 1, 0.05, 1, 0.55, 0x566a7a);
-export const LINES = glaze(3, 4.4, 1, 0.9, 2, 0.03, 1, 0.85, 0x20262f);
+export const LINES = glaze(3, 4.4, 1, 0.9, 2, 0.03, 1, 0.85, 0x3a404b);
 const prow = glaze(3, 2.1, 1, 0.74, 2, 0.02, 1, 0.3, 0x565a5b, 0.05);
 const harbour = glaze(2.6, 3.7, 0.93, 0.84, 1, 0.05, 0.3, 0.8, 0x34474c, 0.1);
 const gold = glaze(3.4, 3.5, 0.9, 0.66, 2, 0.05, 0, 0.85, 0x9a8a60);
@@ -129,7 +132,7 @@ export const LOOKS: Readonly<Record<string, Look>> = {
   "Ocean Financial Centre": { c: 0xa9b8b3, s: ocean },
   "OUE Bayfront": false,
   "OUE Tower": false,
-  "NTUC Centre": { c: 0x3d4a4e, s: greenGlass },
+  "NTUC Centre": { c: 0x7e9794, s: upright },
   // Raffles Place.
   "UOB Plaza Tower 1": (h) =>
     h.b >= 260 && h.p.length > 30 ? false : { c: 0x969389, s: h.b === 260 ? BLANK : uob },
@@ -149,7 +152,7 @@ export const LOOKS: Readonly<Record<string, Look>> = {
       ? false
       : { c: 0x3b4952, rc: 0x47565f, s: h.t < 30 ? granite : republic, t: Math.min(h.t, 262) },
   CapitaSpring: (h) => (h.b > 30 ? false : { c: 0x6b7077, s: FINS }),
-  CapitaGreen: (h) => ({ c: 0x748886, s: garden, t: Math.min(h.t, 190) }),
+  CapitaGreen: (h) => ({ c: 0x9caaa3, s: verdant, t: Math.min(h.t, 178) }),
   "OCBC Bank": (h) => ({
     c: h.b > 10 ? 0xa09e99 : 0xbdb6aa,
     s: h.b > 10 ? grille : h.t > 100 ? BLANK : slots,
@@ -260,7 +263,7 @@ export const LOOKS: Readonly<Record<string, Look>> = {
   Chamber: { c: 0xe4e0d6, r: 3, rc: 0xb0564a, rh: 5, s: classic },
   "Old Civil District Court": { c: 0xe6e2d8, r: 3, rc: 0xb0564a, rh: 4.5, s: classic },
   "Asian Civilisations Museum": { c: 0xf0ece2, r: 3, rc: 0xb0604e, rh: 5, s: classic },
-  "The Arts House": { c: 0xefeade, r: 3, rc: 0xb8593a, rh: 4, s: classic },
+  "The Arts House": { c: 0xd6cfbd, r: 0, s: classic },
   "Central Fire Station": { c: 0xb4604c, s: classic },
   "The Fullerton Bay Hotel": { c: 0x574640, s: harbour },
   "F1 Pit Building": { c: 0xd0d3d4, s: mallFront },
@@ -287,6 +290,7 @@ export const LOOKS: Readonly<Record<string, Look>> = {
 
 const TERRACE = [
   0xb9c2b6, 0x8c988d, 0xcbbd9a, 0x7d6c5f, 0xd3cfc2, 0x9fb0b4, 0xbd9f8a, 0x9b978d, 0xd9d2bd,
+  0x55524f, 0xb5b0c0, 0x64616a,
 ] as const;
 /** The paint of a terrace house: the map knows only pale tints. */
 export const housePaint = (h: IBuilding): number =>

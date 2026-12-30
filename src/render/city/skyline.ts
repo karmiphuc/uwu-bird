@@ -118,18 +118,20 @@ function pilaster(
 function capitaGreen(b: City): void {
   const ring = part("CapitaGreen", (h) => h.t > 200);
   // Sixteen storeys of open glass grid round the floors of the garden.
-  frame(b, inset(ring, 0.3) as Outline, 190, () => 226, 2.4, 9, 0.15, 0xc2d2cf);
-  block(b, inset(ring, 7) as Outline, 190, 206, SMOKE, 0x6b7a78);
+  frame(b, inset(ring, 0.3) as Outline, 178, () => 226, 2.4, 12, 0.15, 0xc2d2cf);
+  block(b, inset(ring, 4.5) as Outline, 178, 206, SMOKE, 0x6b7a78);
   const [x, z] = middle(ring);
-  for (let k = 0; k < 14; k += 1) {
-    const a = (k / 14) * TAU;
-    shrub(b, x + Math.sin(a) * 17, 206, z + Math.cos(a) * 17, 5 + rand(k) * 2, 0x9fb07a, k);
+  for (const { p, k } of round(inset(ring, 6.5) as Outline, 4.2))
+    shrub(b, p[0], 206, p[1], 3.2 + rand(k) * 2.6, k % 3 ? 0xc6d6a0 : 0xaec088, k);
+  for (let k = 0; k < 9; k += 1) {
+    const a = (k / 9) * TAU;
+    shrub(b, x + Math.sin(a) * 10, 206, z + Math.cos(a) * 10, 5 + rand(k) * 3, 0xbccd96, k);
   }
   for (let k = 0; k < 4; k += 1) {
     const from = (k / 4) * TAU + 0.35;
     const petal = (u: number, v: number): Vector3 => {
       const a = from + u * (TAU / 4) * 0.94;
-      const r = 3.5 + 15 * v ** 1.4;
+      const r = 3.5 + 12.5 * v ** 1.6;
       // Each petal ends in two horns with a hollow between them.
       const h = 206 + v * (37 - 9 * Math.sin(Math.PI * u));
       return V(x + Math.sin(a) * r, h, z + Math.cos(a) * r);

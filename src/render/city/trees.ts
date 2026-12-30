@@ -279,10 +279,10 @@ const CROWNS: Record<"rain" | "angsana" | "loose" | "lime", ICrown> = {
     cards: 11,
     colors: [0xdac0ff, 0xccb8dc, 0xbcaec4, 0xdcc4cc],
     fork: 0.24,
-    limbs: 7,
+    limbs: 8,
     size: 1.35,
     twigs: 5,
-    under: 0.47,
+    under: 0.36,
   },
 };
 
@@ -723,12 +723,12 @@ function farTree(leaves: Leaves, seed: number, heads: number, cards: number, fla
   const h = 10;
   const umbrella = flat > 0.4;
   const heart = V(0, h * (umbrella ? 0.6 : 0.56), 0);
-  const [wide, high] = [h * flat, h * (umbrella ? 0.34 : 0.4)];
+  const [wide, high] = [h * flat, h * (umbrella ? 0.46 : 0.4)];
   // Heads of leaves with sky between them, not one ball.
   const radius = wide * (heads > 8 ? 0.36 : 0.5);
   for (let k = 0; k < heads; k += 1) {
     const a = k * 2.39996 + rand(seed, k) * 0.5;
-    const y = 0.95 - (k / heads) * (umbrella ? 0.95 : 1.3);
+    const y = 0.95 - (k / heads) * (umbrella ? 1.35 : 1.3);
     const out = Math.sqrt(Math.max(0.03, 1 - y * y)) * (0.62 + 0.34 * rand(seed, k, 6));
     const at = heart
       .clone()
@@ -790,7 +790,14 @@ function streetTrees(
     DETAIL.map((d) => {
       const to = new Leaves();
       if (kind === 1) smallPalm(to, d.fronds);
-      else farTree(to, kind + 3, d.heads, d.cards, kind === 2 ? 0.46 : 0.33);
+      else
+        farTree(
+          to,
+          kind + 3,
+          kind === 2 ? Math.round(d.heads * 1.4) : d.heads,
+          d.cards,
+          kind === 2 ? 0.46 : 0.33,
+        );
       return to.geometry();
     }),
   );
@@ -838,6 +845,8 @@ function streetTrees(
       continue;
     // Young trees stand along the river across from Boat Quay.
     const young = x > -560 && x < -440 && z > -262 && z < -100 ? 0.78 : 1;
+    // Two old giants stand before the museum, by the Padang.
+    const giant = Math.hypot(x + 346.2, z + 231.4) < 1.5 ? 1.35 : 1;
     // Those on the raised walk are low and broad, but for one that looks over them all.
     const bank = rise(x, z);
     const lofty = Math.hypot(x + 502, z + 202.8) < 1.5;
@@ -846,7 +855,8 @@ function streetTrees(
         ? lofty
           ? 1.75
           : 0.86 + rand(x, z) * 0.1
-        : young *
+        : giant *
+          young *
           (([0.62, 0.75, 1][kind] as number) + rand(x, z) * ([0.72, 0.55, 0.65][kind] as number));
     const wide =
       tall *
