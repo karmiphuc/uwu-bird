@@ -90,8 +90,13 @@ const KINDS = [
 ] as const satisfies readonly PersonKind[];
 const CLIPS = { stand_camera: 10, stand_idle: 12, stand_phone: 10, walk: 20 } as const;
 type Clip = keyof typeof CLIPS & PersonClip;
+/** Black, navy, white, reds, denim, olive, mustard. */
+const CLOTHES = [
+  0x24262b, 0x2b3550, 0xf2f0ea, 0xa8242c, 0x7c1f2c, 0x4a6488, 0x5c6044, 0xc8922e, 0x3a3d42,
+  0xd9d6cf, 0x2e6f6a, 0xc85a78,
+] as const;
 /** How far from the lens, in metres, the full, the middle and the coarse shape serve. */
-const REACH = [10, 48, 340] as const;
+const REACH = [10, 48, 480] as const;
 /** For what has one shape only. */
 const EVERY = 3;
 /** Two rows of the table follow the joints: a camera held in both hands, a phone in the right palm. */
@@ -118,6 +123,10 @@ export function visitors(world: ISolids): IVisitor[] {
     ...PIGEON_SPOTS.map((p) => [p.x, p.z, 4] as const),
     // The best spot for a picture of the Merlion.
     [6.5, -16.8, 3.2] as const,
+    // Nobody stands between it and him.
+    [5, -12, 2.8] as const,
+    [3.6, -8, 2.8] as const,
+    [2, -5, 3] as const,
   ];
   const free = (x: number, z: number, room = 0.35, edge = 0.4): boolean =>
     [0, 1, 2, 3, 4].every((k) => {
@@ -161,9 +170,9 @@ export function visitors(world: ISolids): IVisitor[] {
     }
   };
   const statue = [MERLION.x + 2, MERLION.z] as const;
-  gather([0, -21, 37, 0], 80, statue, 0.62);
-  gather([-22, -8, 6, 34], 40, statue, 0.5);
-  gather([-28, 34, 14, 66], 14, statue, 0.3);
+  gather([0, -21, 37, 0], 230, statue, 0.62);
+  gather([-22, -8, 6, 34], 90, statue, 0.5);
+  gather([-28, 34, 14, 66], 45, statue, 0.3);
   // On the granite steps that go down into the bay beside him.
   for (const q of QUAYS)
     for (let i = 0; i + 3 < q.length; i += 2) {
@@ -172,7 +181,7 @@ export function visitors(world: ISolids): IVisitor[] {
         continue;
       const long = Math.hypot(bx - ax, bz - az);
       const [dx, dz] = [(bx - ax) / long, (bz - az) / long];
-      for (let k = 0; k < long * 1.5; k += 1) {
+      for (let k = 0; k < long * 3.2; k += 1) {
         const [t, step] = [luck() * long, Math.floor(luck() * 4)];
         const out = step * 0.85 + 0.45;
         const [x, z] = [ax + dx * t + dz * out, az + dz * t - dx * out];
@@ -184,6 +193,17 @@ export function visitors(world: ISolids): IVisitor[] {
     }
   gather([20, -245, 90, -205], 10, [60, -150], 0.35);
   gather([-375, 315, -320, 385], 12, [-346, 350], 0.1);
+  // Guests on the roof terrace of the cricket club.
+  for (let k = 0; k < 22; k += 1) {
+    const [x, z] = [-38 + luck() * 18, -10 + luck() * 14];
+    const [c, s] = [Math.cos(-0.518), Math.sin(-0.518)];
+    const clip: Clip = luck() > 0.3 ? "stand_idle" : "stand_phone";
+    const at = { x: -264 + x * c + z * s, y: 6.33, z: -234 - x * s + z * c };
+    if (alone(at.x, at.z)) all.push({ ...at, clip, kind: kind(), yaw: luck() * 6.3 });
+  }
+  // Diners and passers-by among the sheds and the terrace houses of Boat Quay.
+  gather([-578, -190, -561, -60], 34, [-540, -120], 0.15);
+  gather([-578, -60, -545, 40], 22, [-530, 0], 0.15);
 
   /** Somebody who strolls from a to b and back, if the way is clear. */
   const stroll = (a: readonly [number, number], b: readonly [number, number]): boolean => {
@@ -399,9 +419,10 @@ function dressed(
   pose(m, bones, people);
   if (source.name === "person" && source.map !== null && source.roughnessMap !== null) {
     const dye = varying(moment(people, attribute<"float">("who", "float")).dye.rgb);
-    m.colorNode = texture(source.map).rgb.mul(
-      mix(vec3(1, 1, 1), dye, texture(source.roughnessMap).r),
-    );
+    // Cloth and skin in this sun: at the model's own brightness the crowd was bleached.
+    m.colorNode = texture(source.map)
+      .rgb.mul(0.62)
+      .mul(mix(vec3(1, 1, 1), dye, texture(source.roughnessMap).r));
   }
   return m;
 }
@@ -553,7 +574,10 @@ export async function createVisitors(source: IModelSource, world: ISolids): Prom
     const name = KINDS[v.kind] as string;
     const rig = RIGS[name];
     const tints = rig?.tints ?? [0xffffff];
-    tint.set(tints[Math.floor(rand(i, 3) * tints.length)] ?? 0xffffff);
+    // Half of them in the plain strong colours people really wear here, the rest in the model's own.
+    const own = rand(i, 9) < 0.45 && tints.length > 1;
+    const dyes = own ? tints : CLOTHES;
+    tint.set(dyes[Math.floor(rand(i, 3) * dyes.length)] ?? 0xffffff);
     const seconds = models[v.kind]?.animations.find((a) => a.name === v.clip)?.duration ?? 1;
     const natural = rig?.speed.walk ?? 0.85;
     // A stroll: a little faster than the clip, with feet that keep up.

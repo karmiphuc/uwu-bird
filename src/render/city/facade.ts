@@ -176,13 +176,33 @@ export function facadeMaterial(grime: Texture): MeshStandardNodeMaterial {
   // of their own, broken by panes that hang askew. Above them it is all sky.
   const mirrored = smoothstep(0.62, 0.82, c.g).mul(float(1).sub(lobby));
   const askew = hash(roomU, roomV, 3.1).sub(0.5).mul(float(1).sub(far));
-  const across = positionWorld.x.mul(0.74).add(positionWorld.z.mul(0.67)).add(askew.mul(3)).div(24);
+  // Whole columns and storeys of glass hang askew together, so the picture in them is ragged from afar too.
+  const near = float(1).sub(far);
+  const [ragged, bent] = [hash(roomU, kind, 6.1), hash(roomV, kind, 4.7)].map((n) =>
+    n.sub(0.5).mul(near),
+  ) as [Num, Num];
+  const across = positionWorld.x
+    .mul(0.74)
+    .add(positionWorld.z.mul(0.67))
+    .add(askew.mul(3))
+    .add(bent.mul(5))
+    .div(24);
   const rooftop = hash(floor(across), kind, 2.2)
     .mul(105)
     .add(smoothstep(0.3, 0.32, fract(across)).mul(14))
+    .add(ragged.mul(26))
     .add(8);
   const over = positionWorld.y.add(askew.mul(9)).sub(rooftop);
-  const sky = mix(float(1), mix(float(0.5), float(1.06), smoothstep(-2.5, 2.5, over)), mirrored);
+  // The towers in the mirror differ too, and the sky in it brightens with height.
+  const block = mix(float(0.36), float(0.68), hash(floor(across.mul(1.7)), kind, 7.9));
+  const drift = texture(
+    grime,
+    vec2(positionWorld.x.sub(positionWorld.z).div(260), positionWorld.y.div(330)),
+  ).r;
+  const heaven = mix(float(0.82), float(1.14), smoothstep(20, 230, positionWorld.y)).mul(
+    mix(float(0.8), float(1.18), smoothstep(0.25, 0.75, drift)),
+  );
+  const sky = mix(float(1), mix(block, heaven, smoothstep(-4, 4, over)), mirrored);
   const inside = tinted.mul(min(streets, sky)).mul(
     luck
       .sub(0.5)

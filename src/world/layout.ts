@@ -191,10 +191,19 @@ export const TREES: readonly ITree[] = [
   { x: -337, z: 345, height: 11, crown: 6, kind: "angsana" },
   { x: 40, z: -233, height: 10, crown: 2.8, kind: "palm" },
   { x: 63, z: -233, height: 9, crown: 2.8, kind: "palm" },
+  // Behind the dining sheds of Boat Quay.
+  { x: -573, z: -121, height: 8.5, crown: 4.2, kind: "lime" },
+  { x: -572.5, z: -103, height: 8, crown: 4, kind: "angsana" },
   // The row before One Fullerton, closed since the palms went.
   { x: -18, z: 58.5, height: 14, crown: 5.4, kind: "loose" },
   { x: -28.5, z: 91, height: 13, crown: 5, kind: "loose" },
   { x: -22, z: 34, height: 14.5, crown: 5, kind: "loose" },
+  // On the road before the Fullerton.
+  { x: -75, z: 53, height: 10.5, crown: 2.8, kind: "palm" },
+  { x: -75, z: 45, height: 11.5, crown: 2.8, kind: "palm" },
+  { x: -75, z: 38, height: 11, crown: 2.8, kind: "palm" },
+  { x: -75, z: 30, height: 12, crown: 2.8, kind: "palm" },
+  { x: -73, z: 15.5, height: 12.5, crown: 4.6, kind: "loose" },
 ];
 /** The house crow's nest is in a crown of Esplanade Park; the koel's own roost looks at the Merlion. */
 export const CROW_NEST = { x: -152, y: 11.6, z: -205 } as const;

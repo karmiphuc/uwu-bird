@@ -427,6 +427,23 @@ for (let x = LAND.x; x < LAND.x + LAND.size; x += 9) for (let z = LAND.z; z < LA
 const beyond = [...new Map([...raw.far, ...raw.around].filter((e) => e.type === "way" && e.tags?.building && e.tags.building !== "roof").map((e) => [e.id, e])).values()].map((e) => ({ ring: thin(open(line(e)), 1.5), t: e.tags })).filter(({ ring }) => { const [x, z] = centre(ring); return ring.length > 2 && Math.abs(area(ring)) > 45 && !(x > -889 && x < 1780 && z > -846 && z < 1144); })
   .map(({ ring, t }) => ({ s: /resid|apart/.test(t.building) ? S.flats : [S.bands, S.punched, S.curtain, S.hotel][Math.floor(hash(ring[0][0], ring[0][1]) * 4)], t: r1(num(t.height) || num(t["building:levels"]) * 3.1 || (/resid|apart/.test(t.building) ? 34 : Math.abs(area(ring)) < 350 ? 10 : 12 + hash(ring[0][1], ring[0][0]) * 14)), p: flat(ring, 1.5) }));
 
+// Crowns of the woods, parks and streets round the fine map: x, z, radius, height, in metres. The hills stand in the crowns' height.
+const woods = [];
+{
+  const houses = await raster(FAR, F, white(beyond.map(({ p }) => poly({ holes: [], outers: [Array.from({ length: p.length / 2 }, (_, i) => [p[i * 2] / 10, p[i * 2 + 1] / 10])] })).join("")));
+  const HILLS = [[1.2945, 103.8465, 42, 190], [1.2848, 103.8393, 34, 130], [1.2957, 103.8402, 16, 160]].map(([lat, lon, h, wide]) => [...xz({ lat, lon }), h, wide]);
+  const step = 17;
+  for (let x0 = -3400; x0 < 3400; x0 += step) for (let z0 = -3400; z0 < 3400; z0 += step) {
+    const [x, z] = [x0 + hash(x0, z0) * step, z0 + hash(z0, x0) * step];
+    if (Math.hypot(x, z) > 3400 || (x > LAND.x && x < LAND.x + LAND.size && z > LAND.z && z < LAND.z + LAND.size)) continue;
+    const i = Math.floor((z - FAR.z) / 4) * F + Math.floor((x - FAR.x) / 4);
+    if (sea[i] || shore[i] || farRoad[i] || houses[i]) continue;
+    const hill = HILLS.reduce((s, [hx, hz, h, wide]) => s + h * Math.exp(-((Math.hypot(x - hx, z - hz) / wide) ** 2)), 0);
+    if (hash(x, z) > (hill > 5 ? 1 : farGreen[i] ? 0.62 : 0.3)) continue;
+    woods.push(Math.round(x), Math.round(z), Math.round(7 + hash(z, x) * 5), Math.round(9 + hash(x + z, x) * 7 + hill));
+  }
+}
+
 // ---- the horizon --------------------------------------------------------------------------------
 // What stands beyond the ground we draw, seen from the Merlion: u = compass angle, v = height over distance.
 // Red: a building and how clear it is in the haze. Green: its brightness. Blue: hills, trees and cranes.
@@ -457,5 +474,5 @@ const beyond = [...new Map([...raw.far, ...raw.around].filter((e) => e.type === 
   console.log({ horizon: blocks.length });
 }
 
-writeFileSync("src/world/data/city.json", JSON.stringify({ about: "(c) OpenStreetMap contributors, ODbL 1.0. Made by tools/osm/build.mjs", beyond, bridges, buildings, far: FAR, grass: runs(maps.grass, 0), heroes, land: LAND, paint, quays, road: runs(maps.road, 0), trees, water: runs(maps.water, 0) }));
-console.log({ beyond: beyond.length, bridges: bridges.length, buildings: buildings.length, heroes: Object.keys(heroes), quays: quays.length, sea: filled, trees: trees.length / 3, treesOnTheMap: mapped });
+writeFileSync("src/world/data/city.json", JSON.stringify({ about: "(c) OpenStreetMap contributors, ODbL 1.0. Made by tools/osm/build.mjs", beyond, bridges, buildings, far: FAR, grass: runs(maps.grass, 0), heroes, land: LAND, paint, quays, road: runs(maps.road, 0), trees, water: runs(maps.water, 0), woods }));
+console.log({ woods: woods.length / 4, beyond: beyond.length, bridges: bridges.length, buildings: buildings.length, heroes: Object.keys(heroes), quays: quays.length, sea: filled, trees: trees.length / 3, treesOnTheMap: mapped });

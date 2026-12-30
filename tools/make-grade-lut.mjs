@@ -35,6 +35,9 @@ const CONTRAST = 1.26;
  * mid-grey up 8 of 255 steps and the sky up 12, which is what "washed toward cream" and "muddy"
  * read like on screen. Anchored at 0.5 it darkens below the middle, brightens above it, and keeps
  * the blacks where they were.
+ *
+ * This game's curve is steeper, so its pivot sits higher (0.62): the sunlit walls keep their place
+ * and only the shade deepens.
  */
 const PIVOT = 0.62;
 
@@ -48,7 +51,7 @@ const PIVOT = 0.62;
  * less on concrete and on sky alike, which is what `__tests__/grade.spec.ts` pins. A game that
  * wants the warm look names its own gain here.
  */
-const GAIN = { b: 1.03, g: 1, r: 0.975 };
+const GAIN = { b: 0.995, g: 1, r: 0.985 };
 
 /**
  * Contrast about a pivot: a power function that leaves the pivot alone and darkens below it. This

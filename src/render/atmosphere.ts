@@ -401,7 +401,8 @@ export function bakeSkyRadiance(
 
 /** The default level's sun: 6 lux, 6500 K (tools/unreal-reference/template-actors.json, every sun). */
 const SUN_LUX = 6;
-export const SUN_KELVIN = 6500;
+/** A little cooler than Unreal's 6500 K: at that, grey stone and white walls came out pink beside the photographs. */
+export const SUN_KELVIN = 7400;
 
 /**
  * The sun in three's light units, which are Unreal's: both shade a diffuse surface as

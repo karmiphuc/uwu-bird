@@ -7,6 +7,7 @@ import {
   BufferGeometry,
   Color,
   CylinderGeometry,
+  IcosahedronGeometry,
   InstancedMesh,
   type Material,
   Matrix4,
@@ -17,17 +18,22 @@ import {
 } from "three";
 import {
   attribute,
+  mix,
   normalLocal,
+  normalWorld,
   positionLocal,
+  positionWorld,
   sin,
+  smoothstep,
+  texture,
   time,
   transformNormalToView,
   vec3,
 } from "three/tsl";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
-import type { MeshStandardNodeMaterial } from "three/webgpu";
+import { MeshStandardNodeMaterial } from "three/webgpu";
 import { ANCHORS, FULLERTON, type ITree, ROOST, TREES } from "../../world/layout.js";
-import { LAND, STREET_TREES, isGrass, isWater } from "../../world/land.js";
+import { LAND, STREET_TREES, WOODS, isGrass, isWater } from "../../world/land.js";
 import { rand } from "./builder.js";
 import type { City } from "./furniture.js";
 import { type CityTextures, leafMaterial } from "./materials.js";
@@ -194,9 +200,9 @@ const CROWNS: Record<"rain" | "angsana" | "loose" | "lime", ICrown> = {
   },
   loose: {
     boughs: 6,
-    cards: 11,
+    cards: 8,
     // Here and there a spray in yellow flower.
-    colors: [0xcfb0ff, 0xb8a0d4, 0xa892bc, 0xc4a8e4, 0xb09cc4, 0xc0a8d8, 0xffd070],
+    colors: [0xe8baff, 0xd8b4ff, 0xc8a8ff, 0xe4c4ff, 0xd0b0ff, 0xf0d4ff, 0xffd890],
     fork: 0.16,
     leader: true,
     limbs: 11,
@@ -207,7 +213,7 @@ const CROWNS: Record<"rain" | "angsana" | "loose" | "lime", ICrown> = {
   lime: {
     boughs: 5,
     cards: 11,
-    colors: [0xfff070, 0xf0ec80, 0xffff88],
+    colors: [0xffe258, 0xf8dc66, 0xfff070],
     fork: 0.2,
     limbs: 5,
     size: 0.85,
@@ -365,7 +371,7 @@ function broadTree(b: City, leaves: Leaves, t: ITree, look: ICrown, seed: number
       : ((i + (r(i, 11) - 0.5) * 0.5) / look.limbs) * TAU;
     const level = (i + 0.5) / look.limbs;
     const out = i === 0 ? 0.12 : 0.62 + r(i, 12) * 0.22;
-    const tip = look.leader ? loose(a, level, 0.7 + r(i, 12) * 0.4) : skin(a, out);
+    const tip = look.leader ? loose(a, level, 0.5 + r(i, 12) * 0.72) : skin(a, out);
     tip.y -= 0.9;
     const limbAt = limb(
       b,
@@ -408,7 +414,7 @@ function broadTree(b: City, leaves: Leaves, t: ITree, look: ICrown, seed: number
         girth * 0.055,
         6,
         "bark",
-        0xcdbfa9,
+        0x7d7364,
       );
       for (let k = 0; k < look.twigs; k += 1) {
         const g = i * 100 + j * 10 + k + 1000;
@@ -429,7 +435,7 @@ function broadTree(b: City, leaves: Leaves, t: ITree, look: ICrown, seed: number
           [at, bend, end2.clone().add(V(0, 0.25, 0))],
           (n) => girth * 0.04 * (1 - 0.8 * n),
           4,
-          0xb9ab95,
+          0x6e6558,
         );
         clump(end2, g);
       }
@@ -726,8 +732,11 @@ function streetTrees(
       )
     )
       continue;
+    // Young trees stand along the river across from Boat Quay.
+    const young = x > -560 && x < -440 && z > -262 && z < -100 ? 0.78 : 1;
     const tall =
-      ([0.75, 0.8, 1.15][kind] as number) + rand(x, z) * ([0.5, 0.45, 0.45][kind] as number);
+      young *
+      (([0.75, 0.8, 1.15][kind] as number) + rand(x, z) * ([0.5, 0.45, 0.45][kind] as number));
     const wide = tall * (0.9 + rand(x, z, 2) * 0.25) * (kind === 2 ? 1.25 : 1.05);
     const m = new Matrix4().compose(
       V(x, 0, z),
@@ -799,6 +808,60 @@ function shadeOnly(mesh: Mesh): void {
   mesh.layers.set(VIRTUAL_SHADOW_CASTER_LAYER);
   mesh.castShadow = true;
   mesh.receiveShadow = false;
+}
+/** The crowns of the city's far woods, parks and streets: lumps of a few triangles, by the thousand. */
+function woods(t: CityTextures): Mesh[] {
+  const lump = new IcosahedronGeometry(1, 1).toNonIndexed();
+  const at = lump.getAttribute("position");
+  const p = V(0, 0, 0);
+  const keep: number[] = [];
+  for (let i = 0; i < at.count; i += 3) {
+    const face = [0, 1, 2].map((k) => {
+      p.fromBufferAttribute(at, i + k);
+      return p.clone().multiplyScalar(0.78 + 0.3 * rand(Math.round(p.x * 50), p.y, p.z));
+    });
+    // Nobody looks at a crown from below out there; its foot stands on the ground.
+    if (face.every((c) => c.y < -0.1)) continue;
+    for (const c of face) keep.push(c.x, Math.max(0, c.y * 0.7 + 0.35), c.z);
+  }
+  const g = new BufferGeometry();
+  g.setAttribute("position", new BufferAttribute(new Float32Array(keep), 3));
+  // Round, not faceted: the normal is the way out from the middle.
+  const out = keep.map((_, i) => {
+    const o = i - (i % 3);
+    p.set(keep[o] as number, (keep[o + 1] as number) - 0.1, keep[o + 2] as number).normalize();
+    return p.getComponent(i % 3);
+  });
+  g.setAttribute("normal", new BufferAttribute(new Float32Array(out), 3));
+  const look = new MeshStandardNodeMaterial({ roughness: 1 });
+  look.name = "Woods";
+  const spot = texture(t["grime.webp"], positionWorld.xz.add(positionWorld.y).div(23)).r;
+  const patch = texture(t["grime.webp"], positionWorld.xz.div(310)).r;
+  const green = mix(vec3(0.008, 0.016, 0.008), vec3(0.036, 0.052, 0.022), spot);
+  look.colorNode = green
+    .mul(mix(vec3(0.8, 0.85, 0.9), vec3(1.35, 1.2, 0.9), patch))
+    .mul(smoothstep(-0.5, 0.9, normalWorld.y).mul(0.8).add(0.2));
+  // Eight wedges round the bay, so that what lies behind the bird costs nothing.
+  const wedges = Array.from({ length: 8 }, (): Matrix4[] => []);
+  for (let i = 0; i < WOODS.length; i += 4) {
+    const [x, z, r, h] = WOODS.slice(i, i + 4) as [number, number, number, number];
+    const turn = new Quaternion().setFromAxisAngle(V(0, 1, 0), rand(x, z) * TAU);
+    wedges[Math.min(7, Math.floor((Math.atan2(z, x) / TAU + 0.5) * 8))]?.push(
+      // What is more than a tree's height is the hill under it; there the crowns close.
+      new Matrix4().compose(
+        V(x, Math.max(0, h - 15), z),
+        turn,
+        V(h > 17 ? r * 1.35 : r, Math.min(h, 15), h > 17 ? r * 1.35 : r),
+      ),
+    );
+  }
+  return wedges.map((list, k) => {
+    const mesh = new InstancedMesh(g, look, list.length);
+    list.forEach((m, i) => mesh.setMatrixAt(i, m));
+    mesh.computeBoundingSphere();
+    mesh.name = `woods:${k}`;
+    return mesh;
+  });
 }
 /** A street palm, 10 m tall at the origin. */
 function smallPalm(to: Leaves, step: number): void {
@@ -931,7 +994,7 @@ export function buildTrees(b: City, t: CityTextures): ITrees {
     [b.surfaces.bark.material, b.surfaces.palmBark.material, b.surfaces.bark.material],
   );
   return {
-    meshes: [...meshes, ...twins, ...street.meshes],
+    meshes: [...meshes, ...twins, ...street.meshes, ...woods(t)],
     update: street.update,
   };
 }

@@ -137,7 +137,7 @@ function horizon(t: CityTextures): Mesh {
   const up = ray.y.div(vec2(ray.x, ray.z).length()).add(cameraPosition.y.div(5500)).div(0.05);
   const seen = texture(t["horizon.webp"], vec2(uv().x, saturate(up)));
   const above = smoothstep(-0.02, 0.02, up).mul(float(1).sub(step(0.985, up)));
-  const house = vec3(0.52, 0.53, 0.53).mul(seen.g);
+  const house = vec3(0.4, 0.41, 0.42).mul(seen.g);
   let colour = mix(vec3(0.2, 0.27, 0.27), house, step(0.05, seen.r));
   let cover = max(seen.r.mul(0.88), seen.b.mul(0.7)).mul(above);
   // A lens high up sees over the first houses to those behind: woods, and nearer rows of the same
@@ -150,8 +150,8 @@ function horizon(t: CityTextures): Mesh {
     return step(texture(t["farland.webp"], at).b, 128 / 255).mul(high);
   };
   const woods = dry(3900).mul(step(ray.y.div(flat), cameraPosition.y.div(-5500)));
-  colour = mix(colour, vec3(0.2, 0.25, 0.23), woods);
-  cover = max(cover, woods.mul(0.72));
+  colour = mix(colour, vec3(0.13, 0.17, 0.165), woods);
+  cover = max(cover, woods.mul(0.85));
   for (const [far, turn] of [
     [4900, 0.31],
     [4350, 0.57],
@@ -159,9 +159,12 @@ function horizon(t: CityTextures): Mesh {
     [3450, 0.13],
   ] as const) {
     const y = ray.y.div(flat).add(cameraPosition.y.div(far)).div(0.036);
-    const row = texture(t["horizon.webp"], vec2(uv().x.mul(0.8).add(turn), saturate(y)));
+    const row = texture(t["horizon.webp"], vec2(fract(uv().x.mul(2).add(turn)), saturate(y)));
+    // Cream, white and rose, a few houses at a time.
+    const hue = fract(uv().x.mul(620).add(turn).floor().mul(0.618));
+    const tint = mix(vec3(0.33, 0.28, 0.22), vec3(0.29, 0.3, 0.31), smoothstep(0.3, 0.35, hue));
     const here = step(0.05, row.r).mul(step(0, y)).mul(step(y, 0.98)).mul(dry(far));
-    colour = mix(colour, vec3(0.5, 0.49, 0.47).mul(row.g), here);
+    colour = mix(colour, tint.mul(row.g), here);
     cover = mix(cover, float(1.12 - far / 14000), here);
   }
   material.colorNode = colour;
@@ -322,7 +325,7 @@ function deck(b: City, p: Vector3, r: Vector3): void {
   }
 }
 /** A steel rail along a line. */
-export function rail(b: City, line: Line, base = 0): void {
+export function rail(b: City, line: Line, base = 0, color = 0xb9bdbd): void {
   for (const [i, p] of line.slice(0, -1).entries()) {
     const q = line[i + 1] as Line[number];
     const long = Math.hypot(q[0] - p[0], q[1] - p[1]);
@@ -332,17 +335,20 @@ export function rail(b: City, line: Line, base = 0): void {
         V(p[0] + (q[0] - p[0]) * t, base + y, p[1] + (q[1] - p[1]) * t);
       const [s, e] = [k / parts, (k + 1) / parts];
       b.district = tileOf("rail", p[0] + (q[0] - p[0]) * s, p[1] + (q[1] - p[1]) * s);
-      for (const y of [0.3, 0.52, 0.74, 0.96])
-        b.bar("steel", at(s, y), at(e, y), 0.016, 0xb9bdbd, 4);
+      for (const y of [0.3, 0.52, 0.74, 0.96]) b.bar("steel", at(s, y), at(e, y), 0.016, color, 4);
       b.bar("steel", at(s, 1.14), at(e, 1.14), 0.032, 0xc9cccc, 6);
       const posts = Math.max(1, Math.round(long / parts / 1.8));
       for (let n = 0; n < posts; n += 1) {
         const t = s + ((e - s) * n) / posts;
-        b.bar("steel", at(t, 0), at(t, 1.14), 0.028, 0xb9bdbd, 5);
+        b.bar("steel", at(t, 0), at(t, 1.14), 0.028, color, 5);
       }
     }
   }
 }
+
+/** The river's bank across from Boat Quay: old dark stone under a white rail. */
+const farBank = (x: number, z: number): boolean =>
+  x > -547 && x < -250 && z > -252 && z < 34 && !(x < -500 && z > -100);
 
 function buildQuays(b: City): void {
   for (const q of QUAYS) {
@@ -358,7 +364,10 @@ function buildQuays(b: City): void {
         const p = V(ax + (bx - ax) * s, 0, az + (bz - az) * s);
         const r = V(ax + (bx - ax) * t, 0, az + (bz - az) * t);
         if (onDeck(p, r)) deck(b, p, r);
-        else b.face("stone", V(r.x, BED, r.z), p.clone().sub(r), V(0, -BED, 0), 0x7f8080);
+        else {
+          const stone = farBank(p.x, p.z) ? 0x5b564d : 0x7f8080;
+          b.face("stone", V(r.x, BED, r.z), p.clone().sub(r), V(0, -BED, 0), stone);
+        }
       }
     }
     // A coping of granite along the water.
@@ -455,13 +464,14 @@ function buildRails(b: City): void {
     rail(b, inland(line));
   for (const line of shores((x, z) => x > -65 && x < 13 && z > 26 && z < 209))
     rail(b, inland(line));
+  for (const line of shores(farBank)) rail(b, inland(line), 0, 0xf0f0ea);
 }
 /** Granite steps go down into the bay before the Merlion, who stands on a round bastion of his own;
  * Boat Quay has a bank of rough old stone. */
 function buildSteps(b: City): void {
   b.district = "quay-bank";
   for (const shore of shores((x, z) => x > -640 && x < -470 && z > -262 && z < 60))
-    steps(b, shore, "stone", 4, 0.42, 1.15, 0x9a9080, 0x6d6456);
+    steps(b, shore, "stone", 8, 0.21, 0.55, 0x6f695e, 0x37332c);
   const shore = shores((x, z) => x > -1 && x < 14 && z > -14 && z < 27)[0];
   if (shore === undefined) throw new Error("No shore before the Merlion in city.json");
   b.district = "quay-steps";
@@ -542,7 +552,9 @@ function buildBridges(b: City): void {
     const side = sideways(line);
     const half = way.w / 2;
     const thick = way.f === 1 ? 0.45 : 1.1;
-    const rail = 1.05;
+    // Open leaning rails stand on the kerbs of the two that skyline.ts dresses.
+    const dressed = way.n === "Esplanade Drive" || way.n === "Jubilee Bridge";
+    const rail = dressed ? 0.15 : 1.05;
     let run = 0;
     let next = 14;
     b.district = tileOf("bridge", pts[0]?.x ?? 0, pts[0]?.z ?? 0, 512);
@@ -591,7 +603,7 @@ function buildBridges(b: City): void {
         const flip = s > 0;
         const run2 = (a: number, ya: number, c: number, yc: number, color: number): void =>
           flip ? strip("concrete", a, ya, c, yc, color) : strip("concrete", c, yc, a, ya, color);
-        run2(w, -thick, w, rail, 0x98968d);
+        run2(w, -thick, w, rail, 0x6a6861);
         run2(w, rail, o, rail, 0xc6c8c6);
         run2(o, rail, o, y, 0xb2b4b2);
       }
@@ -614,7 +626,7 @@ function buildBridges(b: City): void {
       run += long;
       next -= long;
       // skyline.ts sets the haunches and piers of these two.
-      if (next < 0 && lo > 2.4 && way.n !== "Esplanade Drive" && way.n !== "Jubilee Bridge") {
+      if (next < 0 && lo > 2.4 && !dressed) {
         next = way.f === 1 ? 22 : 30;
         for (const off of way.w > 9 ? [-half * 0.55, half * 0.55] : [0]) {
           const c = at(p, m, off, 0);

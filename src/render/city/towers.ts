@@ -80,7 +80,13 @@ function boxOf(r: Ring): {
 type Slope = readonly [number, number, number];
 function slopes(h: IBuilding, r: Ring): { planes: Slope[]; rise: number } {
   const o = boxOf(r);
-  const rise = h.rh ?? Math.min(h.old ? 3.6 : 8, o.short * (h.r === 3 ? 0.8 : 0.55));
+  // A narrow terrace house has its ridge along the street, across its own depth.
+  const across = h.r === 2 && h.old === 1 && o.short < 5;
+  const rise =
+    h.rh ??
+    (across
+      ? Math.min(5, o.long * 0.48)
+      : Math.min(h.old ? 3.6 : 8, o.short * (h.r === 3 ? 0.8 : 0.55)));
   /** Falls from the full rise at the middle to nothing `reach` metres out along (dx, dz). */
   const fall = (dx: number, dz: number, reach: number): Slope => {
     const k = rise / reach;
@@ -97,8 +103,6 @@ function slopes(h: IBuilding, r: Ring): { planes: Slope[]; rise: number } {
     return { planes: [[-fx * k, -fz * k, hi * k]], rise };
   }
   if (h.r === 2) {
-    // A narrow terrace house has its ridge along the street, across its own depth.
-    const across = h.old === 1 && short < 5;
     const [ax, az, reach] = across ? [dx, dz, long] : [-dz, dx, short];
     return { planes: [fall(ax, az, reach), fall(-ax, -az, reach)], rise };
   }
@@ -286,7 +290,7 @@ function pitched(b: City, r: Ring, h: IBuilding, planes: readonly Slope[]): void
   const color =
     h.rc ??
     (key === "roof"
-      ? ([0xe0b096, 0xd3a088, 0xc9967e][Math.floor(rand(h.t, r.length) * 3)] as number)
+      ? ([0xac7656, 0xa0684b, 0x936049][Math.floor(rand(h.t, r.length) * 3)] as number)
       : 0xb9c0c2);
   planes.forEach((a, i) => {
     let part = r;
@@ -391,9 +395,9 @@ export function buildTowers(b: City): void {
   for (const h of BEYOND) {
     b.district = tileOf("beyond", (h.p[0] as number) / 10, (h.p[1] as number) / 10, 2400);
     const r = ringOf(h.p);
-    const color = [0xe9e4da, 0xdcd6ca, 0xd9dcdd, 0xe6d8c6, 0xcfd4d6][
-      Math.floor(rand(h.t, h.p[0]) * 5)
-    ] as number;
+    const color = [
+      0xc4beb2, 0xb5aea1, 0xb2b5b6, 0xbfb09c, 0xa5abae, 0xb07f74, 0xa68e5c, 0xcbcac6, 0x8e959b,
+    ][Math.floor(rand(h.t, h.p[0]) * 9)] as number;
     const storey = storeyOf(h.s, h.t);
     r.forEach((p, i) => wall(b, p, r[(i + 1) % r.length] as P2, 0, h.t, h.t, h.s, color, storey));
     // The old quarters round the core are streets of small tiled houses.
@@ -401,7 +405,7 @@ export function buildTowers(b: City): void {
     b.poly(
       tiled ? "roof" : "concrete",
       r.map(([x, z]) => V(x, h.t, z)),
-      tiled ? 0xb08a78 : 0x9da3a7,
+      tiled ? 0x8a6450 : 0x9da3a7,
     );
   }
 }

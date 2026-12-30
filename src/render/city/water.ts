@@ -52,7 +52,7 @@ export function mirrored(object: Object3D): void {
 /** The jet: thousands of drops thrown from the mouth, drawn as streaks along their flight. A close
  * rope at first; the air tears it into beads and mist as it falls. Every drop is a function of time. */
 function spray(): Mesh {
-  const [ROPE, DROPS, MIST] = [1100, 10500, 420];
+  const [ROPE, DROPS, MIST] = [1100, 15500, 520];
   const total = ROPE + DROPS + MIST;
   const seed = new Float32Array(total * 16);
   const kind = new Float32Array(total * 12);
@@ -69,7 +69,7 @@ function spray(): Mesh {
     }
     // Half width, how much longer than wide, and how solid.
     const look =
-      i < ROPE ? [0.05, 7, 0.4] : i < ROPE + DROPS ? [0.0115, 3.4, 0.62] : [0.24, 1.5, 0.022];
+      i < ROPE ? [0.05, 7, 0.34] : i < ROPE + DROPS ? [0.0058, 2.6, 0.62] : [0.17, 1.7, 0.045];
     for (let c = 0; c < 4; c += 1) {
       seed.set(r, (i * 4 + c) * 4);
       kind.set(look, (i * 4 + c) * 3);
@@ -93,7 +93,7 @@ function spray(): Mesh {
   g.setIndex(index);
   g.boundingSphere = new Sphere(new Vector3(JET.from.x + JET.reach / 2, 3, JET.from.z), 13);
   const material = new MeshStandardNodeMaterial({
-    color: 0xf4f8fa,
+    color: 0xcfd5d7,
     roughness: 1,
     side: DoubleSide,
   });
@@ -178,7 +178,7 @@ export function createWater(
   const facing = saturate(dot(normal, eye.div(away)));
   // Ripples hide each other at a low angle, so broken water never becomes the full mirror still water is.
   const fresnel = pow(float(1).sub(facing), 5).mul(0.6).add(0.02);
-  if (mirror !== undefined) material.emissiveNode = mirror.reflectionAt(tilt.mul(0.3)).mul(fresnel);
+  if (mirror !== undefined) material.emissiveNode = mirror.reflectionAt(tilt.mul(0.2)).mul(fresnel);
   const surface = new Mesh(waterGeometry(), material);
   surface.position.y = WATER.level;
   surface.receiveShadow = true;

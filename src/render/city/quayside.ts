@@ -7,7 +7,8 @@ import { inRing } from "../../world/solids.js";
 import { shopSign, shutter, windowCell } from "./atlas.js";
 import { rand } from "./builder.js";
 import { type City, stool, table } from "./furniture.js";
-import { outward, skin } from "./shapes.js";
+import { housePaint } from "./looks.js";
+import { mix, outward, skin } from "./shapes.js";
 import { HATCH, SEDAN, bicycle, blossoms, car, lamp, shrub } from "./street.js";
 import { tileOf } from "./towers.js";
 
@@ -36,9 +37,9 @@ const free = (x: number, z: number, r: number): boolean =>
   ANCHORS.every((a) => a.kind === "bed" || Math.hypot(a.x - x, a.z - z) > r) &&
   PIGEON_SPOTS.every((a) => Math.hypot(a.x - x, a.z - z) > r + 1);
 
-const TRIM = 0xfaf6ec;
-const SHUTTERS = [0x2f7d74, 0x8c3b2e, 0x2f5d8a, 0x56743a, 0xd9a441, 0x256b8f, 0xf4f1e6] as const;
-const CLOTH = [0xb8352b, 0x2f6d73, 0xe9e2d0, 0x35543f, 0xd58a2c] as const;
+const TRIM = 0xd3cfc3;
+const SHUTTERS = [0x7da88f, 0x6e3b34, 0xdcd8cb, 0x8fb894, 0x4a6a62, 0xe9e6db, 0x7a8f96] as const;
+const CLOTH = [0x3a2a2c, 0x2c3638, 0x4a2c30, 0x343638, 0x2b3a55] as const;
 
 /** The street face of a terrace house. Local frame: the wall is z = 0 and faces +Z, `w` wide. */
 function shopfront(
@@ -49,6 +50,7 @@ function shopfront(
   paint: number,
   id: string,
   louvre = SHUTTERS[i % SHUTTERS.length] as number,
+  trim = TRIM,
 ): void {
   const cloth = CLOTH[(i * 3) % CLOTH.length] as number;
   const ground = 4;
@@ -62,20 +64,20 @@ function shopfront(
   for (let k = 0; k < 7; k += 1)
     b.cylinder("glass", -w / 2 + 1.6 + k * 0.32, 1.9, 0.14, 0.04, 0.26, 6, 0x6a8a5a, 0.02);
   for (const s of [-1, 1]) {
-    b.box("plaster", s * (w / 2 - 0.2), 0, 0.12, 0.4, eaves, 0.18, { color: TRIM });
+    b.box("plaster", s * (w / 2 - 0.2), 0, 0.12, 0.4, eaves, 0.18, { color: trim });
     b.box("plaster", s * (w / 2 - 0.2), 0, 0.14, 0.44, 0.5, 0.24, { color: paint });
   }
   b.box("wood", 0, ground - 0.8, 0.16, w - 1, 0.72, 0.08, { color: 0x4a3626 });
   b.panel("signs", 0, ground - 0.44, 0.21, Math.min(w - 1.2, 3), 0.64, shopSign(i));
   b.box("plaster", 0, ground, 0.12, w, 0.2, 0.26, { color: TRIM });
-  // The awning, striped, on two thin arms.
-  const stripes = Math.max(6, Math.round(w / 0.55));
+  // The awning, of one dark cloth in two or three lengths, on thin arms.
+  const stripes = Math.max(2, Math.round(w / 2.2));
   for (let k = 0; k < stripes; k += 1) {
     const [x0, x1] = [
       -w / 2 + 0.15 + ((w - 0.3) * k) / stripes,
       -w / 2 + 0.15 + ((w - 0.3) * (k + 1)) / stripes,
     ];
-    const color = k % 2 ? 0xf3eee0 : cloth;
+    const color = cloth;
     const [y0, y1, z1] = [2.75, 3.5, 2.3];
     b.face("plain", V(x0, y0, z1), V(x1 - x0, 0, 0), V(0, y1 - y0, -z1 + 0.15), color);
     b.face("plain", V(x1, y0 - 0.015, z1), V(x0 - x1, 0, 0), V(0, y1 - y0, -z1 + 0.15), color);
@@ -248,9 +250,10 @@ function boatQuay(b: City): void {
           long,
           h.t,
           i,
-          h.c,
+          nearEnd(p) ? 0x9ba39c : housePaint(h),
           String(i),
           nearEnd(p) ? (i % 2 ? 0x8fb894 : 0x7cb8a4) : undefined,
+          nearEnd(p) ? 0x9ba39c : undefined,
         ),
       );
       // The riverside: parasols where there is paving in front.
@@ -276,7 +279,7 @@ function sheds(b: City): void {
       if (x < -640 || x > -470 || z < -212 || z > 90) continue;
       // The land lies on the side away from (dz, -dx).
       const at = (d: number, s = 0): P2 => [x - dz * d + dx * s, z + dx * d + dz * s];
-      const [px, pz] = at(2.6);
+      const [px, pz] = at(2.2);
       const clear = [-2.4, 0, 2.4].every((s) =>
         [0.6, 2.6, 4.6].every((d) => {
           const [qx, qz] = at(d, s);
@@ -288,10 +291,25 @@ function sheds(b: City): void {
       if (!clear || !free(px, pz, 5) || !houses) continue;
       i += 1;
       b.district = tileOf("near", px, pz, 128);
-      const roof = [0x3a3432, 0x4b2f33, 0x2f3331, 0x57504a][i % 4] as number;
+      const roof = [0x2c2725, 0x3f2529, 0x262a28, 0x463f3a][i % 4] as number;
       b.at(px, 0, pz, Math.atan2(-dz, dx), () => {
-        b.box("metal", 0, 2.85, 0, 5.5, 0.12, 3.7, { color: roof });
+        b.box("plain", 0, 2.85, 0, 5.5, 0.12, 3.7, { color: roof });
         b.box("plain", 0, 2.45, 1.86, 5.4, 0.42, 0.06, { color: roof });
+        // What hangs and stands at the river's side: maroon cloth, a white screen, a menu, ferns.
+        b.box("metal", 0, 2.55, -1.86, 5.5, 0.3, 0.06, { color: 0x2a2526 });
+        if (i % 3 === 0)
+          for (const flip of [false, true])
+            skin(
+              b,
+              "plain",
+              (u, v) => V(mix(2.7, -2.7, u), mix(2, 2.9, v), mix(-2.7, -1.85, v)),
+              1,
+              1,
+              { color: 0x4b2831, flip },
+            );
+        if (i % 4 === 1) b.box("plaster", 2.5, 0, -0.2, 0.08, 2.5, 2.8, { color: 0xd9d6cc });
+        if (i % 4 === 3) b.box("plain", -1.9, 0, -1.55, 1.2, 1.9, 0.08, { color: 0x3a6fa8 });
+        b.box("wood", 1.4, 0, 1.3, 1.9, 1.1, 0.6, { color: 0x4a332a });
         for (const sx of [-2.6, 2.6])
           for (const sz of [-1.7, 1.7])
             b.box("metal", sx, 0, sz, 0.1, 2.85, 0.1, { color: 0x2b2b2b });
@@ -301,7 +319,24 @@ function sheds(b: City): void {
         b.solid(0, 2.8, 0, 5.5, 0.2, 3.7);
         for (const tx of [-1.5, 1.2]) {
           table(b, tx, 0, "hawker", i);
-          for (const s of [-0.75, 0.75]) stool(b, tx + s, 0.1, 0x3a2a20);
+          for (const [cx, cz] of [
+            [-0.75, 0.35],
+            [0.75, 0.35],
+            [-0.75, -0.5],
+            [0.75, -0.5],
+          ] as const) {
+            const red = (i + (tx > 0 ? 1 : 0)) % 4 === 0 ? 0xc08a2a : 0x93261f;
+            const side = Math.sign(cx);
+            b.box("plain", tx + cx, 0.44, cz, 0.42, 0.05, 0.42, { color: red });
+            b.box("plain", tx + cx + side * 0.2, 0.44, cz, 0.05, 0.46, 0.42, { color: red });
+            for (const [lx, lz] of [
+              [-0.18, -0.18],
+              [0.18, -0.18],
+              [-0.18, 0.18],
+              [0.18, 0.18],
+            ] as const)
+              b.box("metal", tx + cx + lx, 0, cz + lz, 0.035, 0.44, 0.035, { color: 0x2b2b2b });
+          }
         }
         shrub(b, i % 2 ? -1.6 : 1.4, 0.4, -1.8, 0.7, 0x7f8f58, i);
         if (i % 5 === 0) b.perch(`shed:${i}`, 0, 2.98, 0.4, 0);

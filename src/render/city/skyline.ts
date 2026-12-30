@@ -8,6 +8,7 @@ import { ALOFT, STRIDE, STYLES } from "./facade.js";
 import type { City } from "./furniture.js";
 import {
   BLANK,
+  FINANCIAL,
   FINS,
   GRID,
   LINES,
@@ -114,7 +115,9 @@ function pilaster(
 /** Glass cage round a roof garden, and the red and white petals that catch the wind. */
 function capitaGreen(b: City): void {
   const ring = part("CapitaGreen", (h) => h.t > 200);
-  frame(b, inset(ring, 0.3) as Outline, 206, () => 226, 3, 4, 0.13, 0xdfe5e4);
+  // Sixteen storeys of open glass grid round the floors of the garden.
+  frame(b, inset(ring, 0.3) as Outline, 190, () => 226, 2.4, 9, 0.15, 0xc2d2cf);
+  block(b, inset(ring, 7) as Outline, 190, 206, SMOKE, 0x6b7a78);
   const [x, z] = middle(ring);
   for (let k = 0; k < 14; k += 1) {
     const a = (k / 14) * TAU;
@@ -124,7 +127,7 @@ function capitaGreen(b: City): void {
     const from = (k / 4) * TAU + 0.35;
     const petal = (u: number, v: number): Vector3 => {
       const a = from + u * (TAU / 4) * 0.94;
-      const r = 3 + 11.5 * v ** 1.5;
+      const r = 3.5 + 15 * v ** 1.4;
       // Each petal ends in two horns with a hollow between them.
       const h = 206 + v * (37 - 9 * Math.sin(Math.PI * u));
       return V(x + Math.sin(a) * r, h, z + Math.cos(a) * r);
@@ -139,10 +142,10 @@ function capitaGreen(b: City): void {
 function capitaSpring(b: City): void {
   const ring = part("CapitaSpring", (h) => h.t > 200);
   const [low, high] = [86, 108];
-  block(b, ring, 32, low, FINS, 0x8f969d);
-  block(b, ring, high, 276, FINS, 0x8f969d);
+  block(b, ring, 32, low, FINS, 0x5b6067);
+  block(b, ring, high, 276, FINS, 0x5b6067);
   const core = inset(ring, 6) as Outline;
-  block(b, core, low, high, OFFICE, 0x6b7074);
+  block(b, core, low, high, OFFICE, 0x44494d);
   for (let y = low; y < high - 4; y += 5.5)
     lid(b, "concrete", inset(ring, 1.5) as Outline, y + 0.4, 0xa9a69e);
   for (const { p, out, k } of round(inset(ring, 3) as Outline, 5.5))
@@ -175,7 +178,7 @@ function capitaSpring(b: City): void {
         }),
         0.2,
         4,
-        0xb9bfc4,
+        0x8a9097,
       );
     }
   };
@@ -302,8 +305,8 @@ function maybank(b: City): void {
   const flip = outward(foot) !== foot;
   for (let i = 0; i < 6; i += 1)
     for (const [low, high, look, color] of [
-      [y0, 154.2, STRIPES, 0xa3a5a7],
-      [154.2, y1, PANELS, 0x9d9e9d],
+      [y0, 154.2, STRIPES, 0x8f9193],
+      [154.2, y1, PANELS, 0x8b8c8a],
     ] as const) {
       const [m, k] = flip ? [i + 1, i] : [i, i + 1];
       sheet(b, [at(m, low), at(k, low), at(k, high), at(m, high)], look, color);
@@ -456,7 +459,73 @@ function republicPlaza(b: City): void {
 /** An open strip below the slanting glass crown of the first Marina Bay tower. */
 function financialTerrace(b: City): void {
   const ring = part("Marina Bay Financial Centre Tower 1", (h) => h.b > 100);
-  openFloors(b, ring, 151, 157, 1.2, 0x2a363e, 0xb9c6cf, 4.5);
+  openFloors(b, ring, 151, 157, 1.2, 0x2a363e, 0xb9c6cf, 10);
+  // Two seams that lean: the front block is a slab laid against the tower behind it, and the third
+  // tower's wall widens to its foot. All these fronts look north, over the bay.
+  const lean = (
+    p: P2,
+    q: P2,
+    s: number,
+    color: number,
+    y1: number,
+    top: number,
+    foot: number,
+  ): void => {
+    const l = Math.hypot(q[0] - p[0], q[1] - p[1]);
+    const [dx, dz] = [(q[0] - p[0]) / l, (q[1] - p[1]) / l];
+    const off = dx > 0 ? 0.3 : -0.3;
+    const at = (t: number, y: number, out = off): Vector3 =>
+      V(p[0] + dx * t + dz * out, y, p[1] + dz * t - dx * out);
+    const look = STYLES[s] as (typeof STYLES)[number];
+    const u = (t: number): number => s * STRIDE + 1 + t / look.bay;
+    const rise = ALOFT + Math.round(y1 / look.floor);
+    // From the seam to the wall's end at q.
+    const [ring, uv]: [[Vector3, Vector3, Vector3, Vector3], [number, number][]] = [
+      [at(foot, 0), at(l, 0), at(l, y1), at(top, y1)],
+      [
+        [u(foot), ALOFT],
+        [u(l), ALOFT],
+        [u(l), rise],
+        [u(top), rise],
+      ],
+    ];
+    if (dx > 0) {
+      ring.reverse();
+      uv.reverse();
+    }
+    b.quad("facade", ring, uv, color);
+    b.bar("metal", at(top, y1, off * 1.2), at(foot, 0, off * 1.2), 0.32, 0x24394e, 4);
+  };
+  lean([3, 722], [-41, 707], FINANCIAL, 0x5f8db0, 137, 31, 35);
+  lean([27.4, 848.6], [4.7, 845.6], FINANCIAL, 0x426a8a, 218, 22.6, 14);
+}
+
+/** White storeys in pairs, white corners and a drum: the tower between the Arcade and the Tung Centre. */
+function framedTower(b: City): void {
+  const white = 0xe4e8ea;
+  const [drum, tall, low] = [158, 100, 70].map((t) => part("Hitachi Tower", (h) => h.t === t)) as [
+    Outline,
+    Outline,
+    Outline,
+  ];
+  const wall = (ring: Outline, y0: number, y1: number, pairs: readonly number[]): void => {
+    for (const [p, q, l] of edges(ring)) {
+      if (l < 9) continue;
+      const along: P2 = [(q[0] - p[0]) / l, (q[1] - p[1]) / l];
+      const out: P2 = [-along[1], along[0]];
+      const at = (t: number): P2 => [mix(p[0], q[0], t), mix(p[1], q[1], t)];
+      for (const t of [0.8 / l, 1 - 0.8 / l])
+        pilaster(b, at(t), along, out, y0, y1, 1.6, 0.5, white);
+      for (const y of pairs) {
+        for (const up of [0, 3.95, 7.9])
+          pilaster(b, at(0.5), along, out, y + up - 0.55, y + up + 0.55, l, 0.6, white);
+        pilaster(b, at(0.5), along, out, y, y + 7.9, 1, 0.55, white);
+      }
+    }
+  };
+  wall(tall, 16, 147.6, [21, 60, 99.5, 138.6]);
+  wall(low, 16, 100.6, [21, 60, 91.5]);
+  block(b, inset(drum, 1.2) as Outline, 147, 158, STRIPES, white);
 }
 
 /** Pale metal walls, each with one tall column of windows: the taller tower of One Raffles Place. */
@@ -496,14 +565,16 @@ function rafflesPlace(b: City): void {
         front(b, a, c, y0, y1, look, bay, rows > 0 ? (y1 - y0) / rows : floor, metal);
       };
       const columns = (
-        l > 50
-          ? [
-              [0.17, 0.6],
-              [0.72, 0.79],
-            ]
-          : l > 35
-            ? [[0.3, 0.72]]
-            : [[0.27, 0.8]]
+        l > 50 && top > 250
+          ? [[0.16, 0.86]]
+          : l > 50
+            ? [
+                [0.17, 0.6],
+                [0.72, 0.79],
+              ]
+            : l > 35
+              ? [[0.3, 0.72]]
+              : [[0.27, 0.8]]
       ) as [number, number][];
       let from = 0;
       for (const [t0, t1] of columns) {
@@ -532,7 +603,7 @@ function rafflesPlace(b: City): void {
 
 /** The square stone rims over the open crowns of the two UOB towers, and the glass strips below. */
 function uobCrowns(b: City): void {
-  const stone = 0xc6c1b6;
+  const stone = 0xb4afa4;
   const [mx, mz] = middle(part("UOB Plaza Tower 1", (h) => h.b === 0 && h.t === 226));
   for (const h of BUILDINGS.filter((a) => a.o === "UOB Plaza Tower 1" && a.b === 0 && a.t === 190))
     for (const [p, q, l] of edges(ringOf(h))) {
@@ -540,7 +611,7 @@ function uobCrowns(b: City): void {
       const along: P2 = [(q[0] - p[0]) / l, (q[1] - p[1]) / l];
       const out: P2 = [-along[1], along[0]];
       if (l < 4 && out[0] * (m[0] - mx) + out[1] * (m[1] - mz) > 0)
-        pilaster(b, m, along, out, 8, 152, l * 0.6, 0.12, 0x6f8494, "glass");
+        pilaster(b, m, along, out, 8, 152, l * 0.34, 0.12, 0x8d989e, "metal");
     }
   for (const [y0, y1, ring] of [
     [
@@ -1129,19 +1200,22 @@ function haunches(
   const { at, long } = deckOf(way);
   const half = way.w / 2 + 0.3;
   const n = Math.max(2, Math.round(long / 3));
+  // A little past both ends, so that no crack shows where two pieces of the road meet.
+  const past = 0.5 / long;
   const depth = (t: number): number =>
     mid + (deep - mid) * Math.abs(Math.cos(((from + heading * t * long) / span) * Math.PI)) ** 4;
   skin(
     b,
     "concrete",
-    (u, v) => {
+    (along, v) => {
+      const u = along * (1 + 2 * past) - past;
       const c = 1 - 2 * v;
       const hang = Math.min(at(u, 0, 0).y + 2.4, depth(u)) * (1 - Math.abs(c) ** 2.6);
       return at(u, c * half, -0.35 - hang);
     },
     n,
     10,
-    { color: 0xa3a698 },
+    { color: 0x7d8371 },
   );
   const [low, high] = [
     Math.min(from, from + heading * long),
@@ -1172,7 +1246,7 @@ function esplanadeBridge(b: City): void {
       haunches(b, way, span, mid, deep, from, south);
       const half = way.w / 2;
       const foot = way.f === 1;
-      const n = Math.round(long / (foot ? 2.4 : 3.2));
+      const n = Math.round(long / (foot ? 1.5 : 3.2));
       for (let k = 0; k < n; k += 1) {
         const [t, u] = [k / n, (k + 1) / n];
         for (const s of [-1, 1]) {
@@ -1180,18 +1254,20 @@ function esplanadeBridge(b: City): void {
             const c = at(t, s * (half - 0.4), 0.7);
             const size = 1.5 + rand(k, s) * 0.5;
             shrub(b, c.x, c.y, c.z, size, 0xa9bb78, k + s);
-            blossoms(b, c.x, c.y, c.z, size, k % 5 ? 0xc2337f : 0xe7a7c4, k * 2 + s, 14, 0.13);
+            blossoms(b, c.x, c.y, c.z, size, k % 3 ? 0xc85a92 : 0xe7a7c4, k * 2 + s, 44, 0.17);
             continue;
           }
           const out = s * (half + 0.2);
-          b.bar("metal", at(t, out, 0), at(t, out + s * 0.45, 1.75), 0.07, 0x2c2f31, 4);
-          for (const y of [1.25, 1.6])
+          // Every post leans the same way along the bridge, close to the next.
+          const lean = (south * 0.42) / long;
+          b.bar("metal", at(t, out, 0), at(t + lean, out + s * 0.2, 1.5), 0.05, 0x2c2f31, 4);
+          for (const y of [0.35, 0.65, 0.95, 1.25])
             b.bar(
               "metal",
-              at(t, out + s * 0.25 * y, y),
-              at(u, out + s * 0.25 * y, y),
-              0.03,
-              0x9a9d9c,
+              at(t, out + s * 0.13 * y, y),
+              at(u, out + s * 0.13 * y, y),
+              0.022,
+              0x4a4e50,
               3,
             );
         }
@@ -1199,17 +1275,24 @@ function esplanadeBridge(b: City): void {
       if (foot) continue;
       // Tall slender masts, all bowed the same way over the road.
       for (let d = 12; d < long; d += 30)
-        for (const s of [-1, 1])
+        for (const s of [-1, 1]) {
+          // A narrow white sail stands before the foot of every mast.
+          const sail = (off: number, y: number): Vector3 => at(d / long, s * (half - 0.6) + off, y);
+          const [low, wide] = [sail(-0.32, 1.6), sail(0.32, 1.6).sub(sail(-0.32, 1.6))];
+          b.face("plaster", low, wide, V(0, 5.6, 0), 0xf2f3f1);
+          b.face("plaster", low.clone().add(wide), wide.clone().negate(), V(0, 5.6, 0), 0xf2f3f1);
           b.tube(
             "metal",
             Array.from({ length: 9 }, (_, i) => {
               const a = (i / 8) * 1.45;
-              return at(d / long, s * (half - 0.6) + 6 * (1 - Math.cos(a)), 12.5 * Math.sin(a));
+              const bow = 6 * south * (1 - Math.cos(a));
+              return at(d / long, s * (half - 0.6) + bow, 12.5 * Math.sin(a));
             }),
             (u) => mix(0.14, 0.05, u),
             6,
             0xb9bfc3,
           );
+        }
     }
   }
 }
@@ -1324,6 +1407,7 @@ export function buildSkyline(b: City): void {
   place(-430, 155, uobCrowns);
   place(-400, 427, republicPlaza);
   place(-30, 735, financialTerrace);
+  place(-216, 295, framedTower);
   place(-740, 110, georgeStreet);
   place(-20, -120, esplanadeBridge);
   place(-125, -712, stamford);
