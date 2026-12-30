@@ -587,7 +587,7 @@ function framedTower(b: City): void {
 
 /** Pale metal walls, each with one tall column of windows: the taller tower of One Raffles Place. */
 function rafflesPlace(b: City): void {
-  const metal = 0x9a9591;
+  const metal = 0xc1bcb2;
   const { bay, floor } = STYLES[METAL_GRID] as (typeof STYLES)[number];
   for (const top of [215, 283]) {
     const ring = part("One Raffles Place", (h) => h.t === top);
@@ -618,8 +618,9 @@ function rafflesPlace(b: City): void {
       const at = (t: number): P2 => [mix(p[0], q[0], t), mix(p[1], q[1], t)];
       const pane = (t0: number, t1: number, y0: number, y1: number, rows = 0): void => {
         const [a, c] = [at(t0), at(t1)];
-        const look = rows > 0 ? METAL_GRID : PANELS;
-        front(b, a, c, y0, y1, look, bay, rows > 0 ? (y1 - y0) / rows : floor, metal);
+        // The facade shader draws the joints at whole bays and storeys.
+        if (rows > 0) front(b, a, c, y0, y1, METAL_GRID, bay, (y1 - y0) / rows, metal);
+        else front(b, a, c, y0, y1, BLANK, 3.2, floor, metal);
       };
       const columns = (
         l > 50 && top > 250
@@ -656,6 +657,52 @@ function rafflesPlace(b: City): void {
     lid(b, "concrete", ring, top - 1.2, 0xb9b5ac);
     b.prism(ring, 0, top);
   }
+
+  // Tower 2 stands clear of the west wall. Two triangular roofs meet at a glazed diagonal.
+  b.at(-429, 0, 232.5, Math.PI - 0.1, () => {
+    const base: Outline = [
+      [-20, 20],
+      [20, 20],
+      [20, -20],
+      [-20, -20],
+    ];
+    fronts(b, base, 0, 150, LINES, 3, 2.1, 0x757b7d, true);
+    fronts(b, base, 150, 152, BLANK, 5, 2, 0x25292b);
+    b.prism(base, 0, 152);
+    const a = V(-20, 152, 20);
+    const c = V(20, 175, -20);
+    const d = V(-20, 175, -20);
+    const tip = V(-20, 214, 20);
+    b.poly("metal", [a, V(20, 152, 20), c], 0x858885);
+    b.poly("metal", [tip, c, d], 0x9ea6a4);
+    sheet(b, [V(20, 152, 20), V(20, 152, -20), c, V(20, 152, 20)], LINES, 0x757b7d);
+    sheet(b, [V(20, 152, -20), V(-20, 152, -20), d, c], LINES, 0x757b7d);
+    sheet(b, [V(-20, 152, -20), a, tip, d], LINES, 0x757b7d);
+    sheet(b, [a, c, c, tip], CLEAR, 0xc9ccc4);
+    // Horizontal slices follow both pitches without blocking flight over the low roof.
+    for (let y = 152; y < 214; y += 2) {
+      const z = y < 175 ? mix(20, -20, (y + 1 - 152) / 23) : mix(-20, 20, (y + 1 - 175) / 39);
+      const slice: P2[] = [
+        [-20, 20],
+        [-z, z],
+      ];
+      if (y + 1 < 175) slice.push([20, z], [20, -20], [-20, -20]);
+      else slice.push([-20, z]);
+      b.prism(slice, y, y + 2);
+    }
+    b.bar("metal", a, c, 0.85, 0x383c3b, 4);
+    b.bar("metal", tip, c, 0.28, 0xc4c5bc, 4);
+    for (let y = 175; y < 214; y += 7) {
+      const x = mix(20, -20, (y - 175) / 39);
+      b.bar("metal", V(-20, y, 20.4), V(x, y, 0.4 - x), 0.16, 0xc4c5bc, 4);
+    }
+    for (const [left, right] of [
+      [147, 123],
+      [91, 67],
+      [38, 64],
+    ] as const)
+      b.bar("metal", V(-20, left, 20.36), V(20, right, 20.36), 0.3, 0xaaaaa2, 4);
+  });
 }
 
 /** The hall between the UOB towers: open glass under a pale deck on square piers, a terrace on top. */
@@ -778,9 +825,11 @@ function uobCrowns(b: City): void {
       if (l < 4 && out[0] * (m[0] - mx) + out[1] * (m[1] - mz) > 0)
         pilaster(b, m, along, out, 8, 152, l * 0.34, 0.12, 0x8d989e, "metal");
     }
-  for (const [y0, y1, ring] of [
+  for (const [low, sill, peak, top, ring] of [
     [
-      275,
+      260,
+      264.5,
+      275.8,
       281.6,
       [
         [-481.7, 171],
@@ -790,7 +839,9 @@ function uobCrowns(b: City): void {
       ],
     ],
     [
-      156,
+      140,
+      150,
+      159.2,
       163.6,
       [
         [-359.1, 146.8],
@@ -799,38 +850,49 @@ function uobCrowns(b: City): void {
         [-383, 144.2],
       ],
     ],
-  ] as [number, number, P2[]][]) {
+  ] as [number, number, number, number, P2[]][]) {
     const rim = outward(ring);
-    fronts(b, rim, y0, y1, BLANK, 6, 4, stone);
-    lid(b, "concrete", rim, y1, 0xb5ac9a);
-    lid(b, "concrete", rim, y0, 0x8f887b, true);
-    b.prism(rim, y0, y1);
-    // Between the stone corners the crown is open: a dark core stands well back in it.
-    const core = inset(rim as P2[], 3.4) as Outline;
-    const [low, sill] = y1 > 200 ? [260, 266] : [148, 150.5];
-    fronts(b, rim, low, sill, BLANK, 6, 4, stone);
-    lid(b, "concrete", rim, sill, 0xb5ac9a);
-    fronts(b, core, sill, y0, SMOKE, 1.5, 4, 0x4a4d4e);
+    const depth = 2.4;
+    lid(b, "concrete", rim, top, 0xb5ac9a);
+    lid(b, "concrete", rim, low + 0.1, 0x8f887b, true);
     b.prism(rim, low, sill);
-    b.prism(core, sill, y0);
-    // A drum behind the corners bows out under the rim of every side.
-    const half =
-      Math.hypot((rim[1] as P2)[0] - (rim[0] as P2)[0], (rim[1] as P2)[1] - (rim[0] as P2)[1]) / 2;
-    const [cx, cz] = middle(rim);
-    const r = half * 1.1;
-    b.lathe(
-      "metal",
-      cx,
-      cz,
-      [
-        [r - 0.6, y0 - 1.7],
-        [r, y0 - 1.7],
-        [r, y1 - 2.4],
-        [r - 3, y1 - 2.2],
-      ],
-      64,
-      0xb4b4ae,
-    );
+    b.prism(inset(rim as P2[], depth), sill, peak);
+    b.prism(rim, peak, top);
+    for (const [p, q, l] of edges(rim)) {
+      const yaw = Math.atan2(p[1] - q[1], q[0] - p[0]);
+      b.at((p[0] + q[0]) / 2, 0, (p[1] + q[1]) / 2, yaw, () => {
+        const w = l * 0.52;
+        const head = peak + 0.3;
+        b.wall(
+          "plaster",
+          -l / 2,
+          l / 2,
+          low,
+          top,
+          0,
+          [{ x: 0, w, y: sill, h: head - sill, depth }],
+          stone,
+        );
+        // The stone above the shallow arch and the shaded underside back to the glass.
+        const arch = (u: number): number => peak - w * 0.14 * (2 * u - 1) ** 2;
+        skin(b, "plaster", (u, v) => V((u - 0.5) * w, mix(arch(u), head, v), 0), 8, 1, {
+          color: stone,
+        });
+        skin(b, "plain", (u, v) => V((u - 0.5) * w, arch(u), (v - 1) * depth), 8, 1, {
+          color: 0x625d54,
+        });
+        front(b, [-w / 2, -depth], [w / 2, -depth], sill, head, SMOKE, 1.5, head - sill, 0x26282a);
+        for (const side of [-1, 1]) {
+          b.solid((side * (l + w)) / 4, sill, -depth / 2, (l - w) / 2, peak - sill, depth);
+          const u = 0.5 + side / 6;
+          const h = arch(u) - sill;
+          b.box("metal", (side * w) / 6, sill - 0.05, -1.3, 0.32, h + 0.1, 0.4, {
+            color: 0x878580,
+          });
+          b.solid((side * w) / 6, sill, -1.3, 0.32, h, 0.4);
+        }
+      });
+    }
   }
 }
 
@@ -862,22 +924,51 @@ function stamford(b: City): void {
     const a = from + (sweep * k) / 40;
     return [cx + Math.cos(a) * r, cz + Math.sin(a) * r];
   });
-  // The two short walls beside the corners and the flat back between them are plain concrete.
-  for (const [k, c] of ring.entries()) {
-    const n = ring[(k + 1) % ring.length] as P2;
-    const ends = [arc[0], arc.at(-1)];
-    if (![c, n].some((at) => corners.includes(at) || ends.includes(at))) continue;
-    const l = Math.hypot(n[0] - c[0], n[1] - c[1]);
-    const [ox, oz] = [(-(n[1] - c[1]) / l) * 0.25, ((n[0] - c[0]) / l) * 0.25];
-    front(b, [c[0] + ox, c[1] + oz], [n[0] + ox, n[1] + oz], 30, 227, BLANK, 6, 4, 0xc4c5bf);
+  const stone = 0x99998d;
+  // Three faces per stretch of balcony. The piers hide the ends and interrupt the shadow line.
+  const floors = Math.round((204.5 - 30) / 3);
+  for (const [c, n, l] of edges(arc).slice(0, -1)) {
+    b.at(c[0], 0, c[1], Math.atan2(c[1] - n[1], n[0] - c[0]), () => {
+      const along = V(l, 0, 0);
+      for (let j = 0; j < floors; j += 1) {
+        const y = mix(30, 204.5, j / floors);
+        b.face("plain", V(0, y, 0), along, V(0, 0, 0.7), 0x484943);
+        b.face("plain", V(0, y, 0.7), along, V(0, 0.35, 0), stone);
+        b.face("plain", V(0, y + 0.35, 0.7), along, V(0, 0, -0.7), stone);
+      }
+      if (Math.round(l / 6.1) === 2)
+        b.box("plain", l / 2, 29.9, 0.4, 0.72, 174.6, 1, { color: stone });
+    });
   }
-  for (let k = 0; k < 40; k += 1)
-    for (const [y0, y1, look, floor, color] of [
-      [204.5, 212.5, BLANK, 4, 0xc4c5bf],
-      [212.5, 220.5, SMOKE, 4, 0x4c5459],
-      [220.5, 227.4, BLANK, 4, 0xc4c5bf],
-    ] as const)
-      front(b, wide[k] as P2, wide[k + 1] as P2, y0, y1, look, 2.4, floor, color);
+  for (const [px, pz] of arc) {
+    const yaw = Math.atan2(px - cx, pz - cz);
+    b.at(px, 0, pz, yaw, () => b.box("plain", 0, 29.9, 0.4, 0.8, 174.6, 1, { color: stone }));
+  }
+  for (let k = 0; k < 40; k += 1) {
+    const c = wide[k] as P2;
+    const n = wide[k + 1] as P2;
+    const lounge = k >= 2 && k < 38;
+    front(b, c, n, 204.4, 212.5, BLANK, 2.4, 4, stone);
+    front(b, c, n, 212.5, 220.5, lounge ? SMOKE : BLANK, 2.4, 4, lounge ? 0x596166 : stone);
+    front(b, c, n, 220.5, 227.4, BLANK, 2.4, 4, stone);
+    if (lounge) {
+      const yaw = Math.atan2(c[0] - cx, c[1] - cz);
+      b.at(c[0], 0, c[1], yaw, () =>
+        b.box("plain", 0, 212.5, 0.04, 0.14, 8, 0.2, { color: stone }),
+      );
+    }
+  }
+  // The blank back ends where the curved bays begin.
+  const outer = inset(ring, -0.25);
+  const head = [
+    ...wide,
+    outer[(first + arc.length) % ring.length] as P2,
+    outer[(first + arc.length + 1) % ring.length] as P2,
+  ];
+  for (const [c, n] of edges(head).slice(40)) front(b, c, n, 30, 227.4, BLANK, 6, 4, stone);
+  lid(b, "concrete", head, 227.4, stone);
+  lid(b, "concrete", head, 204.4, stone, true);
+  b.prism(head, 204.5, 227.4);
 }
 
 /** The dark box by the pier: it stands on legs, with a loggia cut into its corner and a terrace on top. */

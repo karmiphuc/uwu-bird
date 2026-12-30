@@ -58,7 +58,7 @@ const granite = glaze(4.4, 3.95, 0.92, 0.46, 3, 0.05, 0, 0.6, 0x4a5750);
 const whiteBand = glaze(6, 4, 1, 0.42, 4, 0.035, 0, 0.85, 0x3d5266);
 const reclad = glaze(1.6, 4, 0.94, 0.8, 1, 0.05, 1, 0.55, 0x566a7a);
 export const LINES = glaze(3, 4.4, 1, 0.9, 2, 0.03, 1, 0.85, 0x565b60);
-const prow = glaze(3, 2.1, 1, 0.74, 2, 0.02, 1, 0.3, 0x565a5b, 0.05);
+const stamford = glaze(6.1, 3, 0.84, 0.8, 3, 0.05, 0, 0.25, 0x263038);
 const gold = glaze(3.4, 3.5, 0.9, 0.66, 2, 0.05, 0, 0.85, 0x9a8a60);
 const silver = glaze(1.5, 4.1, 0.9, 0.76, 1, 0.05, 1, 0.9, 0x7d97a4);
 const drum = glaze(6.2, 3, 0.74, 0.7, 3, 0.05, 0, 0.2, 0x14191c);
@@ -138,19 +138,13 @@ export const LOOKS: Readonly<Record<string, Look>> = {
   "OUE Tower": false,
   "NTUC Centre": { c: 0x657c79, s: upright },
   // Raffles Place.
-  "UOB Plaza Tower 1": (h) =>
-    h.b >= 260 && h.p.length > 30 ? false : { c: 0x969389, s: h.b === 260 ? BLANK : uob },
-  "UOB Plaza Tower 2": (h) =>
-    h.b === 156
-      ? false
-      : h.b === 140
-        ? { c: 0x969389, s: BLANK, t: 163 }
-        : { c: 0x969389, s: uob, t: Math.min(h.t, 148) },
+  "UOB Plaza Tower 1": (h) => (h.b >= 260 ? false : { c: 0x969389, s: uob }),
+  "UOB Plaza Tower 2": (h) => (h.b >= 140 ? false : { c: 0x969389, s: uob, t: Math.min(h.t, 148) }),
   // Skyline.ts builds the low hall between the two towers.
   "UOB Plaza": false,
   w335574380: { c: 0x969389, s: uob },
   "One Raffles Place Tower 1": false,
-  "One Raffles Place Tower 2": { c: 0x565c5d, rc: 0x7f8988, s: prow },
+  "One Raffles Place Tower 2": false,
   "Republic Plaza": (h) =>
     h.b > 270
       ? false
@@ -225,7 +219,7 @@ export const LOOKS: Readonly<Record<string, Look>> = {
   "One George Street": (h) => (h.b > 100 ? { c: 0x6f6862, s: FINS } : { c: 0x868d90, s: silvered }),
   // City Hall and Marina Centre.
   "Esplanade Theatres on the Bay": { c: 0xb48f80, s: 2 },
-  "Swissôtel The Stamford": { c: 0xc4c5bf, s: drum },
+  "Swissôtel The Stamford": { c: 0x99998d, s: stamford, t: 204.5 },
   "Raffles City Tower": { c: 0xcbcbc6, s: slab },
   "Fairmont Singapore": { c: 0xc4c5bf, s: drum },
   "Millenia Tower": { c: 0xb59c90, r: 0, s: GRID, t: 188 },
