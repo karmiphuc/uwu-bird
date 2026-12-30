@@ -70,13 +70,21 @@ export function createWater(
   const material = new MeshStandardNodeMaterial({ metalness: 0, roughness: 0.12 });
   material.name = "Bay";
   material.transparent = true;
-  material.envMapIntensity = mirror === undefined ? 1 : 0;
+  // The mirror already holds the sky; the scene's own light would add it a second time.
+  if (mirror !== undefined) material.envNode = vec3(0);
   material.normalNode = transformNormalToView(normal);
   material.roughnessNode = mix(float(0.3), float(0.13), near);
   const drift = texture(grime, p.div(61).add(time.mul(0.002))).r;
-  material.colorNode = mix(vec3(0.007, 0.016, 0.0085), vec3(0.016, 0.028, 0.015), drift);
+  // The river carries silt; the bay is deep and green.
+  const river = float(1).sub(smoothstep(-160, 20, p.x));
+  material.colorNode = mix(
+    mix(vec3(0.007, 0.016, 0.0085), vec3(0.016, 0.028, 0.015), drift),
+    mix(vec3(0.034, 0.037, 0.016), vec3(0.05, 0.052, 0.024), drift),
+    river,
+  );
   const facing = saturate(dot(normal, eye.div(away)));
-  const fresnel = pow(float(1).sub(facing), 5).mul(0.98).add(0.02);
+  // Ripples hide each other at a low angle, so broken water never becomes the full mirror still water is.
+  const fresnel = pow(float(1).sub(facing), 5).mul(0.6).add(0.02);
   if (mirror !== undefined) material.emissiveNode = mirror.reflectionAt(tilt.mul(0.1)).mul(fresnel);
   const surface = new Mesh(waterGeometry(), material);
   surface.position.y = WATER.level;

@@ -67,7 +67,10 @@ const stage = {
   city: undefined as ICity | undefined,
   loadMs: 0,
   ready: false,
-  view(x: number, y: number, z: number, tx: number, ty: number, tz: number): void {
+  /** The upright angle of view in degrees, so a photo can be matched. */
+  fov: 55,
+  view(x: number, y: number, z: number, tx: number, ty: number, tz: number, fov = 55): void {
+    stage.fov = fov;
     eye.set(x, y, z);
     aim.set(tx, ty, tz);
   },
@@ -221,6 +224,10 @@ class CityStage extends Scene<StageState> {
     ctx.beforeRender(() => {
       camera.position.copy(eye);
       camera.lookAt(aim);
+      if (camera.fov !== stage.fov) {
+        camera.fov = stage.fov;
+        camera.updateProjectionMatrix();
+      }
       camera.updateMatrixWorld();
       city.update(camera, eye, elapsed, 1 / 60);
       if (ctx.startup.phase === "ready") stage.ready = true;

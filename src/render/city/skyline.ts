@@ -6,7 +6,7 @@ import { rand } from "./builder.js";
 import { band } from "./civic.js";
 import { ALOFT, STRIDE, STYLES } from "./facade.js";
 import type { City } from "./furniture.js";
-import { GRID, FINS, OFFICE, SMOKE } from "./looks.js";
+import { BLANK, GRID, FINS, OFFICE, SMOKE } from "./looks.js";
 import { type Outline, TAU, V, fronts, lid, middle, mix, outward, skin } from "./shapes.js";
 import { shrub } from "./street.js";
 import { inset, tileOf } from "./towers.js";
@@ -252,14 +252,27 @@ function oueTower(b: City): void {
   b.pillar(x, 29, z, 6.8, 2);
 }
 
-/** White piers that run past the roof: Singapore Land Tower. */
-function landTower(b: City): void {
-  const ring = part("Singapore Land Tower", (h) => h.t > 100);
-  for (const [p, q, l] of edges(ring)) {
+/** The blank grey head of the Maybank tower with its yellow sign, left without the name. */
+function maybank(b: City): void {
+  const ring = part("Maybank", (h) => h.b === 52 && h.p.length === 8);
+  const other = part("Maybank", (h) => h.b === 20);
+  const all = other.length > ring.length ? other : ring;
+  fronts(b, inset(all, -0.15) as Outline, 163, 178.6, BLANK, 6, 4, 0xa9a6a0);
+  for (const [p, q, l] of edges(all)) {
+    if (l < 14) continue;
     const along: P2 = [(q[0] - p[0]) / l, (q[1] - p[1]) / l];
     const out: P2 = [-along[1], along[0]];
-    for (const t of [0.05, 0.27, 0.73, 0.95])
-      pilaster(b, [mix(p[0], q[0], t), mix(p[1], q[1], t)], along, out, 0, 197, 2.1, 1.1, 0xf0f1f0);
+    pilaster(
+      b,
+      [mix(p[0], q[0], 0.5), mix(p[1], q[1], 0.5)],
+      along,
+      out,
+      166,
+      169.6,
+      11,
+      0.5,
+      0xd9a02c,
+    );
   }
 }
 
@@ -811,7 +824,7 @@ export function buildSkyline(b: City): void {
   place(643, -639, milleniaTower);
   place(-437, 830, oneShenton);
   place(-165, 372, oueTower);
-  place(-278, 236, landTower);
+  place(-226, 108, maybank);
   place(-253, 122, bankOfChina);
   place(-385, 240, rafflesPlace);
   place(-190, 430, oueBayfront);

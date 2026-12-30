@@ -1,9 +1,9 @@
 // Tropical haze: the starter's height fog, thicker and paler. `setupSky` gives its fog the deep blue
 // of the zenith, which turns far land into sea. Call once after `setupSky`, before the first frame.
 // A soft ring of the same air closes the horizon, where the land ends and the sky's own dark blue
-// "ground" would show. The camera's far plane must reach past RING metres.
+// "ground" would show. It moves with the camera, whose far plane must reach past RING metres.
 import { BackSide, Color, CylinderGeometry, FogExp2, Mesh, type Scene, type Vector3 } from "three";
-import { cameraPosition, positionWorld, smoothstep, vec3 } from "three/tsl";
+import { cameraPosition, positionLocal, positionWorld, smoothstep, vec3 } from "three/tsl";
 import { MeshBasicNodeMaterial } from "three/webgpu";
 import { HEIGHT_FOG, heightFogNode } from "../heightFog.js";
 
@@ -42,9 +42,11 @@ export function tropicalHaze(
   const ray = positionWorld.sub(cameraPosition).normalize();
   material.colorNode = vec3(pale.r, pale.g, pale.b);
   material.opacityNode = smoothstep(-0.004, 0.05, ray.y).oneMinus();
+  material.positionNode = positionLocal.add(vec3(cameraPosition.x, 0, cameraPosition.z));
   const ring = new Mesh(new CylinderGeometry(RING, RING, 900, 64, 1, true), material);
   ring.name = "horizon-haze";
   ring.position.y = 60;
+  ring.frustumCulled = false;
   ring.renderOrder = -1;
   scene.add(ring);
   return () => {

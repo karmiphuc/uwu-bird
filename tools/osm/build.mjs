@@ -98,11 +98,37 @@ const num = (v) => { const n = Number.parseFloat(v); return Number.isFinite(n) ?
 // ---- buildings ----------------------------------------------------------------------------------
 // Real heights where the map has none or a wrong one (council, architects' and Wikipedia figures).
 const HEIGHT = {
-  "Asia Square Tower 1": 229, "Asia Square Tower 2": 221, "West Tower": 229, "CapitaGreen": 242, "CapitaSpring": 280, "Republic Plaza": 280, "Republic Plaza Tower 1": 280,
+  "Asia Square Tower 1": 229, "Asia Square Tower 2": 221, "West Tower": 229, "CapitaGreen": 242, "CapitaSpring": 280, "Republic Plaza": 22, "Republic Plaza Tower 1": 280,
   "Robinson Suites": 155, "The Arcade": 82, "Shenton House": 92, "TAHIR Building": 85, "Robinson Point": 87, "Robinson Centre": 90,
   "Ascott Raffles Place": 88, "18 Robinson": 180, "Capital Tower": 254, "Suntec Tower 4": 181, "UOB Plaza 1": 280, "UOB Plaza Two": 162,
-  "Mapletree Anson": 90, "Lau Pa Sat": 8, "Clifford Pier": 9, "Prudential Tower": 147, "City House": 98, "Marina Bay Link Mall": 9,
+  "Mapletree Anson": 90, "Lau Pa Sat": 8, "Clifford Pier": 9, "Prudential Tower": 12.5, "City House": 98, "Marina Bay Link Mall": 9,
   "Supreme Court of Singapore": 27, "Millenia Walk": 22, 4039936: 4.5, "Malacca Centre": 65, "Excelsior Hotel": 84,
+  // Measured in photographs whose camera was solved from the towers round them: Tung Centre, HSBC,
+  // Hitachi Tower, NTUC Centre, Maybank (three parts), Bank of China, Financial Centre Tower 3.
+  46595385: 95, 510820055: 95,
+  172915353: 158, 463857957: 158, 325793730: 178, 1075240988: 178, 1075553558: 178, 172916312: 178, 509003529: 244,
+};
+// Outlines the map has wrong or as one lump, redrawn from the same photographs: [bottom, top, outline].
+const REDRAWN = {
+  325793771: [ // The Sail's taller tower: a pointed blade and a lower curved body
+    [0, 245, [[-148.2, 634.2], [-158.5, 620.4], [-167.1, 612.8], [-170, 610.8], [-183, 631.3], [-174, 637], [-169.2, 639.2], [-168.7, 638.4], [-163.7, 641.2], [-158, 637], [-156.5, 638.8]]],
+    [0, 229, [[-170, 610.8], [-178, 605.3], [-187.6, 600.1], [-197.7, 596.4], [-212.3, 594.2], [-211.3, 603.3], [-212.2, 611.4], [-207, 614.6], [-207.6, 615.6], [-205.4, 617.2], [-183, 631.3]]],
+  ],
+  679032154: [[0, 100, [[-187, 396], [-160, 386], [-158, 471], [-180, 471], [-214, 453]]]], // OUE Bayfront
+  116905045: [ // Marina Bay Residences: a glass wing and a lower one of balconies
+    [0, 227, [[83, 771], [102, 784], [86, 804], [67, 791]]],
+    [0, 206, [[68, 786], [38, 801], [50, 823], [84, 805], [67.5, 791.4]]],
+  ],
+  116905047: [], // a tower that is not there
+  116905040: [ // Financial Centre Tower 1: the shoulder wraps the north corner
+    [0, 137, [[3, 722], [-12, 763], [-30, 768], [-61, 758], [-46, 709], [-43, 711], [-41, 707]]],
+    [137, 192, [[-6.5, 728.5], [-18.6, 764.6], [-30, 768], [-61, 758], [-48.5, 716]]],
+  ],
+  116905042: [ // Financial Centre Tower 2 with its two lower slabs
+    [0, 240, [[-46, 803], [-64, 832], [-108, 804], [-89, 776]]],
+    [0, 207, [[-55.5, 797], [-53.4, 793.7], [-86.9, 772.6], [-88.9, 775.9]]],
+    [0, 160, [[-88, 777.5], [-107, 804.2], [-114.5, 799], [-95.5, 772.5]]],
+  ],
 };
 // Sculpted by hand in src/render/city; the outline still goes into the data as a marker.
 const HERO = new Set([46595394, 46595395, 256163011, 256163012, 171142595, 171142597, 45098520, 821764692, 116800998, 172931401, 51761904, 230082125, 182819157, 406900756, 14314416, 13262097, 3899820, 46595597, 170960936, 155980025]);
@@ -128,6 +154,14 @@ const lighten = (hex) => { // map colours are the whole front seen from afar; th
   const c = [1, 3, 5].map((i) => Number.parseInt(hex.slice(i, i + 2), 16)); const m = Math.max(...c, 1); const k = Math.max(1, 214 / m);
   return `#${c.map((v) => Math.min(255, Math.round(v * k)).toString(16).padStart(2, "0")).join("")}`; };
 
+const lonlat = ([x, z]) => ({ lat: LAT - z / 110574, lon: LON + x / KX });
+for (const [id, pieces] of Object.entries(REDRAWN)) {
+  const at = things.findIndex((e) => e.id === Number(id));
+  if (at < 0) throw new Error(`The map lost ${id}, which is redrawn here`);
+  const [old] = things.splice(at, 1);
+  for (const [low, top, ring] of pieces)
+    things.push({ ...old, geometry: [...ring, ring[0]].map(lonlat), tags: { ...old.tags, height: `${top}`, min_height: `${low}` } });
+}
 const outlines = [];
 const parts = [];
 const heroes = {};
