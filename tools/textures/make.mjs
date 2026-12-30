@@ -85,6 +85,17 @@ function leaf(x, y, angle, length, width, fill, vein = "rgba(225,235,150,.35)") 
   return `<g transform="translate(${f(x)} ${f(y)}) rotate(${f(angle)})"><path d="M0 0C${f(length * 0.2)} ${f(-w * 1.25)} ${f(length * 0.65)} ${f(-w * 1.15)} ${f(length)} 0C${f(length * 0.65)} ${f(w * 1.15)} ${f(length * 0.2)} ${f(w * 1.25)} 0 0Z" fill="${fill}"/><path d="M0 0L${f(length * 0.94)} 0" stroke="${vein}" stroke-width="${f(Math.max(0.8, width * 0.06))}" fill="none"/></g>`;
 }
 
+/** A far crown is a leaf picture made tiny: single leaves melt into one flat green. Heads of leaves in the light, others
+ * in the shade and gaps between them are large enough to be left. Gives the light at a point, 0 for a gap. */
+function heads(n, s, gap) {
+  const noise = noiseTile(n, [[11, 0.6], [22, 0.4]], s);
+  const at = (v) => Math.min(n - 1, Math.max(0, Math.round(v)));
+  return (x, y) => {
+    const v = noise[at(y) * n + at(x)];
+    return v < gap ? 0 : Math.min(1.45, Math.max(0.4, 1 + (v - 0.55) * 4.2));
+  };
+}
+
 const jobs = {
   async copies() {
     for (const name of [
@@ -99,8 +110,9 @@ const jobs = {
 
   /** Rain tree: feathery twice-divided leaves on forking twigs. */
   async "leaf-rain"() {
-    reseed(11);
     const n = 1024;
+    const light = heads(n, 7, 0.3);
+    reseed(11);
     let twigs = "";
     let leaves = "";
     const frond = (x, y, angle, length) => {
@@ -110,11 +122,11 @@ const jobs = {
       for (let i = 1; i <= pairs; i += 1) {
         const t = i / pairs;
         const size = (18 + 13 * Math.sin(t * 2.4)) * range(0.85, 1.15);
-        for (const side of [-1, 1])
-          leaves += leaf(
-            x + Math.cos(a) * length * t, y + Math.sin(a) * length * t, angle + side * range(48, 68), size, size * 0.52,
-            hsl(range(78, 98), range(46, 62), range(24, 40)),
-          );
+        for (const side of [-1, 1]) {
+          const [u, v, turn] = [x + Math.cos(a) * length * t, y + Math.sin(a) * length * t, angle + side * range(48, 68)];
+          const [color, bright] = [[range(78, 98), range(46, 62), range(24, 40)], light(u, v)];
+          if (bright > 0) leaves += leaf(u, v, turn, size, size * 0.52, hsl(color[0], color[1], color[2] * bright));
+        }
       }
     };
     for (let k = 0; k < 7; k += 1) {
@@ -135,8 +147,9 @@ const jobs = {
 
   /** Angsana and hedge plants: a spray of broad glossy leaves. */
   async "leaf-broad"() {
-    reseed(23);
     const n = 1024;
+    const light = heads(n, 9, 0.36);
+    reseed(23);
     let twigs = "";
     let leaves = "";
     // Small leaves on side twigs in loose heads, with holes for the sky between the heads.
@@ -154,10 +167,10 @@ const jobs = {
         twigs += `<path d="M${f(x)} ${f(y)}l${f(Math.cos(b) * long)} ${f(Math.sin(b) * long)}" stroke="#5b4a30" stroke-width="2.5"/>`;
         for (let m = 1; m <= 8; m += 1) {
           const size = range(30, 46);
-          leaves += leaf(
-            x + Math.cos(b) * long * (m / 8), y + Math.sin(b) * long * (m / 8), turn + (m === 8 ? 0 : (m % 2 ? 1 : -1) * range(30, 70)), size, size * 0.56,
-            hsl(range(80, 106), range(38, 56), range(20, 38)),
-          );
+          const [u, v] = [x + Math.cos(b) * long * (m / 8), y + Math.sin(b) * long * (m / 8)];
+          const lean = turn + (m === 8 ? 0 : (m % 2 ? 1 : -1) * range(30, 70));
+          const [color, bright] = [[range(80, 106), range(38, 56), range(20, 38)], light(u, v)];
+          if (bright > 0) leaves += leaf(u, v, lean, size, size * 0.56, hsl(color[0], color[1], color[2] * bright));
         }
       }
     }
