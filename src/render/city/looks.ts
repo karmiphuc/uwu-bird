@@ -16,8 +16,7 @@ const financialDark = glaze(1.5, 4.2, 1, 0.87, 1, 0.03, 1, 0.8, 0x2c5876);
 export const FINANCIAL_DEEP = glaze(3, 4.2, 1, 0.87, 2, 0.06, 1, 0.6, 0x07395c);
 const lattice = glaze(1.5, 2.1, 0.86, 0.8, 1, 0.06, 1, 0.7, 0x5f879c);
 const balconies = glaze(4.4, 3.5, 0.97, 0.76, 3, 0.04, 0.7, 0.7, 0x2c5876, 0.05);
-// The 3.5 m return at the join is less than half a bay, leaving a solid concrete rib.
-const sail = glaze(7.2, 3.4, 0.98, 0.84, 5, 0.12, 0.72, 0.66, 0x4f748a, 0.03);
+const sail = glaze(1.6, 3.4, 0.91, 0.87, 1, 0.035, 0.75, 0.8, 0x6491ab, 0);
 const sailHomes = glaze(1.8, 3.4, 0.94, 0.85, 1, 0.06, 0.7, 0.72, 0x426d79, 0.12);
 const greenGlass = glaze(1.6, 4.1, 0.95, 0.86, 1, 0.05, 1, 0.9, 0x587f84);
 const seaGlass = glaze(1.6, 4.1, 1, 0.82, 1, 0.04, 0.85, 0.72, 0x4f757c);
@@ -91,7 +90,7 @@ export const LOUNGE = glaze(5, 4, 1, 0.97, 3, 0.065, 0, 0.2, 0x4a5262);
 export const BLUE_BANDS = glaze(6, 4.62, 1, 0.58, 4, 0.02, 0, 0.6, 0x2d526c);
 const battery = glaze(6, 3.9, 0.84, 0.4, 4, 0.04, 0, 0.66, 0x55706c);
 export const TRIPLES = glaze(4.2, 4.1, 0.68, 0.75, 3, 0.2, 0, 0.45, 0x30363b);
-const sailWest = glaze(6.4, 3.4, 0.97, 0.83, 4, 0.12, 0.6, 0.66, 0x547170, 0.03);
+export const sailWest = glaze(1.6, 3.4, 0.91, 0.87, 1, 0.035, 0.7, 0.8, 0x8b9594, 0);
 export const oceanSide = glaze(1.5, 4.3, 1, 0.79, 1, 0.012, 0.15, 0.58, 0x36504c);
 
 export const NOTCHES = glaze(2.2, 3.9, 1, 1.6 / 3.9, 1, 0, 0.2, 0.1, 0x2b2d30);
@@ -140,11 +139,12 @@ export const LOOKS: Readonly<Record<string, Look>> = {
       ? { c: 0x6a8fab, r: 1, rd: 199, rh: 14, s: FINANCIAL }
       : { b: 30.5, c: 0x324b63, r: 1, rd: 62, rh: 6, s: navy },
   w393092728: { c: 0xb9c3c8, s: balconies },
+  // The Sail. The curved west crown starts above the 66th storey in skyline.ts.
   "Marina Bay Tower": (h) => ({
     r: 1,
     ...(h.t > 240
-      ? { c: 0xa2b1ba, rd: 316, rh: 18, s: sail }
-      : { c: 0x9aa4a1, rd: 290, rh: 8, s: sailWest }),
+      ? { c: 0xb8c6cf, rd: 316, rh: 18, s: sail }
+      : { c: 0xbcbab4, t: 224.4, rh: 0, s: sailWest }),
   }),
   "Central Park Tower": { c: 0x849c9c, r: 1, rd: 20, rh: 8, s: sailHomes },
   "One Raffles Quay North Tower": { c: 0x3d4a4e, s: greenGlass },

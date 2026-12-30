@@ -41,6 +41,7 @@ import {
   STAMFORD,
   STRIPES,
   oceanSide,
+  sailWest,
   uob,
   verdant,
   TRIPLES,
@@ -863,33 +864,112 @@ function marinaResidences(b: City): void {
   const base = deck + 9;
   walls(b, "plain", back, 0, base, 0x101d2a);
   b.prism(back, 0, base);
-  const floors = 47;
-  const storey = (194 - base) / floors;
+  const shades = [0x3a4f68, 0x526e88, 0x6c8ba5, 0x88a4ba, 0xaebfcb];
   for (const [p, q, l] of edges(ring)) {
-    if (q[0] >= p[0]) continue;
     const bay = l > 30;
+    if (!bay && q[0] >= p[0]) continue;
     b.at(p[0], 0, p[1], Math.atan2(p[1] - q[1], q[0] - p[0]), () => {
-      if (bay) {
+      if (bay && q[0] < p[0]) {
         for (let i = 0; i < 5; i += 1) {
           const x = mix(1.5, l - 1.5, i / 4);
           b.box("plain", x, deck, -0.8, 1.4, 9, 1.4, { color: 0xd0d1cd, skip: "yY" });
           b.solid(x, deck, -0.8, 1.4, 9, 1.4);
         }
       }
-      for (let i = 1; i <= floors; i += 1) {
-        const y = base + i * storey;
-        const runs = bay ? 4 : 1;
-        for (let k = 0; k < runs; k++) {
-          const shade = rand(i, k, 4);
-          if (shade > 0.93) continue;
-          b.box("plain", ((k + 0.5) * l) / runs, y - 0.5, 0.4, l / runs, 0.5, 0.8, {
-            color: shade < 0.35 ? 0x5f7c98 : shade < 0.8 ? 0x7792ab : 0x9aaebc,
+      // The roof rises six metres towards the rear. Bow the glazing and slabs together.
+      const top = q[0] > p[0] ? 206.9 : 200.9;
+      const floors = Math.round((top - base) / 3.48);
+      const runs = bay ? 12 : 1;
+      const arc = Array.from({ length: runs + 1 }, (_, k): P2 => {
+        const x =
+          mix(0.08, l - 0.08, k / runs) + (k > 0 && k < runs ? rand(k, p[0]) * 1.8 - 0.9 : 0);
+        return [x, 0.1 + 1.15 * (1 - ((2 * x) / l - 1) ** 2)];
+      });
+      const glass: Outline = [[0.08, -0.06], ...arc, [l - 0.08, -0.06]];
+      walls(b, "glass", glass, base - 0.06, top, 0x0f2136);
+      lid(b, "plain", glass, top, 0x46586a);
+      lid(b, "plain", glass, base - 0.06, 0x253543, true);
+      b.prism(glass, base - 0.06, top);
+      for (let k = 0; k < runs; k++) {
+        const [x, z] = arc[k] as P2;
+        const [end, depth] = arc[k + 1] as P2;
+        const width = Math.hypot(end - x, depth - z);
+        for (let i = 1; i <= floors; i += 1) {
+          if (rand(p[0], i, k) < 0.28) continue;
+          const shade = Math.floor(rand(i, k, p[1]) * (i <= 8 ? 2 : shades.length));
+          const y = mix(base, top, i / floors) - 0.06;
+          b.box("plain", (x + end) / 2, y - 0.45, (z + depth) / 2 + 0.34, width - 0.18, 0.45, 0.8, {
+            color: shades[shade] as number,
+            yaw: Math.atan2(z - depth, end - x),
             skip: "z",
           });
         }
       }
     });
   }
+}
+
+/** The Sail: the loggias at the join and the shallow arch over the west tower. */
+function theSail(b: City): void {
+  const ring = part("Marina Bay Tower", (h) => h.t < 240);
+  const [p, q] = ring as [P2, P2, ...P2[]];
+  b.at(p[0], 0, p[1], Math.atan2(p[1] - q[1], q[0] - p[0]), () => {
+    b.box("plain", 0, 0, 0.08, 6.16, 226.8, 0.4, { color: 0x141921, skip: "zy" });
+    b.solid(0, 0, 0.08, 6.16, 226.8, 0.4);
+    b.box("plain", 0, 0, 1.65, 0.56, 226.9, 0.55, { color: 0xafa18c, skip: "y" });
+    b.solid(0, 0, 1.65, 0.56, 226.9, 0.55);
+    for (let i = 1; i <= 67; i++) {
+      const y = Math.min(i * 3.4 - 0.27, 226.2);
+      b.box("plain", 0, y, 0.9, 6, 0.54, 1.5, { color: 0x998b79, skip: "z" });
+      b.solid(0, y, 0.9, 6, 0.54, 1.5);
+    }
+  });
+
+  // Fractional corner indices along the bay and the street, starting at the join.
+  const at = (i: number, y: number): Vector3 => {
+    const a = ring[Math.floor(i)] as P2;
+    const c = ring[Math.ceil(i)] as P2;
+    const t = i - Math.floor(i);
+    return V(mix(a[0], c[0], t), y, mix(a[1], c[1], t));
+  };
+  const strips = [
+    [0, 10, 226.8],
+    [0.2, 9.92, 227.9],
+    [0.5, 9.82, 228.55],
+    [1, 9.63, 228.9],
+    [2, 9.22, 229],
+    [2.55, 9, 228.9],
+    [2.8, 8, 228.75],
+    [3, 7, 228.55],
+    [3.4, 6, 228],
+    [4, 5, 226.9],
+  ] as const;
+  const roof = strips.map(([a, c, y]) => [at(a, y), at(c, y)] as const);
+  const base = 224.4;
+  const side = (a: Vector3, c: Vector3): void =>
+    sheet(b, [V(a.x, base, a.z), V(c.x, base, c.z), c, a], sailWest, 0xafada7);
+  roof.forEach(([a, c], i) => {
+    const next = roof[i + 1];
+    if (!next) return side(a, c);
+    const [d, e] = next;
+    side(a, d);
+    side(e, c);
+    const strip = [a, d, e, c];
+    b.poly("metal", strip, 0xb9c0c2);
+    b.prism(
+      strip.map(({ x, z }): P2 => [x, z]),
+      base,
+      Math.max(a.y, d.y),
+    );
+  });
+  b.tube(
+    "metal",
+    roof.map(([a]) => a),
+    0.22,
+    6,
+    0xbcb8b0,
+    true,
+  );
 }
 
 /** An open strip below the slanting glass crown of the first Marina Bay tower. */
@@ -2100,7 +2180,7 @@ function georgeStreet(b: City): void {
 function harbourHotel(b: City): void {
   const ring = part("The Fullerton Bay Hotel", (h) => h.t === 25);
   const [top, storey, back] = [25, 3.7, 1.7];
-  const [blue, slab, brown] = [0x5b6f72, 0xa3adb0, 0x6b4238];
+  const [blue, slab, brown] = [0x648295, 0xaaa08d, 0x513634];
   const core = inset(ring, back) as Outline;
   fronts(b, core, 0, top - 0.2, SMOKE, 1.5, storey, brown, true);
   lid(b, "concrete", ring, top, 0xa8a59c);
@@ -2115,7 +2195,10 @@ function harbourHotel(b: City): void {
       // Outside is +z here; x runs from p to q.
       const z = -back / 2;
       const pane = (x0: number, x1: number, y0: number, y1: number): void =>
-        b.box("glass", (x0 + x1) / 2, y0, z, x1 - x0, y1 - y0, back, { color: blue });
+        b.box("gloss", (x0 + x1) / 2, y0, z, x1 - x0, y1 - y0, back, {
+          color: blue,
+          skip: `zyY${x0 === 0 ? "x" : ""}${x1 === long ? "X" : ""}`,
+        });
       // Where the balconies are, and the lowest of their floors.
       const open: readonly (readonly [number, number, number])[] = bay
         ? [[3, long - 4.5, 0]]
@@ -2124,15 +2207,24 @@ function harbourHotel(b: City): void {
           : [[4, long - 4, 0]];
       pane(0, long, top - 2.8, top);
       for (let k = 1; k <= 6; k += 1)
-        b.box("metal", long / 2, k * storey - 0.1, z + 0.05, long, 0.1, back, { color: 0x7d8d98 });
+        b.box("metal", long / 2, k * storey - 0.2, 0.04, long, 0.1, 0.12, { color: 0x7d8d98 });
       let x = 0;
       for (const [from, to, first] of open) {
         pane(x, from, 0, top - 2.8);
         x = to;
         for (let k = Math.max(1, first); k <= 6; k += 1)
-          b.box("concrete", (from + to) / 2, k * storey - 0.36, z, to - from, 0.36, back + 0.3, {
-            color: slab,
-          });
+          b.box(
+            "concrete",
+            (from + to) / 2,
+            k * storey - 0.36,
+            z,
+            to - from + 0.12,
+            0.36,
+            back + 0.7,
+            {
+              color: slab,
+            },
+          );
         const n = Math.round((to - from) / 4.1);
         for (let k = 1; k < n; k += 1)
           b.box(
@@ -2140,13 +2232,16 @@ function harbourHotel(b: City): void {
             mix(from, to, k / n),
             first * storey,
             z - 0.1,
-            0.28,
+            0.45,
             (6 - first) * storey,
             back - 0.3,
-            { color: brown },
+            { color: 0x905b51, skip: "yY" },
           );
         for (let k = first; k < 6; k += 1)
-          b.box("glass", (from + to) / 2, k * storey, 0, to - from, 1, 0.06, { color: 0x6b7f8a });
+          b.box("glass", (from + to) / 2, k * storey, -0.1, to - from, 1, 0.06, {
+            color: 0x6b7f8a,
+            skip: "xXy",
+          });
         if (first > 0) {
           // White lintel on tall square columns; the hall behind lies in the dark.
           b.box("plaster", (from + to) / 2, 8.9, 0.1, to - from, 1.9, 1, { color: 0xeeece4 });
@@ -2165,8 +2260,14 @@ function harbourHotel(b: City): void {
   b.at(x, top, z, Math.atan2(p[1] - q[1], q[0] - p[0]), () => {
     b.box("concrete", 0, 0, 0, 30, 1.2, 11, { color: 0xc9bda6 });
     b.box("glass", 3, 1.2, 0, 20, 0.06, 5, { color: 0x4fb4cc });
-    b.box("planks", -14, 0, 6, 17, 3.4, 9, { color: 0xc9a878 });
-    b.box("metal", -14, 3.4, 6, 18, 0.35, 10, { color: 0xb9ac94 });
+    // The canopy continues past the glazed bar over the roof garden.
+    b.box("gloss", -14, 0, 6, 17, 3.4, 9, { color: 0x455454, skip: "yY" });
+    b.box("plain", -1, 3.4, 6, 45, 0.5, 10, { color: 0xb9ae99 });
+    for (const x of [0, 6, 12, 18]) {
+      for (const z of [3, 10])
+        b.box("plain", x, 0, z, 0.24, 3.4, 0.24, { color: 0xaba28f, skip: "yY" });
+      shrub(b, x, 0, 11.5, 3, 0xc2c98b, x);
+    }
     b.solid(-1, 0, 0, 30, 1.3, 11);
     b.solid(-14, 0, 6, 18, 3.8, 10);
   });
@@ -3029,6 +3130,7 @@ export function buildSkyline(b: City): void {
   place(-400, 427, republicPlaza);
   place(-30, 735, financialTerrace);
   place(62, 791, marinaResidences);
+  place(-170, 611, theSail);
   place(-216, 295, framedTower);
   place(-200, 245, collyerQuay);
   place(-245, 345, creamTowers);
