@@ -1,14 +1,14 @@
 // The street level of the district: Boat Quay's terrace fronts with their awnings and parasols, lamps
 // along the promenades and roads, shrubs in the parks, and the crow's nest.
 import { Vector3 } from "three";
-import { ANCHORS, CROW_NEST, FULLERTON, MERLION, PIGEON_SPOTS } from "../../world/layout.js";
+import { ANCHORS, CROW_NEST, FULLERTON, MERLION, PIGEON_SPOTS, WATER } from "../../world/layout.js";
 import { BUILDINGS, PAINT, QUAYS, isGrass, isRoad, isWater } from "../../world/land.js";
 import { inRing } from "../../world/solids.js";
 import { shopSign, shutter, windowCell } from "./atlas.js";
 import { rand } from "./builder.js";
 import { type City, stool, table } from "./furniture.js";
-import { outward } from "./shapes.js";
-import { HATCH, SEDAN, bicycle, car, lamp, shrub } from "./street.js";
+import { outward, skin } from "./shapes.js";
+import { HATCH, SEDAN, bicycle, blossoms, car, lamp, shrub } from "./street.js";
 import { tileOf } from "./towers.js";
 
 const V = (x: number, y: number, z: number): Vector3 => new Vector3(x, y, z);
@@ -512,30 +512,7 @@ function padang(b: City): void {
       const size = 2 + rand(n, 5) * 0.7;
       shrub(b, px, 0, pz, size, 0xd4deae, n);
       b.solid(px, 0, pz, 1.3, size * 0.8, 1.3);
-      for (let k = 0; k < 16; k += 1) {
-        const [a, e] = [rand(n, k, 6) * TAU, rand(n, k, 7) * 1.35];
-        const at = V(Math.cos(a) * Math.cos(e), Math.sin(e), Math.sin(a) * Math.cos(e));
-        const c = V(px, size * 0.42, pz).addScaledVector(at, size * 0.5);
-        const u = V(-Math.sin(a), 0, Math.cos(a)).multiplyScalar(0.08);
-        const v = at.clone().cross(u).normalize().multiplyScalar(-0.08);
-        b.quad(
-          "plain",
-          [
-            c.clone().sub(u).sub(v),
-            c.clone().add(u).sub(v),
-            c.clone().add(u).add(v),
-            c.clone().sub(u).add(v),
-          ],
-          [
-            [0, 0],
-            [1, 0],
-            [1, 1],
-            [0, 1],
-          ],
-          0xf6f3e6,
-          [at, at, at, at],
-        );
-      }
+      blossoms(b, px, 0, pz, size, 0xf6f3e6, n);
     }
   hedge(
     b,
@@ -579,7 +556,90 @@ function padang(b: City): void {
     lamp(b, x, z, yawTo, h);
 }
 
+/** A wooden river boat with a roof on posts, tyres along its sides and eyes on its bow (local +Z). */
+function bumboat(b: City, x: number, z: number, yaw: number, paint: number): void {
+  b.at(x, WATER.level, z, yaw, () => {
+    const long = 6.4;
+    const beam = (t: number): number => 1.65 * (1 - Math.abs(t) ** 3.2) ** 0.7 + 0.08;
+    const sheer = (t: number): number =>
+      0.95 + 0.75 * Math.max(0, t) ** 2.4 + 0.3 * Math.max(0, -t) ** 2;
+    for (const s of [-1, 1])
+      for (const [v0, v1, color] of [
+        [-0.4, 0.62, paint],
+        [0.62, 0.8, 0xd9a02c],
+        [0.8, 1, 0x3a1712],
+      ] as const)
+        skin(
+          b,
+          "gloss",
+          (u, v) => {
+            const t = s * (1 - 2 * u);
+            const h = v0 + (v1 - v0) * v;
+            return V(
+              s * beam(t) * (0.78 + 0.22 * Math.max(0, h)),
+              h * sheer(t),
+              t * long * (0.93 + 0.07 * h),
+            );
+          },
+          18,
+          1,
+          { color },
+        );
+    b.box("wood", 0, 0.5, 0, 3, 0.08, 10.6, { color: 0x6d4a34 });
+    b.box("gloss", 0, 2.55, -0.6, 3.3, 0.12, 9.2, { color: 0x7a2a1d });
+    b.box("gloss", 0, 2.67, -0.6, 2.5, 0.12, 8.8, { color: 0x8a3423 });
+    b.box("plain", 0, 2.38, -0.6, 3.34, 0.17, 9.24, { color: 0xd9a02c });
+    for (let k = 0; k < 7; k += 1)
+      for (const s of [-1, 1]) {
+        const at = -5 + k * 1.47;
+        b.bar("gloss", V(s * 1.5, 0.8, at), V(s * 1.5, 2.5, at), 0.05, 0x5a2418, 5);
+        if (k < 6) b.box("wood", s * 0.85, 0.58, at + 0.75, 1, 0.42, 0.4, { color: 0x8a5a3a });
+      }
+    for (const s of [-1, 1])
+      for (const at of [-3.4, -1, 1.4]) {
+        const c = V(s * (beam(at / long) + 0.09), 0.5, at);
+        for (let k = 0; k < 8; k += 1) {
+          const [p, q] = [(k / 8) * TAU, ((k + 1) / 8) * TAU];
+          b.bar(
+            "plain",
+            c.clone().add(V(0, Math.sin(p) * 0.27, Math.cos(p) * 0.27)),
+            c.clone().add(V(0, Math.sin(q) * 0.27, Math.cos(q) * 0.27)),
+            0.1,
+            0x17181a,
+            6,
+          );
+        }
+        for (const [r, color] of [
+          [0.2, 0xf4f1ea],
+          [0.1, 0x121212],
+        ] as const)
+          if (at > 1) b.ball("gloss", s * (beam(0.86) + 0.02), 1.05, 0.86 * long, r, color);
+      }
+    b.solid(0, 0, 0, 3.4, 2.8, 12);
+  });
+}
+/** The landing beside the Merlion: a white kiosk and the boats that wait there; others lie at Boat Quay. */
+function landings(b: City): void {
+  b.district = "near-landing";
+  b.at(-6, 0, 46, Math.atan2(-0.9, -0.44), () => {
+    b.box("plaster", 0, 0, 0, 8.4, 3, 3, { color: 0xe9e8e2 });
+    b.box("metal", 0, 3, 0, 9, 0.22, 3.6, { color: 0xd9dad6 });
+    b.box("plain", -2.4, 3.22, -1.2, 3, 0.7, 0.16, { color: 0xc22f33 });
+    for (let k = 0; k < 6; k += 1)
+      for (const s of [-1, 1])
+        b.box("metal", -3.5 + k * 1.4, 0.4, s * 1.52, 1.1, 2.1, 0.06, {
+          color: k % 3 ? 0xb9bcba : 0x3b464b,
+        });
+    b.solid(0, 0, 0, 8.6, 3.3, 3.2);
+    b.perch("kiosk", 0, 3.24, 0.4, 0);
+  });
+  const yaw = Math.atan2(-0.337, 0.941);
+  bumboat(b, -16.6, 90, yaw, 0x5d1f16);
+  bumboat(b, -23.4, 109, yaw, 0x4a1a14);
+}
+
 export function buildQuayside(b: City): void {
+  landings(b);
   padang(b);
   boatQuay(b);
   sheds(b);

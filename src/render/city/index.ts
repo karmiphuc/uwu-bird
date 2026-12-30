@@ -19,10 +19,11 @@ import { buildRooms } from "./rooms.js";
 import { buildSkyline } from "./skyline.js";
 import { buildTowers, tileOf } from "./towers.js";
 import { buildTrees } from "./trees.js";
+import { type IModelSource, createVisitors } from "./visitors.js";
 import { createWater, mirrored } from "./water.js";
 
 export interface ICityContext {
-  readonly assets: ITextureSource;
+  readonly assets: ITextureSource & IModelSource;
 }
 
 const districtOf = (a: IAnchor): string => (a.kind === "bed" ? "rooms" : tileOf("near", a.x, a.z));
@@ -57,6 +58,13 @@ export async function createCity(
   const traffic = createTraffic(surfaces);
   root.add(fixed, ...trees.meshes, ...traffic.meshes);
   markStatic(fixed);
+
+  const people = await createVisitors(ctx.assets, {
+    boxes: [...b.boxes],
+    pillars: [...b.pillars],
+  });
+  root.add(...people.meshes);
+  b.pillars.push(...people.pillars);
 
   const water = createWater(textures["ripples.png"], textures["grime.webp"], options.mirror);
   for (const object of water.objects) root.add(object);
@@ -110,6 +118,7 @@ export async function createCity(
     water: isWater,
     update(camera, bird, _elapsed, dt) {
       traffic.update(camera, dt);
+      people.update(camera.position);
       grass.pushers[0]?.set(bird.x, bird.y, bird.z, 0.45);
       grass.update(camera);
       trees.update(camera);

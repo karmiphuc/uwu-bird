@@ -85,8 +85,6 @@ function groundMaterial(t: CityTextures, shore: boolean): MeshPhysicalNodeMateri
   colour = mix(colour, vec3(0.5, 0.48, 0.44), band(road, -0.17, 0));
   const yellow = band(road, 0.3, 0.4).add(band(road, 0.52, 0.62));
   colour = mix(colour, vec3(0.72, 0.5, 0.06), yellow.mul(0.8).mul(step(0.3, patches)));
-  // A coping of pale granite along the water.
-  colour = mix(colour, vec3(0.34, 0.33, 0.31), band(water, -0.45, 0.4).mul(float(1).sub(onRoad)));
   const worn = float(1).sub(smoothstep(0.4, 0.78, patches).mul(0.26));
   material.colorNode = colour.mul(worn);
   material.roughnessNode = mix(mix(float(0.8), float(0.95), onLawn), float(0.88), onRoad).sub(
@@ -289,6 +287,63 @@ function sideways(line: readonly (readonly [number, number])[]): (readonly [numb
   });
 }
 
+type Line = readonly (readonly [number, number])[];
+/** The deck round the Merlion's mooring: a slab over the water, on posts. */
+const onDeck = (p: Vector3, r: Vector3): boolean =>
+  p.x + r.x > -8 && p.x + r.x < 70 && p.z + r.z < -10 && p.z + r.z > -52;
+function deck(b: City, p: Vector3, r: Vector3): void {
+  const along = r.clone().sub(p);
+  const long = along.length();
+  // Inland is the left of someone who walks from p to r.
+  const back = V(-along.z / long, 0, along.x / long);
+  const wall = (
+    key: "concrete" | "plain",
+    inset: number,
+    y: number,
+    up: number,
+    color: number,
+  ): void =>
+    b.face(
+      key,
+      r.clone().addScaledVector(back, inset).setY(y),
+      p.clone().sub(r),
+      V(0, up, 0),
+      color,
+    );
+  wall("concrete", 0, -0.75, 0.75, 0xa7a39a);
+  wall("plain", 1.6, BED, -BED, 0x15191a);
+  const n = Math.max(1, Math.round(long / 4.5));
+  for (let i = 0; i < n; i += 1) {
+    const c = p
+      .clone()
+      .addScaledVector(along, (i + 0.5) / n)
+      .addScaledVector(back, 0.75);
+    b.cylinder("concrete", c.x, BED, c.z, 0.36, -BED - 0.7, 12, 0x8a867d);
+  }
+}
+/** A steel rail along a line. */
+export function rail(b: City, line: Line): void {
+  for (const [i, p] of line.slice(0, -1).entries()) {
+    const q = line[i + 1] as Line[number];
+    const long = Math.hypot(q[0] - p[0], q[1] - p[1]);
+    const parts = Math.max(1, Math.ceil(long / 9));
+    for (let k = 0; k < parts; k += 1) {
+      const at = (t: number, y: number): Vector3 =>
+        V(p[0] + (q[0] - p[0]) * t, y, p[1] + (q[1] - p[1]) * t);
+      const [s, e] = [k / parts, (k + 1) / parts];
+      b.district = tileOf("rail", p[0] + (q[0] - p[0]) * s, p[1] + (q[1] - p[1]) * s);
+      for (const y of [0.3, 0.52, 0.74, 0.96])
+        b.bar("steel", at(s, y), at(e, y), 0.016, 0xb9bdbd, 4);
+      b.bar("steel", at(s, 1.14), at(e, 1.14), 0.032, 0xc9cccc, 6);
+      const posts = Math.max(1, Math.round(long / parts / 1.8));
+      for (let n = 0; n < posts; n += 1) {
+        const t = s + ((e - s) * n) / posts;
+        b.bar("steel", at(t, 0), at(t, 1.14), 0.028, 0xb9bdbd, 5);
+      }
+    }
+  }
+}
+
 function buildQuays(b: City): void {
   for (const q of QUAYS) {
     for (let i = 0; i + 3 < q.length; i += 2) {
@@ -297,12 +352,50 @@ function buildQuays(b: City): void {
       if (long < 0.01) continue;
       b.district = tileOf("quay", ax, az);
       // The lines run with the water at (dz, -dx), which is the side `face` shows for the way back.
-      b.face("stone", V(bx, BED, bz), V(ax - bx, 0, az - bz), V(0, -BED, 0), 0x7f8080);
+      const parts = Math.ceil(long / 12);
+      for (let k = 0; k < parts; k += 1) {
+        const [s, t] = [k / parts, (k + 1) / parts];
+        const p = V(ax + (bx - ax) * s, 0, az + (bz - az) * s);
+        const r = V(ax + (bx - ax) * t, 0, az + (bz - az) * t);
+        if (onDeck(p, r)) deck(b, p, r);
+        else b.face("stone", V(r.x, BED, r.z), p.clone().sub(r), V(0, -BED, 0), 0x7f8080);
+      }
+    }
+    // A coping of granite along the water.
+    const line = Array.from(
+      { length: q.length / 2 },
+      (_, i) => [q[i * 2], q[i * 2 + 1]] as [number, number],
+    );
+    const side = sideways(line);
+    const at = (i: number, out: number, y: number): Vector3 => {
+      const [p, s] = [line[i], side[i]] as [Line[number], Line[number]];
+      return V(p[0] - s[0] * out, y, p[1] - s[1] * out);
+    };
+    let run = 0;
+    for (let i = 0; i + 1 < line.length; i += 1) {
+      const long = at(i, 0, 0).distanceTo(at(i + 1, 0, 0));
+      if (long < 0.01) continue;
+      const [u0, u1] = [run / 3, (run += long) / 3];
+      b.district = tileOf("quay", ...(line[i] as [number, number]));
+      const lip = (out: number, y: number, back: number, top: number, color: number): void =>
+        b.quad(
+          "concrete",
+          [at(i + 1, out, y), at(i, out, y), at(i, back, top), at(i + 1, back, top)],
+          [
+            [u1, 0],
+            [u0, 0],
+            [u0, 0.2],
+            [u1, 0.2],
+          ],
+          color,
+        );
+      lip(0.08, 0.05, -0.5, 0.05, 0x8f8b84);
+      lip(0.08, -0.42, 0.08, 0.05, 0x7b7771);
+      lip(-0.5, 0.05, -0.5, 0, 0x7b7771);
     }
   }
 }
 
-type Line = readonly (readonly [number, number])[];
 /** Quay lines as points, cut to what `test` keeps. */
 const shores = (test: (x: number, z: number) => boolean): Line[] =>
   QUAYS.map((q) =>
@@ -348,6 +441,20 @@ function steps(
       b.quad(key, [at(g, f, foot), at(i, f, foot), at(i, f, y), at(g, f, y)], uv(drop / 3), riser);
     }
   }
+}
+/** Rails along the bay before the Merlion and One Fullerton. */
+function buildRails(b: City): void {
+  const inland = (line: Line): Line => {
+    const side = sideways(line);
+    return line.map(([x, z], i) => {
+      const s = side[i] as Line[number];
+      return [x + s[0] * 0.25, z + s[1] * 0.25] as const;
+    });
+  };
+  for (const line of shores((x, z) => x > 0.5 && x < 35 && z < -9 && z > -26))
+    rail(b, inland(line));
+  for (const line of shores((x, z) => x > -65 && x < 13 && z > 26 && z < 209))
+    rail(b, inland(line));
 }
 /** Granite steps go down into the bay before the Merlion, who stands on a round bastion of his own;
  * Boat Quay has a bank of rough old stone. */
@@ -530,6 +637,7 @@ function buildBridges(b: City): void {
 
 export function buildGround(b: City): void {
   buildQuays(b);
+  buildRails(b);
   buildSteps(b);
   buildPaint(b);
   buildBridges(b);

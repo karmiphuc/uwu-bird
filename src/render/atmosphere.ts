@@ -26,8 +26,10 @@ type Vec3 = readonly [number, number, number];
 export const BOTTOM_KM = 6360;
 export const TOP_KM = 6420;
 export const RAYLEIGH: Rgb = [0.005802, 0.013558, 0.0331]; // per km at sea level
-export const MIE_SCATTER = 0.003996;
-export const MIE_ABSORB = 0.000444;
+// The damp air of the tropics: some ten times the haze of the clear day Unreal draws. It pales the
+// sky, softens the sun and fills the shade, as over the real bay.
+export const MIE_SCATTER = 0.04;
+export const MIE_ABSORB = 0.0012;
 export const OZONE: Rgb = [0.00065, 0.001881, 0.000085];
 export const MIE_G = 0.8;
 export const GROUND_ALBEDO = 0.4; // 170/255 sRGB, linear

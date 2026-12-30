@@ -171,12 +171,12 @@ export const TREES: readonly ITree[] = [
   { x: -38, z: 18, height: 13, crown: 9, kind: "rain" },
   { x: -21, z: 9, height: 10, crown: 5, kind: "angsana" },
   { x: -32, z: 1.5, height: 10, crown: 5, kind: "angsana" },
-  { x: -6, z: 22, height: 9, crown: 2.8, kind: "palm" },
-  { x: -7, z: -4, height: 10, crown: 2.8, kind: "palm" },
-  { x: -12, z: 47, height: 9.5, crown: 2.8, kind: "palm" },
-  { x: -19.5, z: 74, height: 10, crown: 2.8, kind: "palm" },
-  { x: -27, z: 104, height: 9, crown: 2.8, kind: "palm" },
-  { x: -35, z: 130, height: 10, crown: 2.8, kind: "palm" },
+  { x: -13, z: 31, height: 12.5, crown: 4.6, kind: "angsana" },
+  { x: -17, z: -4, height: 9, crown: 3.8, kind: "angsana" },
+  { x: -13.5, z: 50.5, height: 11.5, crown: 4.6, kind: "angsana" },
+  { x: -20.5, z: 70.5, height: 12.5, crown: 5, kind: "angsana" },
+  { x: -32, z: 101, height: 10.5, crown: 4.6, kind: "angsana" },
+  { x: -43, z: 132, height: 9.5, crown: 4.2, kind: "angsana" },
   // Esplanade Park.
   { x: -132, z: -239, height: 15, crown: 11, kind: "rain" },
   { x: -152, z: -205, height: 14, crown: 10, kind: "rain" },
@@ -191,6 +191,10 @@ export const TREES: readonly ITree[] = [
   { x: -337, z: 345, height: 11, crown: 6, kind: "angsana" },
   { x: 40, z: -233, height: 10, crown: 2.8, kind: "palm" },
   { x: 63, z: -233, height: 9, crown: 2.8, kind: "palm" },
+  // The row before One Fullerton, closed since the palms went.
+  { x: -18, z: 58.5, height: 12.5, crown: 4.6, kind: "angsana" },
+  { x: -28.5, z: 91, height: 11, crown: 4.4, kind: "angsana" },
+  { x: -23, z: 25, height: 13, crown: 4.6, kind: "angsana" },
 ];
 /** The house crow's nest is in a crown of Esplanade Park; the koel's own roost looks at the Merlion. */
 export const CROW_NEST = { x: -152, y: 11.6, z: -205 } as const;

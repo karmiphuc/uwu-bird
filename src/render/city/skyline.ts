@@ -19,7 +19,7 @@ import {
   STRIPES,
 } from "./looks.js";
 import { type Outline, TAU, V, front, fronts, lid, middle, mix, outward, skin } from "./shapes.js";
-import { shrub } from "./street.js";
+import { blossoms, shrub } from "./street.js";
 import { inset, tileOf } from "./towers.js";
 
 type P2 = readonly [number, number];
@@ -1178,7 +1178,9 @@ function esplanadeBridge(b: City): void {
         for (const s of [-1, 1]) {
           if (!foot) {
             const c = at(t, s * (half - 0.4), 0.7);
-            shrub(b, c.x, c.y, c.z, 1.5 + rand(k, s) * 0.5, 0xe07ab4, k + s);
+            const size = 1.5 + rand(k, s) * 0.5;
+            shrub(b, c.x, c.y, c.z, size, 0xa9bb78, k + s);
+            blossoms(b, c.x, c.y, c.z, size, k % 5 ? 0xc2337f : 0xe7a7c4, k * 2 + s, 14, 0.13);
             continue;
           }
           const out = s * (half + 0.2);

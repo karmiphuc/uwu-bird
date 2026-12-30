@@ -5,6 +5,7 @@ import type { Vector3 } from "three";
 import { FULLERTON, MERLION, SLEEPER_WINDOWS } from "../../world/layout.js";
 import { outline } from "../../world/land.js";
 import { windowCell } from "./atlas.js";
+import { rand } from "./builder.js";
 import type { City } from "./furniture.js";
 import {
   type Outline,
@@ -25,7 +26,8 @@ import {
   walls,
 } from "./shapes.js";
 import lion from "../../world/data/merlion.json" with { type: "json" };
-import { NICHES, SMOKE } from "./looks.js";
+import { shrub } from "./street.js";
+import { HALL, NICHES, SMOKE } from "./looks.js";
 import { inset } from "./towers.js";
 
 type P2 = readonly [number, number];
@@ -36,7 +38,7 @@ const grow = (ring: Outline, d: number): Outline => inset(ring as P2[], -d);
 
 /** The lion with the fish's body on its wave, sculpted in Blender from photographs. */
 function merlion(b: City, model: (typeof lion)["large"], k: number): void {
-  b.sculpture("concrete", model.stone, k);
+  b.sculpture("plaster", model.stone, k);
   b.sculpture("gloss", model.tiles, k);
 }
 function merlionPark(b: City): void {
@@ -354,68 +356,158 @@ function roomFront(b: City, which: 0 | 1, z0: number, z1: number, base: number, 
   });
 }
 
-/** Two glass storeys on the promenade under a roof of three long waves. */
+/** A smooth line through points (x, y) in the order of x. */
+function through(points: readonly P2[]): (x: number) => number {
+  return (x) => {
+    const before = points.filter((p) => p[0] <= x).length - 1;
+    const i = Math.max(0, Math.min(points.length - 2, before));
+    const [p, q] = [points[i], points[i + 1]] as [P2, P2];
+    const slope = (k: number): number => {
+      const [a, c] = [points[Math.max(0, k - 1)], points[Math.min(points.length - 1, k + 1)]] as [
+        P2,
+        P2,
+      ];
+      return (c[1] - a[1]) / (c[0] - a[0]);
+    };
+    const long = q[0] - p[0];
+    const t = Math.max(0, Math.min(1, (x - p[0]) / long));
+    const [t2, t3] = [t * t, t * t * t];
+    return (
+      p[1] * (2 * t3 - 3 * t2 + 1) +
+      q[1] * (3 * t2 - 2 * t3) +
+      long * (slope(i) * (t3 - 2 * t2 + t) + slope(i + 1) * (t3 - t2))
+    );
+  };
+}
+/** Tall glass halls on the promenade. The roof is one long sheet of metal, high over the Merlion's end,
+ * down to the first floor in the middle and up again; a terrace under a thin canopy lies in its dip.
+ * All heights are measured from a photograph taken across the bay. */
 function oneFullerton(b: City): void {
   b.district = "hero-one-fullerton";
   const ring = outward(outline("One Fullerton"));
-  fronts(b, ring, 0, 8, SMOKE, 3, 4, 0x707b7e);
-  b.prism(ring, 0, 8);
-  b.at(-60.8, 0, 118, Math.atan2(-0.942, -0.334), () => {
-    const [long, wide] = [170, 34];
-    const wave = (u: number): number => {
-      const t = (u * 3) % 1;
-      return 7.9 + 4.6 * Math.sin(Math.PI * Math.min(1, t * 0.82 + 0.1)) * (1 - 0.35 * t);
+  fronts(b, ring, 0, 4.4, SMOKE, 4, 4.4, 0x6a5f55, true);
+  band(b, grow(ring, 1.6), 4.4, 4.75, 0xd8d9d4, false);
+  b.prism(ring, 0, 6);
+  // Local +X runs south along the promenade, -Z looks over the bay.
+  const [cx, cz, sin, cos] = [-60.8, 118, -0.9425, -0.3342];
+  const edge = through([
+    [-90, 13.5],
+    [-83, 13.2],
+    [-74, 12.4],
+    [-55, 11.3],
+    [-43, 9.9],
+    [-34, 7.9],
+    [-22, 6.5],
+    [-12, 6.8],
+    [-1, 8.3],
+    [7, 10],
+    [15, 11.6],
+    [30, 13.4],
+    [45, 13.8],
+    [60, 12.4],
+    [90, 7.6],
+  ]);
+  const roof = (x: number, z: number): number =>
+    edge(x) +
+    2.4 * ease(Math.max(0, Math.min(1, (x + 40) / 50))) * ((z + 15) / 30) +
+    (x < 0 ? mix(2.2, 0.5, ease(Math.max(0, Math.min(1, (x + 88) / 55)))) : 0.7) *
+      (1 - (z / 17) ** 2);
+  const half = (x: number): number =>
+    17 * Math.sqrt(Math.max(0.03, 1 - Math.max(0, (-74 - x) / 15.5, (x - 74) / 14.5) ** 2));
+  b.at(cx, 0, cz, Math.atan2(sin, cos), () => {
+    const sheet = (x0: number, x1: number, z1: number): void => {
+      const at = (u: number, v: number, lift: number): Vector3 => {
+        const x = mix(x0, x1, u);
+        const w = half(x);
+        const z = mix(Math.min(z1, w), -w, v);
+        return V(x, roof(x, z) + lift, z);
+      };
+      const n = Math.ceil((x1 - x0) / 2);
+      skin(b, "metal", (u, v) => at(u, v, 0.45), n, 8, { color: 0x9b9f9f });
+      skin(b, "metal", (u, v) => at(u, v, 0), n, 8, { color: 0x4a4e50, flip: true });
+      for (const v of [0, 1])
+        skin(b, "metal", (u, k) => at(v ? u : 1 - u, v, k * 0.45), n, 1, {
+          color: 0xc9cccb,
+          flip: v === 1,
+        });
     };
-    const at = (u: number, v: number, lift: number): Vector3 => {
-      const x = (u - 0.5) * long;
-      // The ends are cut round like the plan.
-      const w =
-        (wide / 2) *
-        Math.min(1, Math.sqrt(Math.max(0.12, 1 - (Math.max(0, Math.abs(x) - 62) / 24) ** 2)));
-      return V(x, wave(u) + lift + (v - 0.5) ** 2 * 1.4, (0.5 - v) * 2 * w);
-    };
-    skin(b, "metal", (u, v) => at(Math.min(0.99999, u), v, 0.3), 90, 6, {
-      color: 0x8d979d,
+    sheet(-89.3, -58, 40);
+    sheet(-58, -8, -9);
+    sheet(-8, 88, 40);
+    // The glass leans out from the first floor to the roof, in panes between level bars.
+    const line = ring.map(([x, z]): P2 => {
+      const [dx, dz] = [x - cx, z - cz];
+      return [dx * cos - dz * sin, dx * sin + dz * cos];
     });
-    skin(b, "metal", (u, v) => at(Math.min(0.99999, u), v, 0), 90, 6, {
-      color: 0x6b7276,
-      flip: true,
-    });
-    // The glass climbs to the roof between the storeys and the waves.
-    for (const side of [1, -1])
-      skin(
-        b,
-        "facade",
-        (u, v) =>
-          V(
-            side * (u - 0.5) * 146,
-            mix(7.9, Math.max(8, wave(0.5 + side * (u - 0.5) * (146 / long)) + 0.4), v),
-            side * 14.3,
-          ),
-        90,
-        1,
-        { color: 0x7f8b8e, front: [14, 49, 1] },
-      );
-    for (const v of [0, 1])
-      b.tube(
-        "metal",
-        Array.from({ length: 91 }, (_, i) => at(Math.min(0.99999, i / 90), v, 0.15)),
-        0.2,
-        6,
-        0xdadfe0,
-      );
-    for (let i = 0; i < 34; i += 1) {
-      const u = (i + 0.5) / 34;
-      const y = wave(u);
-      b.solid((u - 0.5) * long, 7.8, 0, long / 34, y - 7.5, wide * 0.92);
-      for (const s of [-1, 1]) {
-        const x = (u - 0.5) * long;
-        if (Math.abs(x) < 72)
-          b.bar("metal", V(x, 0, s * 15.4), V(x, y, s * 15.4), 0.12, 0xdadfe0, 8);
+    line.forEach((p, i) => {
+      const q = line[(i + 1) % line.length] as P2;
+      const long = Math.hypot(q[0] - p[0], q[1] - p[1]);
+      const out = [-(q[1] - p[1]) / long, (q[0] - p[0]) / long] as const;
+      const n = Math.max(1, Math.round(long / 4));
+      for (let k = 0; k < n; k += 1) {
+        const [a, c] = [k / n, (k + 1) / n].map(
+          (t): P2 => [mix(p[0], q[0], t), mix(p[1], q[1], t)],
+        ) as [P2, P2];
+        const dip = (x: P2): boolean => x[0] > -58 && x[0] < -8 && x[1] > -8;
+        const high = (x: P2): number => (dip(x) ? 10.2 : roof(x[0], x[1]) - 0.02);
+        const lean = (x: P2, y: number): Vector3 =>
+          V(x[0] + out[0] * (y - 4.7) * 0.07, y, x[1] + out[1] * (y - 4.7) * 0.07);
+        const [ha, hc] = [high(a), high(c)];
+        const rows = Math.max(1, Math.floor((Math.min(ha, hc) - 4.7) / 1.25));
+        const flat = 4.7 + rows * 1.25;
+        skin(
+          b,
+          "facade",
+          (u, v) => lean([mix(a[0], c[0], u), mix(a[1], c[1], u)], mix(4.7, flat, v)),
+          1,
+          1,
+          { color: 0xb9c4c4, front: [HALL, 1, rows] },
+        );
+        b.quad(
+          "gloss",
+          [lean(a, flat), lean(c, flat), lean(c, hc), lean(a, ha)],
+          [
+            [0, 0],
+            [1, 0],
+            [1, 1],
+            [0, 1],
+          ],
+          0x24383c,
+          Array.from({ length: 4 }, () => V(out[0], 0, out[1])),
+        );
+        for (const y of [4.75, 9.1])
+          if (Math.min(ha, hc) > y + 0.8)
+            skin(
+              b,
+              "gloss",
+              (u, v) => {
+                const g = lean([mix(a[0], c[0], u), mix(a[1], c[1], u)], y + v * 0.8);
+                return g.add(V(out[0] * 0.04, 0, out[1] * 0.04));
+              },
+              1,
+              1,
+              { color: 0x4d8488 },
+            );
+        b.bar("metal", lean(a, 4.7), lean(a, ha), 0.09, 0xc6cccb, 5);
       }
+    });
+    // The terrace in the dip: a band of teal glass, planters, and a canopy on thin posts.
+    b.box("paving", -33, 9.9, 3, 50, 0.3, 23.6, { color: 0xb9b5ab });
+    front(b, [-58, -8.8], [-8, -8.8], 6.3, 10.6, HALL, 4, 1.25, 0x9fc4c6);
+    front(b, [-58, 14.6], [-58, -8.8], 10, 11.6, HALL, 4, 1.25, 0xb9c4c4);
+    b.box("metal", -33, 13.9, 1.5, 54, 0.28, 19, { color: 0xc9cac5 });
+    b.box("plaster", -30, 10.2, 5, 40, 3.7, 9, { color: 0xb7b1a5 });
+    for (let x = -57; x <= -9; x += 6)
+      b.bar("metal", V(x, 10.2, -7.6), V(x, 13.9, -7.6), 0.11, 0xc9cac5, 6);
+    for (let k = 0; k < 22; k += 1)
+      shrub(b, -57 + k * 2.2, 10.2, -7.9, 1.3 + rand(k, 3) * 0.7, 0x9aab72, k);
+    b.solid(-33, 6, 2, 50, 8.2, 21);
+    for (let i = 0; i < 44; i += 1) {
+      const x = -86 + i * 4;
+      if (x > -58 && x < -8) continue;
+      b.solid(x, 5.5, 0, 4, roof(x, 0) - 5.1, half(x) * 1.9);
     }
-    const crest = at(0.5, 0.5, 0.3);
-    b.perch("one-fullerton", crest.x, crest.y, crest.z, 0);
+    b.perch("one-fullerton", -82, roof(-82, 0) + 0.45, 0, 0);
   });
 }
 

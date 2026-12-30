@@ -27,7 +27,7 @@ const CAMERA = PLANET + CAMERA_KM;
 export const CLOUD_MATERIAL = {
   layoutKm: 256, // Layout_CloudGlobalScale: the pattern repeats every 256 km
   density: 0.008, // Cloud_GlobalDensity, extinction per metre
-  coverage: -0.2, // Cloud_GlobalCoverage
+  coverage: -0.1, // Cloud_GlobalCoverage
   noise1Scale: [4.167, 4.444, 9.091], // Noise1_Coordinates, in volume repeats per layout tile
   noise2Scale: [60, 60, 75], // Noise2_Coordinates, the distortion lookup
   noiseBias: [0.5, 0.8], // Noise_Bias R (shape) and G (distortion)

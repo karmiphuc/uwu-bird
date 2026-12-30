@@ -114,6 +114,44 @@ export function shrub(
   }
 }
 
+/** Small flowers all over a shrub. */
+export function blossoms(
+  b: City,
+  x: number,
+  y: number,
+  z: number,
+  size: number,
+  color: number,
+  seed: number,
+  count = 16,
+  petal = 0.08,
+): void {
+  for (let k = 0; k < count; k += 1) {
+    const [a, e] = [rand(seed, k, 6) * TAU, rand(seed, k, 7) * 1.35];
+    const at = V(Math.cos(a) * Math.cos(e), Math.sin(e), Math.sin(a) * Math.cos(e));
+    const c = V(x, y + size * 0.42, z).addScaledVector(at, size * 0.5);
+    const u = V(-Math.sin(a), 0, Math.cos(a)).multiplyScalar(petal);
+    const v = at.clone().cross(u).normalize().multiplyScalar(-petal);
+    b.quad(
+      "plain",
+      [
+        c.clone().sub(u).sub(v),
+        c.clone().add(u).sub(v),
+        c.clone().add(u).add(v),
+        c.clone().sub(u).add(v),
+      ],
+      [
+        [0, 0],
+        [1, 0],
+        [1, 1],
+        [0, 1],
+      ],
+      color,
+      [at, at, at, at],
+    );
+  }
+}
+
 /** Stations from boot to bumper: z, half width, belt line, top, half width of the top. */
 export type Station = readonly [number, number, number, number, number];
 export const SEDAN: readonly Station[] = [

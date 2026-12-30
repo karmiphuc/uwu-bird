@@ -9,8 +9,8 @@ type Patch = Partial<Pick<IBuilding, "b" | "t" | "s" | "c" | "r" | "rh" | "rd" |
 type Look = Patch | false | ((h: IBuilding) => Patch | false);
 
 //                          bay storey  w     h   panes frame gloss mirror glass    dash
-const financial = glaze(1.5, 4.2, 0.96, 0.9, 1, 0.05, 1, 0.9, 0x3f78a6);
-const financialDark = glaze(1.5, 4.2, 0.96, 0.9, 1, 0.05, 1, 0.9, 0x2f5f8c);
+const financial = glaze(1.5, 4.2, 0.96, 0.9, 1, 0.05, 1, 0.8, 0x2f5f8c);
+const financialDark = glaze(1.5, 4.2, 0.96, 0.9, 1, 0.05, 1, 0.75, 0x22466c);
 const lattice = glaze(1.5, 2.1, 0.9, 0.86, 1, 0.06, 1, 0.75, 0x5d8494);
 const balconies = glaze(4.4, 3.5, 0.97, 0.84, 3, 0.05, 0, 0.85, 0x3a658c);
 const sail = glaze(3.2, 3.4, 0.94, 0.78, 2, 0.05, 0.8, 0.85, 0x5f7f94);
@@ -20,6 +20,8 @@ const seaGlass = glaze(1.6, 4.1, 0.95, 0.72, 1, 0.05, 1, 0.8, 0x3f6e78);
 const paleGlass = glaze(1.6, 4.1, 0.95, 0.66, 1, 0.05, 1, 0.88, 0x6b8e98);
 const asia = glaze(1.5, 4.2, 0.96, 0.78, 1, 0.04, 1, 0.92, 0x3f6a94, 0.16);
 const ocean = glaze(3, 4.3, 1, 0.6, 4, 0.03, 0.5, 0.88, 0x567c74);
+/** The tall dark glass of a hall between thin pale bars. */
+export const HALL = glaze(4, 1.25, 0.985, 0.94, 1, 0.02, 1, 0.85, 0x1f3438);
 export const SMOKE = glaze(1.5, 4, 0.94, 0.74, 1, 0.06, 1, 0.8, 0x3a4248);
 const uob = glaze(2.9, 4.05, 0.58, 0.56, 1, 0.06, 0, 0.75, 0x4a5a66);
 const facet = glaze(3, 4.2, 1, 0.66, 2, 0.03, 0.8, 0.9, 0x66757e);
