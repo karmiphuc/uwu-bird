@@ -1,6 +1,7 @@
 # Where the uwu bird stands, and what comes next
 
-Milestone 4, 30 December 2026: towers, bridges and quays nearer to their photographs, new leaves, no more freeze, far cheaper shadows. The game plays in the real Marina Bay and business
+Milestone 5, 31 December 2026: more to play. Pranks chain up, woken guests wake their neighbours, crowds film the bird, flying has tricks,
+and a three-minute rampage keeps a record. The game plays in the real Marina Bay and business
 district, from OpenStreetMap and at true scale. It can be played from title to ending. If there is a `HANDOFF.local.md` beside this
 file, read it too: it holds what belongs to one computer only and is not in git.
 
@@ -12,15 +13,17 @@ C++ post-processing, bootstrapped with ThreeNative.
 Since 30 December: the place must be the real Singapore, researched, from OpenStreetMap, with the landmarks sculpted to be
 exact; 60 pictures a second and photorealistic, without visible losses; the business district and the bay are enough.
 They must match real life to at least 95 in 100, and the famous buildings carry their real logos.
+Since 31 December: gameplay counts as much as the look.
 
 ## Works, and how it was checked
 | What | Check |
 |---|---|
 | All eleven jobs and the ending | `tools/all-jobs.mjs`: carried from place to place, but every act by real click or key and by the game's own rules |
+| Chain, tricks, domino, filming crowd, poop on passers-by, lessons, rampage and its record | `tools/chaos.mjs`: real flight, clicks and keys through one whole rampage |
 | Title, flying, singing, pause, "Start again" | `tools/real.mjs` on the start page of the finished web build |
-| Speed at 1920x1080 on an M4, "high" quality | Standing: 10 to 12 ms a picture (`tools/cost.mjs`). Flying the whole map at 94 km/h: 97 in 100 pictures on time (`tools/route.mjs`) |
+| Speed at 1920x1080 on an M4, "high" quality | Standing: 10 to 12 ms a picture (`tools/cost.mjs`). Flying the whole map at 94 km/h: 96 in 100 pictures shown on time; the graphics chip itself finishes 88 in 100 on time (`tools/route.mjs`) |
 | Every resting place and seat against the drawing | `tools/textures/check.mjs` on `src/stage/city.html`: PASS |
-| Rules | `node --test tests/*.test.mjs`: 22 tests |
+| Rules | `node --test tests/*.test.mjs`: 30 tests |
 | Type check, lint, format, web build | clean; the build is 65 MB |
 
 ## Decisions a newcomer cannot guess
@@ -48,6 +51,14 @@ They must match real life to at least 95 in 100, and the famous buildings carry 
 - Don't build while the dev server is still cooking changed files in `assets/`: the build then stops with
   `TN_ASSETS_UNDECLARED_OUTPUT`. Run it again.
 - Two faces one behind the other need room: 0.1 m tears at 700 m away. Window strips on towers stand 0.5 m or more off the wall.
+- **How points work** (`src/sim/chain.ts`): a prank pays its points times the number of *different* kinds in the running chain; repeats of a
+  kind share theirs, so nothing can be farmed. A slipper breaks the chain. Tricks (`src/sim/tricks.ts`) exist to carry it from victim to victim.
+- **The crowd has no bodies in the rules.** Its places live in a table for the graphics card; `film` and `hit` in
+  `src/render/city/visitors.ts` write into it, and `now` there must stay the twin of the shader's `moment`.
+- A rampage does not touch the to-do list: points and lookouts are put aside in `begin` (`src/scenes/Play.ts`). The record is kept by the
+  page (`src/ui/Menu.tsx`, localStorage), since the game itself runs in a worker without one.
+- "Start again" resets the rules in the same city (`fresh` in `src/scenes/Play.ts`). Never `goto("play")` again: a second reload
+  ran the engine out of memory (`std::bad_alloc`).
 - Couples are adults only. A test guards it.
 - `CanvasTexture` draws black here: use `DataTexture` or files. Some `three/tsl` imports are refused. Move bones and
   particles in `ctx.beforeRender`. New files in `assets/` need some seconds of cooking before the page starts cleanly.
@@ -69,14 +80,15 @@ They must match real life to at least 95 in 100, and the famous buildings carry 
 - Behind the famous towers, buildings have the right outline and height, but a facade picked from patterns, not their own.
 - Some small park buildings and kiosks look like little white offices.
 - A bridge's deck climbs by rule, since the map holds no heights for it.
-- At 94 km/h about 3 in 100 pictures are shown late, most of them where over 1,000 things are drawn (Boat Quay, the gardens). Shadows
+- At 94 km/h about 4 in 100 pictures are shown late, most of them where over 1,000 things are drawn (Boat Quay, the gardens). Shadows
   are half of that: the maps are drawn again as the bird moves.
 - Bird: a pale sheen on the nape against the sun; wing edges stand a little proud from straight ahead.
 - People: smooth skin close up. The kiss misses by a few centimetres for the older couples.
 - The starter's `playtests/` and `native-playtests/` are gone; `AGENTS.md` still mentions them. `pnpm test:native` is the starter's and has never been run here.
 
 ## Next, in this order
-1. Let a person play it and listen. Tune the beat, the mouse and the slippers by what they say.
+1. Let a person play it and listen. Tune the beat, the mouse, the slippers, the 14 seconds of a chain and the points by what they say:
+   all of them are guesses that only machines have tried.
 2. Mend the faults of likeness, the worst view first. Measure the speed only on a quiet computer: other work spoils it.
 3. Ideas not asked for by the user, so only on their yes: the crow's nest and the egg.
 

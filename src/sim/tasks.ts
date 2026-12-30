@@ -47,6 +47,10 @@ export class Tasks {
     task.done = task.have >= task.need;
     return task.done;
   }
+  reset(): void {
+    for (const t of this.list) Object.assign(t, { done: false, have: 0 });
+    this.#seen.clear();
+  }
   /** Whether `key` has been counted for this task. */
   has(id: TaskId, key: string): boolean {
     return this.#seen.has(`${id}:${key}`);

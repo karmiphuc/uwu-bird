@@ -351,29 +351,33 @@ export class Play extends Scene<GameState, IPhysicsContext> {
           },
         },
       });
+    /** Everybody calm, nothing in the bill, no points, back on the branch. */
+    const fresh = (): void => {
+      score = 0;
+      feathers = 5;
+      chain.stop();
+      chain.best = 0;
+      song.stop();
+      pigeons.drop();
+      pigeons.events.length = 0;
+      koel.hold(undefined);
+      residents.reset();
+      for (const w of SLEEPER_WINDOWS) city.setLamp(w.id, false);
+      news = [];
+      bubbles = [];
+      home();
+    };
     const begin = (next: Round): void => {
       if (next === "rampage") {
         aside ??= { score, seen };
-        score = 0;
+        fresh();
         // His own tree is no discovery.
         seen = new Set(
           city.perches.flatMap((p) =>
             p.name !== undefined && Math.hypot(p.x - ROOST.x, p.z - ROOST.z) < SNAP ? [p.name] : [],
           ),
         );
-        feathers = 5;
         timeLeft = RAMPAGE;
-        chain.stop();
-        chain.best = 0;
-        song.stop();
-        pigeons.drop();
-        pigeons.events.length = 0;
-        koel.hold(undefined);
-        residents.reset();
-        for (const w of SLEEPER_WINDOWS) city.setLamp(w.id, false);
-        news = [];
-        bubbles = [];
-        home();
       } else if (aside !== undefined) {
         ({ score, seen } = aside);
         aside = undefined;
@@ -414,10 +418,20 @@ export class Play extends Scene<GameState, IPhysicsContext> {
       const { input } = frame;
       const { phase, round: wanted } = frame.state.getState();
       if (phase !== "play") {
+        if (playing && phase === "title") {
+          // "Start again" was asked for in the middle of a game.
+          fresh();
+          tasks.reset();
+          seen = new Set();
+          aside = undefined;
+          minutes = flight.distance = 0;
+          ended = false;
+        }
         playing = false;
         // Title and ending: the morning goes on by itself while the camera circles the tree.
         stepped = performance.now();
         length = dt;
+        to.set(flight.x, flight.y, flight.z);
         from.copy(to);
         yaw += dt * 0.07;
         pitch = -0.12;

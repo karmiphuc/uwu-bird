@@ -34,9 +34,9 @@ const writeBest = (score: number): void => {
   }
 };
 const second =
-  "pointer-events-auto rounded-md px-4 py-3 text-lg font-bold hover:bg-white/15 focus-visible:outline-3 focus-visible:outline-white";
+  "pointer-events-auto whitespace-nowrap rounded-md px-4 py-3 text-lg font-bold hover:bg-white/15 focus-visible:outline-3 focus-visible:outline-white";
 const button =
-  "pointer-events-auto rounded-md bg-lume px-6 py-3 text-lg font-bold text-ink hover:bg-white focus-visible:outline-3 focus-visible:outline-white";
+  "pointer-events-auto whitespace-nowrap rounded-md bg-lume px-5 py-3 text-lg font-bold text-ink hover:bg-white focus-visible:outline-3 focus-visible:outline-white";
 
 function Keys() {
   return (

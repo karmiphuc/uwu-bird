@@ -54,11 +54,11 @@ export default game;
  */
 game.ui.onIntent((intent) => {
   if (intent === "restart") {
-    // A new morning: without this the reloaded city stays paused in the middle of the old game.
+    // A new morning in the same city: the scene sees the title and starts its rules afresh. Loading it again
+    // took 15 seconds, and the third time the engine was out of memory.
     const { controls, muted } = game.state.getState();
     game.resume();
-    game.state.set({ ...INITIAL_STATE, controls, muted });
-    void game.goto("play");
+    game.state.set({ ...INITIAL_STATE, controls, loaded: true, muted });
   }
   if (intent === "pause") game.pause();
   if (intent === "resume") game.resume();

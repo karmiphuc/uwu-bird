@@ -9,6 +9,10 @@ Sands, the ArtScience Museum, the Helix, the Flyer, Gardens by the Bay, Boat Qua
 sleepers, ruin kisses, rob pigeons of their breakfast, laugh at angry people and dodge their slippers. Eleven jobs
 stand between you and "Singapore is awake".
 
+Different pranks in a row multiply your points, until a slipper hits. Woken people shout and wake their neighbours, a
+crowd turns round and films a full song, and skimming the bay, bridges, near misses and deep dives keep a chain alive on
+the way. The three-minute rampage is for records.
+
 It runs in a browser with WebGPU and is built with [ThreeNative](https://github.com/ThreeNativeHQ/threenative-engine),
 whose renderer and post-processing are C++ compiled to WebAssembly.
 
@@ -34,6 +38,6 @@ pnpm dev --port 5199     # then open http://127.0.0.1:5199/
 
 ## State
 Playable from title to ending. At 1920x1080 on an Apple M4 it aims at 60 pictures a second: in fast flight
-over the whole map 97 in 100 come on time.
+over the whole map 96 in 100 come on time.
 What works, what doesn't and what comes next is in [HANDOFF.md](HANDOFF.md). Where everything in it comes from is in
 [CREDITS.md](CREDITS.md). Map data © OpenStreetMap contributors, ODbL. No licence has been chosen yet.

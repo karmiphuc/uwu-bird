@@ -33,6 +33,13 @@ export default async ({ page, shot, log }) => {
   await page.waitForTimeout(1200);
   await shot("again");
   must(/\d+ km\/h, \d+ m up/.test(await text()), "playing again");
+  must(/Singapore is [01]% awake.* 0 km\/h, 7 m up/.test(await text()), "from the start, on his own branch");
+  await page.evaluate(() => document.exitPointerLock());
+  await page.waitForTimeout(1800);
+  await page.getByRole("button", { name: "Start again" }).click();
+  await page.getByRole("button", { name: "Three-minute rampage" }).click({ timeout: 30000 });
+  await page.waitForTimeout(2500);
+  must(/2:5\d left to annoy everybody/.test(await text()), "the rampage's clock runs");
   const bad = log.filter((l) => /^\[(error|pageerror)|FALLBACK|LOST/.test(l));
   console.log(bad.slice(0, 6).join("\n").slice(0, 1500));
   must(bad.length === 0, "no errors, no Three.js fallback");
