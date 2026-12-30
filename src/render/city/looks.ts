@@ -54,7 +54,7 @@ export const BLANK = glaze(6, 4, 0.01, 0.01, 1, 0.01, 0, 0.1);
 const panels = glaze(6, 4, 0.94, 0.3, 4, 0.02, 0, 0.25, 0x4c5154);
 const bank = glaze(6, 4, 1, 0.58, 4, 0.03, 0, 0.8, 0x5c7672);
 const pinstripe = glaze(3.2, 4, 0.42, 0.98, 1, 0.04, 0, 0.8, 0x39485a);
-const granite = glaze(4.4, 3.95, 0.92, 0.46, 3, 0.05, 0, 0.6, 0x3d4b4a);
+const granite = glaze(4.4, 3.95, 0.92, 0.46, 3, 0.05, 0, 0.6, 0x566a66);
 const whiteBand = glaze(6, 4, 1, 0.42, 4, 0.035, 0, 0.85, 0x3d5266);
 const reclad = glaze(1.6, 4, 0.94, 0.8, 1, 0.05, 1, 0.55, 0x566a7a);
 export const LINES = glaze(3, 4.4, 1, 0.9, 2, 0.03, 1, 0.85, 0x565b60);
@@ -159,7 +159,7 @@ export const LOOKS: Readonly<Record<string, Look>> = {
   Maybank: (h) => (h.b === 0 ? { c: 0xcfc9bc, s: slots } : false),
   BOC: (h) => ({ c: 0xf1f0ec, s: h.t < 30 ? BLANK : squares, t: Math.min(h.t, 168) }),
   "Six Battery Road": (h) =>
-    h.t < 20 ? { c: 0x4a433f, s: granite, t: 12 } : { c: 0x5a5049, s: granite },
+    h.t < 20 ? { c: 0x4a433f, s: granite, t: 12 } : { c: 0x837669, s: granite },
   // Reclad in blue glass in 2024.
   "Singapore Land Tower": { c: 0x8c98a2, s: reclad },
   "Chevron House": { c: 0xeceeee, s: whiteBand },

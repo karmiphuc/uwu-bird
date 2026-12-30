@@ -325,6 +325,7 @@ export function createSurfaces(t: CityTextures) {
     stone: surface(
       stained(t["tex-stone-wall.webp"], grime, {
         normal: t["tex-stone-wall-normal.webp"],
+        gloss: 0.8,
         roughness: 0.9,
         dirt: 0.6,
       }),

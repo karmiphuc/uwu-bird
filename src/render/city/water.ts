@@ -167,7 +167,7 @@ export function createWater(
     .add(slope(turned, 6.3, -0.021, 0.017).mul(near.mul(0.2).add(0.12)))
     .add(slope(p, 1.9, 0.05, 0.036).mul(near.mul(0.2)))
     // The river lies stiller than the bay.
-    .mul(smoothstep(-430, -300, p.x).mul(0.45).add(0.55));
+    .mul(smoothstep(-430, -300, p.x).mul(0.55).add(0.45));
   const normal = normalize(vec3(tilt.x, 1, tilt.y));
   const material = new MeshStandardNodeMaterial({ metalness: 0, roughness: 0.12 });
   material.name = "Bay";
@@ -180,20 +180,20 @@ export function createWater(
   // The river carries silt; the bay is deep and green.
   const river = float(1).sub(smoothstep(-160, 20, p.x));
   material.colorNode = mix(
-    mix(vec3(0.018, 0.029, 0.019), vec3(0.034, 0.048, 0.033), drift),
-    mix(vec3(0.036, 0.036, 0.016), vec3(0.05, 0.05, 0.023), drift),
+    mix(vec3(0.05, 0.082, 0.05), vec3(0.075, 0.108, 0.066), drift),
+    mix(vec3(0.062, 0.058, 0.031), vec3(0.08, 0.075, 0.042), drift),
     river,
   );
   const facing = saturate(dot(normal, eye.div(away)));
   // Ripples hide each other at a low angle, so broken water never becomes the full mirror still water is.
-  const fresnel = pow(float(1).sub(facing), 5).mul(0.6).add(0.02);
+  const fresnel = pow(float(1).sub(facing), 5).mul(0.68).add(0.02);
   // Out in the straits the haze lies bright on the sea; the mirror only knows the blue above it.
   const straits = smoothstep(900, 2100, away).mul(0.75);
   const shine = vec3(0.3, 0.32, 0.325);
   if (mirror !== undefined) {
     // One point of rough water mirrors a tall strip of the view, not a spot: so four looks up that strip.
     const strip = [0.0, 0.05, 0.12, 0.22].map((up, i) =>
-      mirror.reflectionAt(tilt.mul(0.3 + i * 0.16).add(vec2(0, up))),
+      mirror.reflectionAt(tilt.mul(vec2(0.16 + i * 0.06, 0.3 + i * 0.16)).add(vec2(0, up))),
     );
     const seen = (strip as [Look, Look, Look, Look]).reduce((a, b) => a.add(b) as Look).mul(0.25);
     material.emissiveNode = mix(seen.mul(vec3(1.06, 1.02, 0.92)).mul(fresnel), shine, straits);
