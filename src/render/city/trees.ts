@@ -248,6 +248,7 @@ const CROWNS: Record<"rain" | "angsana" | "loose" | "lime", ICrown> = {
     boughs: 5,
     cards: 11,
     colors: [0xcfb0ff, 0xc0a8d8, 0xb09cc4],
+    glow: 1.9,
     fork: 0.22,
     limbs: 5,
     size: 1.05,
@@ -256,10 +257,10 @@ const CROWNS: Record<"rain" | "angsana" | "loose" | "lime", ICrown> = {
   },
   loose: {
     boughs: 5,
-    cards: 5,
+    cards: 4,
     // Here and there a spray in yellow flower.
     colors: [0xe8baff, 0xd8b4ff, 0xc8a8ff, 0xe4c4ff, 0xd0b0ff, 0xf0d4ff, 0xffd890],
-    glow: 1.75,
+    glow: 2.9,
     fork: 0.16,
     leader: true,
     limbs: 9,
@@ -271,7 +272,7 @@ const CROWNS: Record<"rain" | "angsana" | "loose" | "lime", ICrown> = {
     boughs: 5,
     cards: 8,
     colors: [0xffe258, 0xf8dc66, 0xfff070],
-    glow: 3.1,
+    glow: 3.5,
     fork: 0.2,
     limbs: 5,
     size: 0.72,
@@ -739,7 +740,7 @@ function farTree(leaves: Leaves, seed: number, heads: number, cards: number, fla
   const heart = V(0, h * (umbrella ? 0.6 : 0.56), 0);
   const [wide, high] = [h * flat, h * (umbrella ? 0.46 : 0.4)];
   // Heads of leaves with sky between them, not one ball.
-  const radius = wide * (heads > 8 ? 0.36 : 0.5);
+  const radius = wide * (umbrella ? (heads > 8 ? 0.31 : 0.46) : heads > 8 ? 0.36 : 0.5);
   for (let k = 0; k < heads; k += 1) {
     const a = k * 2.39996 + rand(seed, k) * 0.5;
     const y = 0.95 - (k / heads) * (umbrella ? 1.35 : 1.3);
@@ -761,6 +762,8 @@ function farTree(leaves: Leaves, seed: number, heads: number, cards: number, fla
           (0.82 + 0.3 * rand(seed, k, 8)),
       ],
       1.2,
+      // A rain tree spreads its leaves in pads, with its limbs in sight between them.
+      umbrella ? 0.55 : 1,
     );
   }
 }
@@ -907,8 +910,9 @@ function streetTrees(
         // No two trees of a street are the same green: some are lime, some olive, some nearly blue.
         const luck = rand(m.elements[12] as number, m.elements[14] as number, 9);
         const hue = GREENS[Math.floor(luck * GREENS.length)] as readonly [number, number, number];
-        const light = rise(m.elements[12] as number, m.elements[14] as number) > 0 ? 1.55 : 1;
+        const light = rise(m.elements[12] as number, m.elements[14] as number) > 0 ? 1.55 : 1.4;
         paint.setRGB(...hue).multiplyScalar(light);
+        if (light < 1.5) paint.b *= 1.5;
         // Along the south shore they are all of one dark, blue green.
         if ((m.elements[14] as number) > 600) paint.setRGB(0.62, 0.78, 1.15);
         mesh.setColorAt(n, paint);
