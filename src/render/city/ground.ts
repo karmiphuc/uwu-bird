@@ -102,11 +102,13 @@ function farMaterial(t: CityTextures): MeshPhysicalNodeMaterial {
   );
   const a = texture(t["grime.webp"], p.div(410)).r;
   const c = texture(t["grime.webp"], p.div(67)).r;
-  material.colorNode = mix(
-    vec3(0.035, 0.06, 0.022),
-    vec3(0.2, 0.195, 0.185),
-    smoothstep(0.47, 0.66, a.mul(0.6).add(c.mul(0.4))),
+  const town = mix(
+    // Between the houses: yards, lanes and the crowns over them.
+    mix(vec3(0.045, 0.062, 0.03), vec3(0.15, 0.148, 0.14), smoothstep(0.42, 0.6, c)),
+    mix(vec3(0.022, 0.038, 0.014), vec3(0.045, 0.064, 0.025), a),
+    map.g,
   );
+  material.colorNode = mix(town, vec3(0.085, 0.086, 0.09), map.r.mul(0.85));
   material.opacityNode = step(map.b, 128 / 255);
   material.alphaTest = 0.5;
   return material;

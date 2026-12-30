@@ -79,7 +79,7 @@ export function createWater(
   const river = float(1).sub(smoothstep(-160, 20, p.x));
   material.colorNode = mix(
     mix(vec3(0.007, 0.016, 0.0085), vec3(0.016, 0.028, 0.015), drift),
-    mix(vec3(0.034, 0.037, 0.016), vec3(0.05, 0.052, 0.024), drift),
+    mix(vec3(0.026, 0.03, 0.015), vec3(0.038, 0.042, 0.021), drift),
     river,
   );
   const facing = saturate(dot(normal, eye.div(away)));

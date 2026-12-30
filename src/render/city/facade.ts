@@ -165,8 +165,8 @@ export function facadeMaterial(grime: Texture): MeshStandardNodeMaterial {
   const worn = float(1)
     .sub(smoothstep(0.42, 0.75, wallDirt.r).mul(0.16))
     .sub(wallDirt.g.mul(0.14));
-  // A clean white wall still swallows a fifth of the light.
-  const wall = mix(paint.mul(worn).mul(0.78), paint, gloss);
+  // A clean white wall still swallows a third of the light.
+  const wall = mix(paint.mul(worn).mul(0.68), paint, gloss);
   // Glass is a tinted mirror; behind clear panes some rooms are lighter than others.
   // Looking down, it gives back the streets and not the sky: a real city is dark there.
   const falling = positionWorld.sub(cameraPosition).normalize().y;

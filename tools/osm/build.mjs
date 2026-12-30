@@ -1,7 +1,7 @@
 // Turns OpenStreetMap data of Marina Bay and the business district into what the game reads:
 //   src/world/data/city.json   buildings, bridges, trees, shoreline, and who-is-where grids
 //   assets/city/land.webp       ground map, 0.5 m a texel: distance to road (R), lawn (G), water (B)
-//   assets/city/farland.webp    the same for 8 km round it, 4 m a texel: water only
+//   assets/city/farland.webp    8 km round it, 4 m a texel: roads (R), parks (G), distance to water (B)
 // node tools/osm/build.mjs [--fetch]     raw answers are kept in .tools/osm (not in git)
 // Data (c) OpenStreetMap contributors, ODbL 1.0. The origin is the Merlion; +X east, +Z south, metres.
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
@@ -13,17 +13,19 @@ const sharp = createRequire(import.meta.url)(resolve(`node_modules/.pnpm/${store
 const RAW = ".tools/osm";
 const CORE = "1.2765,103.8465,1.2945,103.8705";
 const WIDE = "1.262,103.825,1.312,103.900";
+const AROUND = "1.268,103.835,1.310,103.885";
 const QUERIES = {
   core: `way["building"](B);relation["building"](B);way["building:part"](B);relation["building:part"](B);way["natural"="water"](B);relation["natural"="water"](B);way["natural"="coastline"](B);way["highway"~"^(motorway|trunk|primary|secondary|tertiary|pedestrian|footway)$"](B);way["leisure"="park"](B);nwr["tourism"~"attraction|artwork"](B);way["man_made"](B);way["attraction"](B);`,
   green: `node["natural"="tree"](B);way["natural"~"^(tree_row|wood|scrub|grassland)$"](B);way["leisure"~"^(garden|pitch|park|playground|swimming_pool)$"](B);relation["leisure"~"^(garden|pitch|park)$"](B);way["landuse"~"^(grass|forest|flowerbed|village_green|recreation_ground)$"](B);relation["landuse"~"^(grass|forest)$"](B);way["highway"~"^(residential|unclassified|service|living_street|motorway_link|trunk_link|primary_link|secondary_link|steps|cycleway)$"](B);way["place"="square"](B);`,
   far: `way["building"]["building:levels"~"^([2-9][0-9]|1[5-9])$"](B);way["building"]["height"~"^([6-9][0-9]|[1-3][0-9][0-9])"](B);way["natural"="coastline"](B);relation["natural"="water"](B);way["natural"="water"](B);`,
+  around: `way["building"](${AROUND});way["highway"~"^(motorway|trunk|primary|secondary|tertiary)$"](B);way["leisure"~"^(park|golf_course|pitch|garden)$"](B);way["landuse"~"^(forest|grass|recreation_ground|cemetery)$"](B);way["natural"~"^(wood|scrub)$"](B);`,
 };
 mkdirSync(RAW, { recursive: true });
 const raw = {};
 for (const [name, q] of Object.entries(QUERIES)) {
   const file = `${RAW}/${name}.json`;
   if (!existsSync(file) || process.argv.includes("--fetch")) {
-    const data = `[out:json][timeout:120];(${q.replaceAll("B", name === "far" ? WIDE : CORE).replaceAll("(1.", "(1.")});out body geom;`;
+    const data = `[out:json][timeout:120];(${q.replaceAll("B", name === "far" || name === "around" ? WIDE : CORE).replaceAll("(1.", "(1.")});out body geom;`;
     const answer = await fetch("https://overpass-api.de/api/interpreter", {
       body: new URLSearchParams({ data }), headers: { "User-Agent": "city-map-script" }, method: "POST" });
     if (!answer.ok) throw new Error(`Overpass answered ${answer.status} for ${name}`);
@@ -320,7 +322,12 @@ const stack = [start[1] * F + start[0]]; let filled = 0;
 const seen = Uint8Array.from(shore);
 while (stack.length) { const i = stack.pop(); if (seen[i]) continue; seen[i] = 1; sea[i] = 1; filled += 1; const x = i % F; if (x > 0) stack.push(i - 1); if (x < F - 1) stack.push(i + 1); if (i >= F) stack.push(i - F); if (i < F * (F - 1)) stack.push(i + F); }
 const farMap = signed(sea, F, 4, 64, 1).bytes;
-await sharp(Buffer.from(farMap), { raw: { channels: 1, height: F, width: F } }).webp({ lossless: true }).toFile("assets/city/farland.webp");
+const town = (test) => raw.around.filter((e) => (e.geometry?.length ?? 0) > 1 && test(e.tags ?? {}));
+const farRoad = await raster(FAR, F, `<g stroke="#fff">${town((t) => t.highway && !under(t)).map((e) => stroke(e, 3)).join("")}</g>`);
+const farGreen = await raster(FAR, F, white(town((t) => t.leisure || t.landuse || t.natural).map(shape).map(poly).join("")));
+const farBytes = Buffer.alloc(F * F * 3);
+for (let i = 0; i < F * F; i += 1) farBytes.set([farRoad[i] * 255, farGreen[i] * 255, farMap[i]], i * 3);
+await sharp(farBytes, { raw: { channels: 3, height: F, width: F } }).webp({ lossless: true }).toFile("assets/city/farland.webp");
 
 // The quay walls, traced along the edge of the finished water map so that wall and water always agree.
 function contour(real, n, metres, box) {
@@ -400,8 +407,8 @@ for (const e of roads) if (["trunk", "primary", "secondary", "tertiary", "unclas
 for (let x = LAND.x; x < LAND.x + LAND.size; x += 9) for (let z = LAND.z; z < LAND.z + LAND.size; z += 9) { const [a, b] = [x + hash(x, z) * 8, z + hash(z, x) * 8]; if (cell(maps.grass, a, b) > 1.4 && cell(maps.grass, a, b) < 14 && hash(a, b) < 0.8) plant(a, b, hash(b, a) < 0.16 ? 1 : hash(b, a) < 0.45 ? 2 : 0, 7.5); }
 
 // ---- the town beyond ----------------------------------------------------------------------------
-const beyond = raw.far.filter((e) => e.type === "way" && e.tags?.building).map((e) => ({ ring: open(line(e)), t: e.tags })).filter(({ ring }) => { const [x, z] = centre(ring); return ring.length > 2 && !(x > -889 && x < 1780 && z > -846 && z < 1144); })
-  .map(({ ring, t }) => ({ s: /resid|apart/.test(t.building) ? S.flats : [S.bands, S.punched, S.curtain, S.hotel][Math.floor(hash(ring[0][0], ring[0][1]) * 4)], t: num(t.height) || num(t["building:levels"]) * 3.1, p: flat(ring, 1.2) }));
+const beyond = [...new Map([...raw.far, ...raw.around].filter((e) => e.type === "way" && e.tags?.building && e.tags.building !== "roof").map((e) => [e.id, e])).values()].map((e) => ({ ring: thin(open(line(e)), 1.5), t: e.tags })).filter(({ ring }) => { const [x, z] = centre(ring); return ring.length > 2 && Math.abs(area(ring)) > 45 && !(x > -889 && x < 1780 && z > -846 && z < 1144); })
+  .map(({ ring, t }) => ({ s: /resid|apart/.test(t.building) ? S.flats : [S.bands, S.punched, S.curtain, S.hotel][Math.floor(hash(ring[0][0], ring[0][1]) * 4)], t: r1(num(t.height) || num(t["building:levels"]) * 3.1 || (/resid|apart/.test(t.building) ? 34 : Math.abs(area(ring)) < 350 ? 10 : 12 + hash(ring[0][1], ring[0][0]) * 14)), p: flat(ring, 1.5) }));
 
 writeFileSync("src/world/data/city.json", JSON.stringify({ about: "(c) OpenStreetMap contributors, ODbL 1.0. Made by tools/osm/build.mjs", beyond, bridges, buildings, far: FAR, grass: runs(maps.grass, 0), heroes, land: LAND, paint, quays, road: runs(maps.road, 0), trees, water: runs(maps.water, 0) }));
 console.log({ beyond: beyond.length, bridges: bridges.length, buildings: buildings.length, heroes: Object.keys(heroes), quays: quays.length, sea: filled, trees: trees.length / 3, treesOnTheMap: mapped });

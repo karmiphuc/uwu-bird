@@ -605,8 +605,8 @@ function float(b: City): void {
     [0, 1],
   ] as const;
   const hues = [
-    0x4f8fae, 0x4f8fae, 0x4f8fae, 0xd6c79c, 0xd6c79c, 0xc65664, 0xd6c79c, 0xd6c79c, 0xcdd0b4,
-    0x7fb0a4, 0x7fb0a4,
+    0x2f86c0, 0x2f86c0, 0x2f86c0, 0xd2b26a, 0xd2b26a, 0xcc2f4c, 0xd2b26a, 0xd2b26a, 0xc3cf9a,
+    0x4fa892, 0x4fa892,
   ];
   const blocks = 11;
   for (let i = 0; i < 3; i += 1)
@@ -622,7 +622,7 @@ function float(b: City): void {
         "concrete",
         [at(i, 0, d, y), at(i, 1, d, y), at(i, 1, d + deep, y), at(i, 0, d + deep, y)],
         uv,
-        0xc4c6c3,
+        0x8f9391,
       );
       if (k % 9 === 8) continue;
       // Seat backs, in blocks with stairs between them.
@@ -635,8 +635,8 @@ function float(b: City): void {
           [
             at(i, t0, seat, y + 0.42),
             at(i, t1, seat, y + 0.42),
-            at(i, t1, seat + 0.42, y + 0.42),
-            at(i, t0, seat + 0.42, y + 0.42),
+            at(i, t1, seat + 0.8, y + 0.42),
+            at(i, t0, seat + 0.8, y + 0.42),
           ],
           uv,
           hue,
@@ -644,10 +644,10 @@ function float(b: City): void {
         b.quad(
           "plain",
           [
-            at(i, t0, seat + 0.42, y + 0.4),
-            at(i, t1, seat + 0.42, y + 0.4),
-            at(i, t1, seat + 0.5, y + 0.86),
-            at(i, t0, seat + 0.5, y + 0.86),
+            at(i, t0, seat + 0.8, y + 0.4),
+            at(i, t1, seat + 0.8, y + 0.4),
+            at(i, t1, seat + 0.86, y + 0.86),
+            at(i, t0, seat + 0.86, y + 0.86),
           ],
           uv,
           hue,

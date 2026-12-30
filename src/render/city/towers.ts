@@ -280,7 +280,9 @@ function flatRoof(b: City, r: Ring, holes: readonly Ring[], h: IBuilding): void 
 }
 
 function pitched(b: City, r: Ring, h: IBuilding, planes: readonly Slope[]): void {
-  const key = h.old === 1 || h.r === 2 || (h.r === 3 && h.t < 40) ? "roof" : "metal";
+  // A roof the map paints pale is not tiled.
+  const pale = h.rc !== undefined && (h.rc & 0xff) > 0xb0;
+  const key = !pale && (h.old === 1 || h.r === 2 || (h.r === 3 && h.t < 40)) ? "roof" : "metal";
   const color =
     h.rc ??
     (key === "roof"
@@ -387,10 +389,12 @@ export function buildTowers(b: City): void {
     ] as number;
     const storey = storeyOf(h.s, h.t);
     r.forEach((p, i) => wall(b, p, r[(i + 1) % r.length] as P2, 0, h.t, h.t, h.s, color, storey));
+    // The old quarters round the core are streets of small tiled houses.
+    const tiled = h.t < 16 && Math.abs(area(r)) < 420;
     b.poly(
-      "concrete",
+      tiled ? "roof" : "concrete",
       r.map(([x, z]) => V(x, h.t, z)),
-      0x9da3a7,
+      tiled ? 0xb08a78 : 0x9da3a7,
     );
   }
 }

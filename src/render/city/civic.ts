@@ -1291,8 +1291,8 @@ function cliffordPier(b: City): void {
   fronts(b, ring, 0, 7, 12, 4.6, 7, cream);
   band(b, grow(ring, 0.8), 7, 7.7, 0xfaf6ec, false);
   b.prism(ring, 0, 7.7);
-  hipped(b, -108, 323.2, -0.03, 80, 25, 7.7, 5.2, 0xd8835c);
-  hipped(b, -108, 323.2, -0.03, 60, 8, 11.6, 2.6, 0xd8835c);
+  hipped(b, -108, 323.2, -0.03, 80, 25, 7.7, 5.2, 0xb8747c);
+  hipped(b, -108, 323.2, -0.03, 60, 8, 11.6, 2.6, 0xb8747c);
   // The round lighthouse restaurant on the roof of the customs house.
   const light = outward(outline("Clifford Pier Lighthouse"));
   const [x, z] = middle(light);
