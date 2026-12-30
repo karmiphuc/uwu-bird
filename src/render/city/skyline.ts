@@ -605,15 +605,15 @@ function bankOfChina(b: City): void {
     b.at((p[0] + q[0]) / 2, 0, (p[1] + q[1]) / 2, yaw, () => {
       if (l > 10) {
         // The jambs stand proud of both the central glazing and the punched windows.
-        b.box("gloss", 0, 39, 0.04, 3.4, 121, 0.12, { color: 0x3b4249, skip: "zxX" });
+        b.box("gloss", 0, 39, 0.5, 3.4, 121, 0.4, { color: 0x3b4249, skip: "zxX" });
         for (const x of [-0.85, 0, 0.85])
-          b.box("metal", x, 39, 0.14, 0.13, 121, 0.1, { color: 0x343c43, skip: "zyY" });
+          b.box("metal", x, 39, 0.95, 0.13, 121, 0.3, { color: 0x343c43, skip: "zyY" });
         for (const side of [-1, 1]) {
           const x = side * 3.2;
-          front(b, [x - 1.5, 0.2], [x + 1.5, 0.2], 39, 160, BOC_TALL, 3, 4.1, white);
-          b.box("plain", side * 1.95, 39, 0.24, 0.5, 121, 0.56, { color: white, skip: "z" });
+          front(b, [x - 1.5, 0.75], [x + 1.5, 0.75], 39, 160, BOC_TALL, 3, 4.1, white);
+          b.box("plain", side * 1.95, 39, 0.75, 0.5, 121, 1.3, { color: white, skip: "z" });
         }
-        front(b, [-4.5, 0.1], [4.5, 0.1], 160, 164, BOC_SMALL, 3, 4, white);
+        front(b, [-4.5, 0.75], [4.5, 0.75], 160, 164, BOC_SMALL, 3, 4, white);
         const w = Math.max(l, 11.4);
         b.box("plain", 0, 164, -1.4, w, 9, 3, { color: white });
         b.solid(0, 168, -1.4, w, 5, 3);
@@ -625,17 +625,17 @@ function bankOfChina(b: City): void {
           for (const side of [-1, 1])
             for (const x of [5, 8.6, 12.2])
               b.face("plain", V(side * x - 1.15, 31.8, 0.15), V(2.3, 0, 0), V(0, 2.3, 0), 0xbcbab4);
-        b.box("gloss", 0, 4, 0.04, 2.3, 156, 0.12, { color: 0x3b4249, skip: "z" });
+        b.box("gloss", 0, 4, 0.5, 2.3, 156, 0.4, { color: 0x3b4249, skip: "z" });
         for (const x of [-0.68, 0, 0.68])
-          b.box("metal", x, 4, 0.14, 0.16, 156, 0.1, { color: 0x343c43, skip: "zyY" });
-        if (north) b.face("plain", V(-2, 34.8, 0.24), V(4, 0, 0), V(0, 3.6, 0), white);
-        front(b, [-1.5, 0.1], [1.5, 0.1], 160, 164, BOC_SMALL, 3, 4, white);
+          b.box("metal", x, 4, 0.95, 0.16, 156, 0.3, { color: 0x343c43, skip: "zyY" });
+        if (north) b.face("plain", V(-2, 34.8, 1.2), V(4, 0, 0), V(0, 3.6, 0), white);
+        front(b, [-1.5, 0.75], [1.5, 0.75], 160, 164, BOC_SMALL, 3, 4, white);
         b.box("plain", 0, 164, -2.4, l, 11.5, 5, { color: white });
         b.solid(0, 168, -2.4, l, 7.5, 5);
         b.box("plain", 0, 175.5, -4.4, l - 1, 4, 7, { color: white, skip: "y" });
         b.solid(0, 175.5, -4.4, l - 1, 4, 7);
       } else {
-        front(b, [-l / 2, 0.08], [l / 2, 0.08], 39, 160, BOC_SMALL, 3, 4.1, white);
+        front(b, [-l / 2, 0.6], [l / 2, 0.6], 39, 160, BOC_SMALL, 3, 4.1, white);
       }
     });
   }
@@ -864,7 +864,7 @@ function marinaResidences(b: City): void {
   const base = deck + 9;
   walls(b, "plain", back, 0, base, 0x101d2a);
   b.prism(back, 0, base);
-  const shades = [0x3c5c7e, 0x587ca0, 0x7196b8, 0x8fb0ca, 0xb5cad8];
+  const shades = [0x4a6d92, 0x5f84a8, 0x7196b8, 0x87aac6, 0x9dbbcf];
   for (const [p, q, l] of edges(ring)) {
     const bay = l > 30;
     if (!bay && q[0] >= p[0]) continue;
@@ -886,7 +886,7 @@ function marinaResidences(b: City): void {
         return [x, 0.1 + 1.15 * (1 - ((2 * x) / l - 1) ** 2)];
       });
       const glass: Outline = [[0.08, -0.06], ...arc, [l - 0.08, -0.06]];
-      walls(b, "gloss", glass, base - 0.06, top, 0x24557f);
+      walls(b, "gloss", glass, base - 0.06, top, 0x17395c);
       lid(b, "plain", glass, top, 0x46586a);
       lid(b, "plain", glass, base - 0.06, 0x253543, true);
       b.prism(glass, base - 0.06, top);
@@ -895,10 +895,13 @@ function marinaResidences(b: City): void {
         const [end, depth] = arc[k + 1] as P2;
         const width = Math.hypot(end - x, depth - z);
         for (let i = 1; i <= floors; i += 1) {
-          if (rand(p[0], i, k) < 0.16) continue;
-          const shade = Math.floor(rand(i, k, p[1]) * (i <= 8 ? 2 : shades.length));
+          // Under the plain glass crown every storey has its rail, some of them in the shade.
+          if (i > floors - 5) continue;
+          const shade = Math.floor(
+            (0.6 * rand(i, p[1]) + 0.4 * rand(i, k, p[1])) * (i <= 8 ? 2 : shades.length),
+          );
           const y = mix(base, top, i / floors) - 0.06;
-          b.box("plain", (x + end) / 2, y - 0.45, (z + depth) / 2 + 0.34, width - 0.18, 0.45, 0.8, {
+          b.box("plain", (x + end) / 2, y - 0.45, (z + depth) / 2 + 0.34, width + 0.02, 0.62, 0.8, {
             color: shades[shade] as number,
             yaw: Math.atan2(z - depth, end - x),
             skip: "z",
@@ -914,13 +917,13 @@ function theSail(b: City): void {
   const ring = part("Marina Bay Tower", (h) => h.t < 240);
   const [p, q] = ring as [P2, P2, ...P2[]];
   b.at(p[0], 0, p[1], Math.atan2(p[1] - q[1], q[0] - p[0]), () => {
-    b.box("plain", 0, 0, 0.08, 6.16, 226.8, 0.4, { color: 0x141921, skip: "zy" });
+    b.box("plain", 0, 0, 0.08, 6.16, 226.8, 0.4, { color: 0x3b4349, skip: "zy" });
     b.solid(0, 0, 0.08, 6.16, 226.8, 0.4);
-    b.box("plain", 0, 0, 1.65, 0.56, 226.9, 0.55, { color: 0xafa18c, skip: "y" });
+    b.box("plain", 0, 0, 1.65, 0.56, 226.9, 0.55, { color: 0x9a9d9d, skip: "y" });
     b.solid(0, 0, 1.65, 0.56, 226.9, 0.55);
     for (let i = 1; i <= 67; i++) {
       const y = Math.min(i * 3.4 - 0.27, 226.2);
-      b.box("plain", 0, y, 0.9, 6, 0.54, 1.5, { color: 0x998b79, skip: "z" });
+      b.box("plain", 0, y, 0.9, 6, 0.54, 1.5, { color: 0x868989, skip: "z" });
       b.solid(0, y, 0.9, 6, 0.54, 1.5);
     }
   });
@@ -985,9 +988,9 @@ function financialTerrace(b: City): void {
     const t = from + (k + 0.5) * 0.185;
     const m: P2 = [mix(p[0], q[0], t), mix(p[1], q[1], t)];
     const out: P2 = [-face[1], face[0]];
-    pilaster(b, m, face, out, 154, 160, 0.185 * l, 0.12, 0xdfe5e6);
-    pilaster(b, m, face, out, 154.7, 159.5, 0.165 * l, 0.2, 0x7f929b);
-    pilaster(b, m, face, out, 156.6, 159.3, 0.15 * l, 0.26, 0xaab6ba);
+    pilaster(b, m, face, out, 154, 160, 0.185 * l, 0.7, 0xdfe5e6);
+    pilaster(b, m, face, out, 154.7, 159.5, 0.165 * l, 1.4, 0x7f929b);
+    pilaster(b, m, face, out, 156.6, 159.3, 0.15 * l, 2.1, 0xaab6ba);
   }
   // Two seams that lean: the front block is a slab laid against the tower behind it, and the third
   // tower's wall widens to its foot. All these fronts look north, over the bay.
@@ -1100,7 +1103,7 @@ function collyerQuay(b: City): void {
     if (i === 2 || i === 3) {
       b.face("gloss", V(p[0], 24, p[1]), V(q[0] - p[0], 0, q[1] - p[1]), V(0, 71, 0), 0x13242c);
     } else if (i < 2 || i === tower.length - 1)
-      front(b, p, q, 24, 95, QUAY_DARK, 1.4, 3.8, 0x1b2c36);
+      front(b, p, q, 24, 95, QUAY_DARK, 1.4, 3.8, 0x22343d);
     else if (i === 7) front(b, p, q, 24, 95, QUAY_GRID, 1.4, 3.8, 0x344a53);
     else front(b, p, q, 24, 95, QUAY_BOW, 1.4, 3.8, 0x34505f);
   }
@@ -1919,17 +1922,17 @@ function rafflesQuay(b: City): void {
     b.at((p[0] + q[0]) / 2, 0, (p[1] + q[1]) / 2, Math.atan2(p[1] - q[1], q[0] - p[0]), () => {
       // The broad elevation in the bay photograph faces north-east. The deeper returns run inland.
       if (l > 36) {
-        b.face("plain", V(4 - l / 2, 28, 0.08), V(l - 8, 0, 0), V(0, 120, 0), 0xc5c7c5);
+        b.face("plain", V(4 - l / 2, 28, 0.6), V(l - 8, 0, 0), V(0, 120, 0), 0xc5c7c5);
         return;
       }
       for (let x = -12; x <= 12; x += 4)
-        b.box("plain", x, 28, 0.28, 1, 142, 0.72, { color: white, skip: "y" });
+        b.box("plain", x, 28, 0.8, 1, 142, 1.6, { color: white, skip: "y" });
       for (let x = -10; x <= 10; x += 4) {
-        b.face("gloss", V(x - 1.5, 28, 0.08), V(3, 0, 0), V(0, 120, 0), 0x1f2a36);
-        b.face("plain", V(x - 0.09, 28, 0.18), V(0.18, 0, 0), V(0, 120, 0), white);
-        b.face("plain", V(x - 1.5, 156, 0.08), V(3, 0, 0), V(0, 4, 0), 0x1f2a36);
+        b.face("gloss", V(x - 1.5, 28, 0.6), V(3, 0, 0), V(0, 120, 0), 0x1f2a36);
+        b.face("plain", V(x - 0.09, 28, 1.1), V(0.18, 0, 0), V(0, 120, 0), white);
+        b.face("plain", V(x - 1.5, 156, 0.6), V(3, 0, 0), V(0, 4, 0), 0x1f2a36);
         for (const dx of [-0.8, 0.8])
-          b.face("gloss", V(x + dx - 0.65, 149.65, 0.08), V(1.3, 0, 0), V(0, 1.5, 0), 0x1f2a36);
+          b.face("gloss", V(x + dx - 0.65, 149.65, 0.6), V(1.3, 0, 0), V(0, 1.5, 0), 0x1f2a36);
       }
     });
   }
@@ -1943,11 +1946,11 @@ function rafflesQuay(b: City): void {
   for (const [p, q] of edges(quay)) {
     if (p[0] !== -321.7 || q[0] !== -345.2) continue;
     b.at((p[0] + q[0]) / 2, 0, (p[1] + q[1]) / 2, Math.atan2(p[1] - q[1], q[0] - p[0]), () => {
-      b.face("gloss", V(-3, 0, 0.18), V(6, 0, 0), V(0, 108.1, 0), 0x303d3d);
+      b.face("gloss", V(-3, 0, 1), V(6, 0, 0), V(0, 108.1, 0), 0x303d3d);
       for (const s of [-1, 1]) {
-        b.face("plain", V(s * 4.5 - 1.5, 0, 0.08), V(3, 0, 0), V(0, 108.1, 0), 0xa9a49a);
+        b.face("plain", V(s * 4.5 - 1.5, 0, 0.5), V(3, 0, 0), V(0, 108.1, 0), 0xa9a49a);
         for (let y = 3.6; y < 107; y += 3.9)
-          b.face("gloss", V(s * 3.75 - 0.75, y, 0.18), V(1.5, 0, 0), V(0, 2, 0), 0x303d3d);
+          b.face("gloss", V(s * 3.75 - 0.75, y, 1), V(1.5, 0, 0), V(0, 2, 0), 0x303d3d);
       }
     });
   }
