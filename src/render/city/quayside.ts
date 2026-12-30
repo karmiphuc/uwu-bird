@@ -269,6 +269,22 @@ function tallHouse(b: City): void {
 
 function boatQuay(b: City): void {
   tallHouse(b);
+  // Brick facing and stair cheek on the river side of the landing built in sheds.
+  b.district = tileOf("near", -585, -209, 128);
+  b.at(-587, 0, -208.7, Math.atan2(0.971, -0.238), () => {
+    const brick = 0x5e4e42;
+    b.face("stone", V(-5, 0, 1.84), V(10, 0, 0), V(0, 3.1, 0), brick);
+    b.face("stone", V(-2.19, 0, 3.2), V(0, 0, -1.36), V(0, 3.1, 0), brick);
+    for (let k = 0; k < 12; k += 1) {
+      const x = -2.4 - k * 0.34;
+      const high = 3.1 - k * 0.25;
+      b.face("stone", V(x - 0.17, 0, 3.2), V(k ? 0.34 : 0.38, 0, 0), V(0, high, 0), brick);
+      b.face("stone", V(x - 0.21, high - 0.25, 1.85), V(0, 0, 1.35), V(0, 0.25, 0), brick);
+      // Thin blue-grey steel infill between the existing handrail posts.
+      const y = (3.1 * (6.5 + x)) / 4.3;
+      b.bar("steel", V(x, y + 0.45, 3.1), V(x, y + 1.1, 3.1), 0.018, 0xb6cbd4, 5);
+    }
+  });
   // Between the planters on the straight stretch of railing, facing the river.
   b.district = tileOf("near", -575, -174, 128);
   b.at(-583.2, 0, -215.7, Math.atan2(82.5, -20), () => {
@@ -351,14 +367,16 @@ function boatQuay(b: City): void {
       const paint = upstream
         ? low
           ? 0x808178
-          : 0x75786f
+          : bend
+            ? 0x858981
+            : 0x75786f
         : river
           ? ([0xb4b4ae, 0xa9adb0, 0xc2b9a4][Math.abs(plot) % 3] as number)
           : housePaint(h);
       const cross = river && plot > 5 && h.t < 8 && i % 5 === 0;
       const height = mz < -191.1 ? h.t + 0.5 : [10.4, 11.7, 9.8, 13, 12][plot];
       const ordinary = cross ? 12.7 : h.t + 0.5 + Math.abs(plot % 3) * 0.5;
-      const eaves = bend ? (low ? 5.5 : 8.5) : river ? (height ?? ordinary) : h.t;
+      const eaves = bend ? (low ? 5.5 : 11.1) : river ? (height ?? ordinary) : h.t;
       const yaw = Math.atan2(nx, nz);
       const tile = 0xb4603c;
       if (bend) {
@@ -366,69 +384,96 @@ function boatQuay(b: City): void {
         if (mz < -186.4) return;
         b.at(-584.1, 0, -176.1, Math.atan2(15, -3.7), () => {
           const grey = paint;
-          const left = low ? 0 : 5.28;
-          const right = low ? 5.28 : 15.45;
+          const left = low ? 0 : 5.55;
+          const right = low ? 5.55 : 15.45;
           const mid = (left + right) / 2;
           const width = right - left;
-          b.solid(mid, 0, 1.7, width, eaves, 3.4);
-          for (const x of low ? [0.2] : [5.46, 10.37])
-            b.bar("metal", V(x, 0, 3.72), V(x, eaves - 0.06, 3.72), 0.075, 0x484943, 6);
+          // Only the lean-to comes forward of the mapped house fronts.
+          const front = low ? 3.4 : 0.35;
+          b.solid(mid, 0, front / 2, width, eaves, front);
           if (low) {
-            b.at(mid, 0, 3.4, 0, () =>
+            b.at(mid, 0, front, 0, () =>
               shopfront(b, width, eaves, i, grey, String(i), 0x7da88f, grey),
             );
-            b.face("plain", V(mid, eaves, 3.4), V(width / 2, 0, 0), V(0, 0.55, 0), grey);
+            b.bar(
+              "metal",
+              V(0.2, 0, front + 0.32),
+              V(0.2, eaves, front + 0.32),
+              0.075,
+              0x484943,
+              6,
+            );
+            b.at(right, 0, 1.98, Math.PI / 2, () => {
+              for (const x of [-0.54, 0.54])
+                b.panel("windows", x, 4.4, 0.05, 0.84, 1.05, windowCell(i + x), {
+                  color: 0x343936,
+                });
+              b.box("plaster", 0, 3.75, 0.16, 2.18, 0.12, 0.4, { color: 0xaba89f });
+            });
           } else {
-            b.face("plaster", V(left, 0, 3.4), V(width, 0, 0), V(0, eaves, 0), grey);
-            for (const y of [2.25, 6.45])
+            b.box("plaster", mid, 0, 0.1, width, eaves, 0.5, { color: grey, skip: "xyYz" });
+            for (const y of [1.95, 5.6, 9.15]) {
+              b.box("plaster", mid, y - 1.25, front + 0.16, width - 0.1, 0.16, 0.4, {
+                color: 0xa4a69e,
+                skip: "z",
+              });
               for (let k = 0; k < 4; k += 1) {
                 const x = left + ((k + 0.5) * width) / 4;
-                b.panel("windows", x, y, 3.45, 1.08, 1.62, windowCell(i + k + (y > 4 ? 4 : 0)), {
-                  color: 0x393d39,
-                });
+                b.panel(
+                  "windows",
+                  x,
+                  y,
+                  front + 0.05,
+                  1.08,
+                  1.94,
+                  windowCell(i + k + (y > 4 ? 4 : 0)),
+                  {
+                    color: 0x303633,
+                  },
+                );
                 for (const side of [-1, 1])
-                  b.panel("shutters", x + side * 0.83, y, 3.5, 0.52, 1.68, shutter(k), {
-                    color: (k + (y > 4 ? 1 : 0)) % 2 ? 0x8fb89f : 0x709275,
+                  b.panel("shutters", x + side * 0.83, y, front + 0.12, 0.52, 2, shutter(k), {
+                    color: y > 7 ? 0x86916f : 0x86ad99,
                     flip: side > 0,
                   });
-                b.box("plaster", x, y - 0.94, 3.58, 1.24, 0.11, 0.4, { color: 0xaba99f });
+                b.box("plaster", x, y - 1.09, front + 0.2, 1.34, 0.12, 0.48, {
+                  color: 0xbcb8b0,
+                  skip: "zy",
+                });
               }
+            }
           }
-          // The two halves of the lean-to step up across the street front. On the long
-          // house the upper tier starts behind a short fascia and runs parallel to the river.
+          b.box("wood", mid, eaves - 0.14, front + 0.19, width + 0.1, 0.14, 0.42, {
+            color: 0x322722,
+          });
+          // Follow the staggered back lane. The ridge comes forward with the
+          // shorter plots so the last slope meets the adjoining tiled roof.
+          const ridge = low
+            ? [V(-0.23, 12.8, -13), V(mid, 12.8, -13), V(5.39, 12.8, -13)]
+            : [V(5.39, 14.5, -13.5), V(mid, 16, -11), V(right, 16, -11)];
           const rear = low
             ? [V(-0.42, 7.8, -26.15), V(2.42, 7.8, -26.22), V(5.28, 7.8, -26.29)]
             : [V(5.28, 9.6, -27.21), V(10.41, 11.35, -22.25), V(15.49, 14.18, -16.98)];
-          const w = width / 2;
           for (const half of [0, 1] as const) {
-            const x = left + half * w;
-            const lift = low ? half * 0.55 : 0;
-            const edge = eaves + lift;
-            const a = V(x, edge, 3.4);
-            const c = V(x, low ? 7.7 + lift : 12, low ? 0 : -1);
-            const d = c.clone().add(V(0, low ? 0 : 0.5, 0));
-            const peak = low ? V(half ? x : -0.23, 12.7 + half * 0.85, -13) : V(x, 16.15, -11.2);
-            const end = V(x + w, peak.y + (low ? 0.3 : 0), peak.z);
-            const across = V(w, 0, 0);
-            b.face("roof", a, across, c.clone().sub(a), tile);
-            if (!low) b.face("wood", c, across, d.clone().sub(c), 0x533426);
+            const x = left + (half * width) / 2;
+            const across = V(width / 2, 0, 0);
+            const a = V(x, eaves, front);
+            const c = low ? V(x, 7.8, 0) : a;
+            const peak = ridge[half] as Vector3;
+            const end = ridge[half + 1] as Vector3;
+            if (low) b.face("roof", a, across, c.clone().sub(a), tile);
             skin(
               b,
               "roof",
-              (u, v) => d.clone().addScaledVector(across, u).lerp(peak.clone().lerp(end, u), v),
+              (u, v) => c.clone().addScaledVector(across, u).lerp(peak.clone().lerp(end, u), v),
               1,
               1,
               { color: tile },
             );
-            b.box("wood", x + w / 2, edge - 0.14, 3.59, w, 0.14, 0.42, {
-              color: 0x322722,
-              skip: half ? "x" : "X",
-            });
             if (low && half) {
-              b.bar("plaster", a, c, 0.11, 0xeeeae0, 6);
-              b.bar("plaster", c, peak, 0.11, 0xeeeae0, 6);
+              b.bar("plaster", a, c, 0.09, TRIM, 6);
+              b.bar("plaster", c, peak, 0.09, TRIM, 6);
             }
-            // The rear lane cuts diagonally across the two plots.
             const l = rear[half] as Vector3;
             const r = rear[half + 1] as Vector3;
             skin(
@@ -445,37 +490,16 @@ function boatQuay(b: City): void {
               [],
               grey,
             );
-            // The step tapers to nothing at the back.
-            const step = low && half === 1;
-            const exposed = !low && half === 1;
-            const profile = exposed
-              ? [a.add(across), c.add(across), d.add(across), end, r]
-              : [l, peak, d, c, a];
-            for (const j of [0, 1, 2, 3]) {
-              const p = profile[j] as Vector3;
-              const q = profile[j + 1] as Vector3;
-              if (p.z === q.z) {
-                if (exposed) b.face("wood", p, V(0.46, 0, 0), q.clone().sub(p), 0x533426);
-                continue;
-              }
-              const belowQ = q.clone().setY(step ? q.y - 0.55 : 0);
-              const belowP = step && j === 0 ? p : p.clone().setY(step ? p.y - 0.55 : 0);
-              if (exposed) {
-                const lip = V(0.46, 0, 0);
-                b.face("roof", p, lip, q.clone().sub(p), tile);
-                b.bar("wood", p.clone().add(lip), q.clone().add(lip), 0.1, 0x50352b, 5);
-              }
-              b.quad("plain", [belowQ, q, p, belowP], [], exposed ? 0x686a64 : step ? TRIM : grey);
+            const profile = half
+              ? [a.clone().add(across), c.clone().add(across), end, r]
+              : [l, peak, c, a];
+            for (let j = 1; j < profile.length; j++) {
+              const p = profile[j - 1] as Vector3;
+              const q = profile[j] as Vector3;
+              if (p.z === q.z || (low && half && p.z <= 0)) continue;
+              const base = low ? 0 : half ? eaves : 7.4;
+              b.quad("plain", [q.clone().setY(base), q, p, p.clone().setY(base)], [], grey);
             }
-            if (exposed)
-              b.at(right, 0, 3.4, Math.PI / 2, () => {
-                // Only the first 3.4 m stand clear of the adjoining house.
-                for (const x of [0.83, 1.68, 2.53])
-                  b.panel("windows", x, 6.45, 0.06, 0.63, 1.25, windowCell(i + x), {
-                    color: 0x343936,
-                  });
-                b.box("plaster", 1.68, 5.68, 0.16, 2.55, 0.14, 0.38, { color: 0xaba89f });
-              });
           }
         });
         return;

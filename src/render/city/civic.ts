@@ -149,7 +149,7 @@ function skirt(b: City, low: Outline, y0: number, high: Outline, y1: number, col
   });
 }
 
-/** A white casement in the wall at local z 0, looking to +Z: glass behind its frame and bars. */
+/** A casement in the wall at local z 0, looking to +Z: glass behind its frame and bars. */
 function casement(
   b: City,
   y: number,
@@ -159,26 +159,28 @@ function casement(
   rows: number,
   glass = b.district === "hero-fullerton" ? 0x7d868a : 0x1c2224,
 ): void {
-  const white = 0xe4e2da;
-  const [frame, bar] = b.district === "hero-fullerton" ? [0.2, 0.12] : [0.16, 0.1];
+  const hotel = b.district === "hero-fullerton";
+  const grey = hotel && glass === 0x41494e && w < 3;
+  const trim = grey ? 0x96938c : 0xe4e2da;
+  const [frame, bar] = grey ? [0.09, 0.055] : hotel ? [0.2, 0.12] : [0.16, 0.1];
   b.face("gloss", V(-w / 2, y, 0.04), V(w, 0, 0), V(0, h, 0), glass);
   for (const side of [-1, 1]) {
     b.box("plaster", (side * (w - frame)) / 2, y + frame, 0.06, frame, h - 2 * frame, 0.2, {
-      color: white,
+      color: trim,
       skip: "zyY",
     });
     b.box("plaster", 0, side < 0 ? y : y + h - frame, 0.06, w, frame, 0.2, {
-      color: white,
-      skip: "z",
+      color: trim,
+      skip: grey && side < 0 ? "zy" : "z",
     });
   }
   for (let k = 1; k < panes; k += 1) {
     const x = (k / panes - 0.5) * (w - 2 * frame + bar);
-    b.face("plaster", V(x - bar / 2, y + frame, 0.08), V(bar, 0, 0), V(0, h - 2 * frame, 0), white);
+    b.face("plaster", V(x - bar / 2, y + frame, 0.08), V(bar, 0, 0), V(0, h - 2 * frame, 0), trim);
   }
   for (let k = 1; k < rows; k += 1) {
     const bottom = y + frame + (k / rows) * (h - 2 * frame + bar) - bar;
-    b.face("plaster", V(frame - w / 2, bottom, 0.12), V(w - 2 * frame, 0, 0), V(0, bar, 0), white);
+    b.face("plaster", V(frame - w / 2, bottom, 0.12), V(w - 2 * frame, 0, 0), V(0, bar, 0), trim);
   }
 }
 /** Tiles from one outline up to a smaller one, with a window let into them at every bay. */
@@ -257,10 +259,10 @@ function fullertonHotel(b: City): void {
   b.district = "hero-fullerton";
   const survey = outward(outline("The Fullerton Hotel"));
   const [base, top] = [7, 24.6];
-  const [axis, north, pitch, radius] = [-139.3, 17.6, 6.53, 0.68];
+  const [axis, north, pitch, radius] = [-138.1, 17.6, 6.53, 0.68];
   const face = axis + radius;
   const ashlar = 0x9a9488;
-  const column = 0xaca698;
+  const column = 0xbcb8b0;
   const shadow = 0x9a9486;
   const pale = 0xc0bbae;
   // Keep the surveyed river and rear walls. Only the plinth follows the carriage porch.
@@ -301,47 +303,48 @@ function fullertonHotel(b: City): void {
   b.prism(core, base - 0.3, top);
   roomFront(b, 0, north, join, base, top);
   roomFront(b, 1, 90.1, 120.6, base, top);
-  // Centre the casements between columns. The playable windows follow the rooms'
-  // narrower spacing, so keep their openings clear below the transoms.
+  // The straight wall stands 1.7 m behind the shafts. Return the reveals to the
+  // two surveyed room fronts, keeping the flight openings and sill perches clear.
+  const wall = axis - 1.7;
   for (const [x, from, to] of [
     [first.x, north, join],
     [last.x, join, 115.5],
   ] as const) {
-    b.at(x + 0.2, 0, 0, HALF, () => {
+    b.at(wall, 0, 0, HALF, () => {
+      const depth = wall - x;
       FULLERTON.floors.forEach((y, floor) => {
         const next = FULLERTON.floors[floor + 1] ?? 22.15;
-        const holes = SLEEPER_WINDOWS.filter((w) => w.x === x && w.y === y && w.z < to).map(
-          (w) => ({ x: -w.z, y: y + 0.44, w: 3, h: 2.06, depth: 0.2 }),
-        );
-        b.wall("concrete", -to, -from, floor ? y : base - 0.3, next, 0, holes, shadow);
+        const bottom = floor ? y : base - 0.3;
+        const room = SLEEPER_WINDOWS.find((w) => w.x === x && w.y === y && w.z >= from && w.z < to);
+        const opening = room && { x: -room.z, y: y + 0.44, w: 2.7, h: 1.86, depth };
+        b.wall("concrete", -to, -from, bottom, next, 0, opening ? [opening] : [], 0xa8a49c);
+        if (opening) {
+          const { x, y, w, h } = opening;
+          for (const [a, c] of [
+            [-to, x - w / 2],
+            [x + w / 2, -from],
+          ] as const)
+            b.solid((a + c) / 2, bottom, -depth / 2, c - a, next - bottom, depth);
+          b.solid(x, bottom, -depth / 2, w, y - bottom, depth);
+          b.solid(x, y + h, -depth / 2, w, next - y - h, depth);
+        } else b.solid(-(from + to) / 2, bottom, -depth / 2, to - from, next - bottom, depth);
         for (let k = 0; k < 15; k += 1) {
           const z = north + (k + 0.5) * pitch;
           if (z < from || z > to) continue;
-          const open = holes.find((h) => Math.abs(h.x + z) < pitch / 2);
+          const open = opening && Math.abs(opening.x + z) < pitch / 2 ? opening : undefined;
           b.at(open?.x ?? -z, y, 0, 0, () => {
-            const sill = open ? 0.44 : 1.16;
-            const bottom = open ? 2.54 : sill;
-            casement(
-              b,
-              bottom,
-              3,
-              next - y - bottom - 0.36,
-              3,
-              open ? 1 : floor === 2 ? 4 : 2,
-              0x41494e,
-            );
-            b.box("plaster", 0, sill - 0.18, 0.18, 3.32, 0.18, 0.44, {
-              color: 0xe4e2da,
+            const sill = open ? 0.44 : floor === 2 ? 1.65 : 1.15;
+            if (!open)
+              casement(b, sill, 2, floor === 2 ? 3.75 : 1.7, 2, floor === 2 ? 4 : 2, 0x41494e);
+            b.box("concrete", 0, sill - 0.14, 0.2, open ? 2.96 : 2.28, 0.14, 0.4, {
+              color: 0x96938c,
               skip: "z",
             });
-            b.box("concrete", 0, -0.24, 0.14, 3.12, 0.46, 0.36, { color: STONE, skip: "z" });
-            if (!open) front(b, [-1.46, 0.24], [1.46, 0.24], 0.22, 0.98, FRET, 0.72, 0.76, pale);
           });
         }
       });
     });
   }
-  front(b, [last.x + 0.2, join], [first.x + 0.2, join], base - 0.3, top, BLANK, 2, 1, shadow);
   for (let k = 0; k <= 15; k += 1) {
     const z = k === 15 ? 115.5 : north + k * pitch;
     if (k === 0 || k === 15) {
@@ -374,8 +377,8 @@ function fullertonHotel(b: City): void {
     for (const s of [-1, 1])
       b.ball("plain", axis + 0.86, light, z + s * 0.55, 0.22, 0xf1efe7, 1, 8);
     b.box("concrete", axis, 21.8, z, 1.9, 0.35, 1.9, { color: column, skip: "Y" });
-    b.bar("concrete", V(-138.55, 23.22, z), V(-138.42, 23.22, z), 0.45, pale, 14);
-    b.box("concrete", -137.97, 24.78, z, 0.42, 0.48, 0.36, { color: pale });
+    b.bar("concrete", V(axis + 1, 23.22, z), V(axis + 1.14, 23.22, z), 0.45, pale, 14);
+    b.box("concrete", axis + 1.58, 24.63, z, 0.42, 0.48, 0.36, { color: pale });
   }
   front(b, [face, north], [face, 5], base - 0.3, top, BLANK, 2, 1, ashlar);
   front(b, [first.x, north], [face, north], base - 0.3, top, BLANK, 2, 1, ashlar);
@@ -454,8 +457,8 @@ function fullertonHotel(b: City): void {
       );
     }
   });
-  // A single straight entablature, with the gutter lip at x = -137.9.
-  const beam: Outline = walled.map(([x, z]) => [x === face ? -140.4 : x, z]);
+  // The straight entablature covers the full width of the capitals.
+  const beam: Outline = walled.map(([x, z]) => [x === face ? axis - 0.85 : x, z]);
   const frieze = 0xb4b1ad;
   band(b, grow(beam, 1.9), 22.15, 24.24, frieze);
   band(b, grow(beam, 2.05), 22.32, 22.52, pale, false);
@@ -463,7 +466,7 @@ function fullertonHotel(b: City): void {
   band(b, grow(beam, 2.35), 24.24, 25.15, frieze);
   band(b, grow(beam, 2.5), 25.15, 25.4, 0x575450);
   for (const z of [11.3, 121.75])
-    b.at(-138.5, 0, z, HALF, () => casement(b, 22.88, 2.1, 0.8, 2, 1));
+    b.at(axis + 1.05, 0, z, HALF, () => casement(b, 22.88, 2.1, 0.8, 2, 1));
   const plan = outward([
     [-200, 56],
     [-175, 9.5],
@@ -795,12 +798,12 @@ function roomFront(b: City, which: 0 | 1, z0: number, z1: number, base: number, 
         0x8d8a82,
       );
       bays.forEach((x, bay) => {
-        b.box("concrete", x, y + 2.22, 0.06, 2.9, 0.24, 0.16, {
-          color: 0xe4e2da,
+        b.box("concrete", x, y + 2.1, 0.06, 2.6, 0.1, 0.16, {
+          color: 0x96938c,
         });
         for (const s of [-1, 1])
-          b.box("concrete", x + s * 1.33, y + 0.5, 0.05, 0.22, 1.74, 0.12, {
-            color: 0xe4e2da,
+          b.box("concrete", x + s * 1.25, y + 0.6, 0.05, 0.1, 1.5, 0.12, {
+            color: 0x96938c,
           });
         const open = SLEEPER_WINDOWS.some(
           (w) => w.x === f.x && w.y === y && Math.abs(w.z - (f.from - x)) < 0.01,

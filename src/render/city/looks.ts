@@ -83,8 +83,9 @@ const terraces = glaze(5, 4.4, 1, 0.52, 3, 0.03, 0, 0.6, 0x3c4648);
 const classic = glaze(3.2, 4.4, 0.42, 0.58, 2, 0.08, 0, 0.5, 0x3a444a);
 const mullions = glaze(1.6, 4.4, 0.82, 0.94, 1, 0.05, 0.4, 0.8, 0x46545a);
 const officeGlass = glaze(1.5, 4, 0.94, 0.7, 1, 0.05, 1, 0.88, 0x5b7484);
-export const RAFFLES = glaze(3, 4.2, 1, 0.91, 2, 0.01, 0.4, 0.15, 0x434f4d);
-export const RAFFLES_CROWN = glaze(4, 4.2, 1, 0.96, 1, 0, 0.4, 0.1, 0x8b9694);
+// Only the fine horizontal joints use the pane pattern. The silver coating spans each facet.
+export const RAFFLES = glaze(8, 4, 1, 0.045, 1, 0, 1, 0.12, 0x4a5257);
+export const RAFFLES_CROWN = glaze(8, 4, 1, 0.035, 1, 0, 1, 0.1, 0x60686c);
 export const LOUNGE = glaze(5, 4, 1, 0.97, 3, 0.065, 0, 0.2, 0x4a5262);
 export const BLUE_BANDS = glaze(6, 5.2, 1, 0.52, 4, 0.02, 0, 0.7, 0x356488);
 const battery = glaze(6, 3.9, 0.84, 0.4, 4, 0.04, 0, 0.66, 0x55706c);
@@ -99,7 +100,7 @@ export const BOC_SCREEN = glaze(2.4, 3, 0.6, 0.5, 3, 0.32, 0, 0.1, 0x535658);
 export const PLAZA = glaze(3.1, 4.2, 0.94, 0.8, 2, 0.05, 0.8, 0.8, 0x4f7a92);
 /** One deep window at each storey of a stone bay. */
 export const COPPER = glaze(6.4, 4.2, 0.4, 0.5, 1, 0.04, 0, 0.3, 0x1f2a33);
-const navy = glaze(4.4, 3.5, 1, 0.985, 3, 0.025, 0.9, 0.62, 0x2c5073);
+const navy = glaze(4.4, 3.5, 1, 0.985, 3, 0.025, 0.9, 0.66, 0x2d587f);
 
 /** The hotels round Marina Square share one outline on the map; where a part lies tells which it is. */
 const marinaSquare = (h: IBuilding): Patch => {
@@ -136,7 +137,7 @@ export const LOOKS: Readonly<Record<string, Look>> = {
   "Marina Bay Residences": (h) =>
     h.t > 210
       ? { c: 0x6a8fab, r: 1, rd: 199, rh: 14, s: FINANCIAL }
-      : { b: 9, c: 0x42627d, r: 1, rd: 62, rh: 6, s: navy },
+      : { b: 30.5, c: 0x324b63, r: 1, rd: 62, rh: 6, s: navy },
   w393092728: { c: 0xb9c3c8, s: balconies },
   "Marina Bay Tower": (h) => ({
     r: 1,
