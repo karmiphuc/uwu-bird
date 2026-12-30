@@ -218,8 +218,8 @@ export const TREES: readonly ITree[] = [
   { x: -102.8, z: 59.6, height: 15.6, crown: 3.2, kind: "loose" },
   { x: -97, z: 35, height: 16.8, crown: 4.2, kind: "loose" },
   // Round the Waterboat House and along the quay to Anderson Bridge.
-  { x: -128, z: -3, height: 22, crown: 12, kind: "rain" },
-  { x: -131, z: -27, height: 21, crown: 11, kind: "rain" },
+  { x: -128, z: -3, height: 22, crown: 12, kind: "angsana" },
+  { x: -131, z: -27, height: 21, crown: 11, kind: "angsana" },
   { x: -91, z: -9, height: 10, crown: 3.4, kind: "loose" },
   { x: -90, z: -40, height: 12, crown: 4, kind: "loose" },
   { x: -105, z: -47, height: 14, crown: 8, kind: "rain" },

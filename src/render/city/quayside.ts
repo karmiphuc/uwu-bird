@@ -372,9 +372,9 @@ function boatQuay(b: City): void {
       const upstream = river && mz < -176;
       const paint = upstream
         ? low
-          ? 0xbcb8b0
+          ? 0x999c8c
           : bend
-            ? 0xb6b2aa
+            ? 0x89928c
             : 0x75786f
         : river
           ? ([0xb4b4ae, 0xa9adb0, 0xc2b9a4][Math.abs(plot) % 3] as number)
@@ -382,9 +382,9 @@ function boatQuay(b: City): void {
       const cross = river && plot > 5 && h.t < 8 && i % 5 === 0;
       const height = mz < -191.1 ? Math.min(h.t + 0.5, 8.65) : [10.4, 8.25, 9.8, 13, 12][plot];
       const ordinary = cross ? 12.7 : h.t + 0.5 + Math.abs(plot % 3) * 0.5;
-      const eaves = bend ? (low ? 5.5 : 8.65) : river ? (height ?? ordinary) : h.t;
+      const eaves = bend ? (low ? 5.8 : 8.95) : river ? (height ?? ordinary) : h.t;
       const yaw = Math.atan2(nx, nz);
-      const tile = 0xb4603c;
+      const tile = bend ? 0xa77960 : 0xb4603c;
       if (bend) {
         // Local x follows the river upstream. The taller row runs to the stair.
         if (h.t < eaves) b.prism(ring, h.t, eaves);
@@ -404,22 +404,38 @@ function boatQuay(b: City): void {
             return;
           }
           const grey = paint;
-          const left = low ? 0 : 5.55;
-          const right = low ? 5.55 : span;
+          const split = 9.4;
+          const left = low ? 0 : split;
+          const right = low ? split : span;
           const mid = (left + right) / 2;
           const width = right - left;
           if (low) {
             // One recessed shop per plot, under a single fascia and balcony.
-            const back = front - 0.4;
-            b.face("plain", V(0, 0, back), V(span, 0, 0), V(0, 3, 0), 0x191714);
+            const back = front - 0.85;
+            b.face("plain", V(0, 0, back), V(span, 0, 0), V(0, 3, 0), 0x392d25);
             b.solid(span / 2, 0, back / 2, span, 3, back);
-            for (const centre of [0.2, 5.55, 10.58, 15.45, 20.57, span - 0.2]) {
-              b.box("plaster", centre, 0, front - 0.2, 0.4, 3, 0.4, { color: TRIM, skip: "yYz" });
-              b.solid(centre, 0, front - 0.2, 0.4, 3, 0.4);
+            for (const centre of [0.38, 4.7, split, 15.45, 21.9, span - 0.38]) {
+              b.box("plaster", centre, 0, front - 0.425, 0.76, 3, 0.85, {
+                color: 0x938d80,
+                skip: "yYz",
+              });
+              b.solid(centre, 0, front - 0.425, 0.76, 3, 0.85);
             }
-            b.face("plaster", V(0, 0, 0), V(0, 0, back), V(0, 3.36, 0), grey);
-            b.face("plaster", V(span, 0, back), V(0, 0, -back), V(0, 3.36, 0), grey);
-            b.box("wood", span / 2, 3, front - 0.12, span, 0.36, 0.56, {
+            b.box("wood", 7, 2.15, back + 0.25, 3.8, 0.62, 0.5, { color: 0x873d33, skip: "z" });
+            b.solid(7, 2.15, back + 0.25, 3.8, 0.62, 0.5);
+            b.face("lit", V(5.3, 2.21, back + 0.54), V(3.4, 0, 0), V(0, 0.06, 0));
+            for (const x of [12.4, 24.6]) {
+              b.box("wood", x, 0, back + 0.32, 3.6, 1.12, 0.64, { color: 0x74432b, skip: "yz" });
+              b.solid(x, 0, back + 0.32, 3.6, 1.12, 0.64);
+              b.face("lit", V(x - 1.66, 0.74, back + 0.68), V(3.32, 0, 0), V(0, 0.22, 0), 0xffb463);
+              b.box("lit", x, 2.42, back + 0.16, 1.6, 0.12, 0.32, { skip: "z" });
+            }
+            b.box("lit", 18, 1.12, back + 0.08, 1.6, 1.24, 0.16, { skip: "z" });
+            b.solid(18, 1.12, back + 0.1, 1.6, 1.24, 0.2);
+            b.panel("signs", 18, 1.74, back + 0.2, 1.44, 1.08, menu(0));
+            b.face("plaster", V(0, 0, 0), V(0, 0, back), V(0, 3, 0), grey);
+            b.face("plaster", V(span, 0, back), V(0, 0, -back), V(0, 3, 0), grey);
+            b.box("wood", span / 2, 3, (front + 0.16) / 2, span, 0.36, front + 0.16, {
               color: 0x432e25,
               skip: "zY",
             });
@@ -444,116 +460,158 @@ function boatQuay(b: City): void {
           });
           if (!low) {
             b.face("plaster", V(right, 7.4, 0), V(0, 0, -4.48), V(0, eaves - 7.4, 0), grey);
-            b.box("plaster", mid, 6, front + 0.16, width - 0.1, 0.16, 0.4, {
-              color: TRIM,
-              skip: "z",
-            });
+            for (const x of [left + 0.12, left + width / 3])
+              b.bar(
+                "metal",
+                V(x, 3.56, front + 0.15),
+                V(x, eaves - 0.14, front + 0.15),
+                0.075,
+                0x555952,
+                6,
+              );
           }
-          const windows = low ? 2 : 9;
-          for (const y of low ? [4.5] : [4.75, 7.25]) {
+          const windows = low ? 3 : 6;
+          const half = low ? 0.5 : 0.68;
+          const wh = low ? 1.24 : 1.6;
+          for (const y of low ? [4.66] : [4.88, 7.52]) {
+            const color = low ? 0x708d68 : y > 7 ? 0x849466 : 0x579c90;
             for (let k = 0; k < windows; k += 1) {
               const x = left + ((k + 0.5) * width) / windows;
-              b.panel(
-                "windows",
-                x,
-                y,
-                front + 0.05,
-                1.08,
-                low ? 1.42 : 1.94,
-                windowCell(i + k + (y > 7 ? 4 : 0)),
-                {
-                  color: 0x303633,
-                },
+              const closed = k === (low ? 1 : 3) && y < 7;
+              const bottom = y - wh / 2;
+              b.box("plaster", x, bottom - 0.12, front + 0.21, 2 * half + 0.26, 0.12, 0.42, {
+                color: 0xbcb8b0,
+                skip: "z",
+              });
+              b.box("plaster", x, bottom + wh, front + 0.16, 2 * half + 0.18, 0.1, 0.32, {
+                color: TRIM,
+                skip: "z",
+              });
+              if (closed) {
+                b.panel("shutters", x, y, front + 0.1, 2 * half, wh, shutter(k), { color });
+                continue;
+              }
+              // Two white casements hinged at the jambs, with the louvres folded back outside.
+              b.face(
+                "plain",
+                V(x - half, bottom, front + 0.04),
+                V(2 * half, 0, 0),
+                V(0, wh, 0),
+                0x191e1c,
               );
-              for (const side of [-1, 1])
+              for (const side of [-1, 1]) {
+                const hinge = x + side * half;
+                const angle = 0.18 + 0.36 * rand(i, k + side, y);
+                b.at(hinge, y, front + 0.12, side * angle, () => {
+                  b.box("plain", (-side * half) / 2, -wh / 2, 0, half, wh, 0.08, {
+                    color: TRIM,
+                    skip: "yYz",
+                  });
+                  b.panel(
+                    "windows",
+                    (-side * half) / 2,
+                    0,
+                    0.08,
+                    half - 0.12,
+                    wh - 0.14,
+                    windowCell(i + k + side),
+                    { color: 0x303633 },
+                  );
+                });
+                const fold = k === 1 && y > 7 ? 1.05 : angle;
+                const leaf = low ? 0.4 : 0.48;
                 b.panel(
                   "shutters",
-                  x + side * 0.83,
+                  hinge + side * (0.04 + leaf * 0.5 * Math.cos(fold)),
                   y,
-                  front + 0.12,
-                  0.52,
-                  low ? 1.48 : 2,
-                  shutter(k % 4),
-                  {
-                    color: y > 7 ? 0x8c996f : low ? 0x7da88f : 0x74b7a9,
-                    flip: side > 0,
-                  },
+                  front + 0.14 + leaf * 0.5 * Math.sin(fold),
+                  leaf,
+                  wh,
+                  [(k % 4) * 256 + (side < 0 ? 8 : 132), 10, 116, 492],
+                  { color, both: true, yaw: -side * fold },
                 );
-              b.box("plaster", x, y - (low ? 0.83 : 1.09), front + 0.2, 1.34, 0.12, 0.48, {
-                color: 0xbcb8b0,
-                skip: "zy",
-              });
+              }
             }
           }
           b.box("wood", mid, eaves - 0.14, front + 0.2, width, 0.14, 0.4, {
             color: 0x322722,
             skip: "z",
           });
-          // Follow the staggered back lane. The ridge comes forward with the
-          // shorter plots so the last slope meets the adjoining tiled roof.
+          // Lap the front slopes onto the mapped roofs. The lean-to climbs to
+          // the party wall, keeping its Heritage end just above the first shop.
+          const lip = front + 0.4;
           const ridge = low
-            ? [V(-0.23, 12.8, -13), V(mid, 12.8, -13), V(5.39, 12.8, -13)]
-            : [
-                V(5.39, 12.4, -5.5),
-                V(10.5, 13.6, -3.8),
-                V(15.45, 13.6, -3.8),
-                V(20.57, 13.6, -3.5),
-                V(right, 11.8, -2),
-              ];
+            ? [V(0, 7.7, 0.18), V(5.55, 9.3, 0.18), V(split, 9.35, 0.18)]
+            : [V(split, 12.9, -3.4), V(20.6, 12.9, -3.4), V(span, 11.8, -2)];
           const rear = low
-            ? [V(-0.42, 7.8, -26.15), V(2.42, 7.8, -26.22), V(5.28, 7.8, -26.29)]
-            : [
-                V(5.28, 9.6, -27.21),
-                V(10.41, 11.35, -22.25),
-                V(15.49, 12.8, -16.98),
-                V(20.6, 11.35, -11.39),
-                V(right, 8.65, -4.48),
-              ];
+            ? [V(0, 7.4, -1), V(5.55, 7.4, -1), V(split, 9, -1)]
+            : [V(split, 10, -5.6), V(20.6, 9.8, -5.6), V(span, 9.9, -4.48)];
           for (let bay = 0; bay < ridge.length - 1; bay++) {
             const last = bay === ridge.length - 2;
             const peak = ridge[bay] as Vector3;
             const end = ridge[bay + 1] as Vector3;
-            const x = bay === 0 ? left : peak.x;
-            const across = V((last ? right : end.x) - x, 0, 0);
-            const a = V(x, eaves, front);
-            const c = low ? V(x, 7.8, 0) : a;
-            if (low) b.face("roof", a, across, c.clone().sub(a), tile);
-            skin(
-              b,
-              "roof",
-              (u, v) => c.clone().addScaledVector(across, u).lerp(peak.clone().lerp(end, u), v),
-              1,
-              1,
-              { color: tile },
-            );
-            if (low && last) {
-              b.bar("plaster", a, c, 0.09, TRIM, 6);
-              b.bar("plaster", c, peak, 0.09, TRIM, 6);
-            }
+            const a = V(peak.x, eaves, lip);
+            const c = V(end.x, eaves, lip);
+            if (low && last) b.bar("plaster", c, end, 0.09, TRIM, 6);
             const l = rear[bay] as Vector3;
             const r = rear[bay + 1] as Vector3;
-            skin(
-              b,
-              "roof",
-              (u, v) => peak.clone().lerp(end, u).lerp(l.clone().lerp(r, u), v),
-              1,
-              1,
-              { color: tile },
-            );
-            const bottom = low || last ? 7.4 : 9;
-            b.quad("plain", [r.clone().setY(bottom), l.clone().setY(bottom), l, r], [], grey);
-            // Close the two ends, leaving shared roof edges open.
-            if (bay && (low || !last)) continue;
-            const profile = last ? [a.clone().add(across), end, r] : [l, peak, c, a];
+            for (const [p, q, u, v, steps] of [
+              [a, c, peak, end, 4],
+              [peak, end, l, r, 2],
+            ] as const) {
+              skin(b, "roof", (s, t) => p.clone().lerp(q, s).lerp(u.clone().lerp(v, s), t), 1, 1, {
+                color: tile,
+              });
+              // Step the collision up each slope, keeping the air above the eaves clear.
+              for (let j = 0; j < steps; j++) {
+                const t = j / steps;
+                const next = (j + 1) / steps;
+                b.prism(
+                  [
+                    [p.x, mix(p.z, u.z, t)],
+                    [q.x, mix(q.z, v.z, t)],
+                    [q.x, mix(q.z, v.z, next)],
+                    [p.x, mix(p.z, u.z, next)],
+                  ],
+                  eaves - 0.14,
+                  mix((p.y + q.y) / 2, (u.y + v.y) / 2, (t + next) / 2),
+                );
+              }
+            }
+            if (low && last) continue;
+            if (last) b.quad("plain", [r.clone().setY(7.4), l.clone().setY(7.4), l, r], [], grey);
+            const profile = last ? [c, end, r] : [l, peak, a];
             for (let j = 1; j < profile.length; j++) {
               const p = profile[j - 1] as Vector3;
               const q = profile[j] as Vector3;
-              if (p.z === q.z) continue;
-              const base = low && p.z < 0 ? 0 : eaves;
-              const u = p.clone().setY(base);
-              const v = q.clone().setY(base);
-              b.quad("plain", q.y === base ? [p, u, v, q] : [v, q, p, u], [], grey);
+              const u = p.clone().setY(eaves);
+              const v = q.clone().setY(eaves);
+              b.quad("plain", q.y === eaves ? [p, u, v, q] : [v, q, p, u], [], grey);
             }
+          }
+          if (!low) {
+            // A ventilated cap straddles the high ridge.
+            b.box("wood", 14, 12.12, -3.4, 4.2, 1.06, 1.1, { color: 0x382922, skip: "yY" });
+            b.solid(14, 12.12, -3.4, 4.2, 1.06, 1.1);
+            b.box("wood", 14, 13.18, -3.4, 4.8, 0.12, 1.72, { color: 0x543327, skip: "Y" });
+            for (const side of [-1, 1]) {
+              const x = 14 + side * 2.4;
+              const apex = V(x, 13.68, -3.4);
+              b.quad(
+                "plain",
+                [V(x, 13.3, -3.4 + side * 0.86), V(x, 13.3, -3.4 - side * 0.86), apex, apex],
+                [],
+                0x543327,
+              );
+              b.face(
+                "roof",
+                V(14 - side * 2.4, 13.3, -3.4 + side * 0.86),
+                V(side * 4.8, 0, 0),
+                V(0, 0.38, -side * 0.86),
+                tile,
+              );
+            }
+            b.solid(14, 13.18, -3.4, 4.8, 0.35, 1.72);
           }
         });
         return;
