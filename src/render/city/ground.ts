@@ -431,10 +431,10 @@ function deck(b: City, p: Vector3, r: Vector3): void {
       color,
     );
   // A light kerb, the stained slab under it, and a beam in its shade.
-  wall("concrete", 0, -0.2, 0.2, 0xb2aca1);
-  wall("concrete", 0.06, -0.85, 0.65, 0x77726a);
-  wall("concrete", 0.5, -1.15, 0.4, 0x46433d);
-  wall("concrete", 5, BED, -BED, 0x17191a);
+  wall("concrete", 0, -0.16, 0.16, 0xe8e2d8);
+  wall("concrete", 0.06, -0.62, 0.46, 0xa1978b);
+  wall("concrete", 0.7, -1, 0.4, 0x5c564e);
+  wall("concrete", 5, BED, -BED, 0x33342f);
   const n = Math.max(1, Math.round(long / 5));
   for (let i = 0; i < n; i += 1) {
     const c = p
@@ -442,12 +442,12 @@ function deck(b: City, p: Vector3, r: Vector3): void {
       .addScaledVector(along, (i + 0.5) / n)
       .addScaledVector(back, 0.95);
     b.at(c.x, 0, c.z, Math.atan2(back.x, back.z), () =>
-      b.box("concrete", 0, BED, 0, 0.8, -BED - 0.85, 0.8, { color: 0x8a857a }),
+      b.box("concrete", 0, BED, 0, 0.8, -BED - 0.62, 0.8, { color: 0xa39c90 }),
     );
   }
 }
 /** A steel rail along a line. */
-export function rail(b: City, line: Line, base = 0, color = 0xb9bdbd): void {
+export function rail(b: City, line: Line, base = 0, color = 0xdfe1df): void {
   for (const [i, p] of line.slice(0, -1).entries()) {
     const q = line[i + 1] as Line[number];
     const long = Math.hypot(q[0] - p[0], q[1] - p[1]);
@@ -459,8 +459,8 @@ export function rail(b: City, line: Line, base = 0, color = 0xb9bdbd): void {
       };
       const [s, e] = [k / parts, (k + 1) / parts];
       b.district = tileOf("rail", p[0] + (q[0] - p[0]) * s, p[1] + (q[1] - p[1]) * s);
-      for (const y of [0.3, 0.52, 0.74, 0.96]) b.bar("steel", at(s, y), at(e, y), 0.016, color, 4);
-      b.bar("steel", at(s, 1.14), at(e, 1.14), 0.032, 0xc9cccc, 6);
+      for (const y of [0.3, 0.52, 0.74, 0.96]) b.bar("steel", at(s, y), at(e, y), 0.02, color, 4);
+      b.bar("steel", at(s, 1.14), at(e, 1.14), 0.04, 0xeeefed, 6);
       const posts = Math.max(1, Math.round(long / parts / 1.8));
       for (let n = 0; n < posts; n += 1) {
         const t = s + ((e - s) * n) / posts;
@@ -760,7 +760,7 @@ function steps(
         ? top
         : (wet
             ? [0x313122, 0x393923, 0x40402c, 0x48462e, 0x494a32]
-            : [0x5a5148, 0x61574a, 0x665d50, 0x6d6355, 0x786c5c])[Math.floor(rand(i, k, 3) * 5)];
+            : [0x6e655c, 0x786e61, 0x7e7567, 0x877c6d, 0x948874])[Math.floor(rand(i, k, 3) * 5)];
       b.quad(
         "concrete",
         [end(g, f, y), end(i, f, y), end(i, back, y), end(g, back, y)],

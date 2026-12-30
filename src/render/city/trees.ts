@@ -277,12 +277,12 @@ const CROWNS: Record<"rain" | "angsana" | "loose" | "lime", ICrown> = {
   lime: {
     boughs: 5,
     cards: 8,
-    colors: [0xf0ee8c, 0xe6e496, 0xf4f8a4],
-    glow: 3.2,
+    colors: [0xe8e48a, 0xdcd894, 0xf0f09c],
+    glow: 2.9,
     fork: 0.2,
     limbs: 5,
     size: 0.72,
-    tiers: [5, 0.55],
+    tiers: [5, 0.45],
     twigs: 4,
     under: 0.2,
   },
@@ -332,6 +332,9 @@ function broadTree(b: City, leaves: Leaves, t: ITree, look: ICrown, seed: number
       0x92887a,
     );
   }
+  // A slim young tree has fewer limbs, shorter twigs and smaller sprays: with a full set it was a ball.
+  const slim = look.leader ? Math.min(1, t.crown / 4) : 1;
+  const spray = look.size * Math.sqrt(slim);
   const heart = V(t.x, t.height * (look.leader ? 0.5 : look.under), t.z);
   const crest = V(t.x + (r(6) - 0.5) * 1.6, t.height * 0.93, t.z + (r(7) - 0.5) * 1.6);
   /** Round a leader: a crown fullest at two fifths of its height, thin at the top. */
@@ -359,9 +362,9 @@ function broadTree(b: City, leaves: Leaves, t: ITree, look: ICrown, seed: number
     puff(
       leaves,
       at,
-      look.size * 0.72,
+      spray * 0.72,
       look.cards,
-      look.size,
+      spray,
       seed * 131 + seedling,
       (o) => {
         const from = o.clone().sub(heart);
@@ -425,11 +428,12 @@ function broadTree(b: City, leaves: Leaves, t: ITree, look: ICrown, seed: number
     limb(b, fork, crest, V(0.2, 0, -0.2), girth * 0.6, girth * 0.1, 10, "bark", 0x4a443a);
     clump(crest, 5);
   }
-  for (let i = 0; i < look.limbs; i += 1) {
+  const limbs = Math.round(look.limbs * slim);
+  for (let i = 0; i < limbs; i += 1) {
     const a = look.leader
       ? i * 2.39996 + r(i, 11) * 0.7
-      : ((i + (r(i, 11) - 0.5) * 0.5) / look.limbs) * TAU;
-    const level = (i + 0.5) / look.limbs;
+      : ((i + (r(i, 11) - 0.5) * 0.5) / limbs) * TAU;
+    const level = (i + 0.5) / limbs;
     const out = i === 0 ? 0.12 : 0.62 + r(i, 12) * 0.22;
     const tip = look.leader ? loose(a, level, 0.5 + r(i, 12) * 0.72) : skin(a, out);
     tip.y -= 0.9;
@@ -480,7 +484,7 @@ function broadTree(b: City, leaves: Leaves, t: ITree, look: ICrown, seed: number
         const g = i * 100 + j * 10 + k + 1000;
         const at = boughAt(0.45 + ((k + 0.5) / look.twigs) * 0.55);
         const w = r(g, 1) * TAU;
-        const reach = 0.7 + r(g, 2) * 1.1;
+        const reach = (0.7 + r(g, 2) * 1.1) * slim;
         const end2 = V(
           at.x + Math.sin(w) * reach,
           at.y + 0.25 + r(g, 3) * 0.6,
@@ -759,7 +763,7 @@ function farTree(leaves: Leaves, seed: number, heads: number, cards: number, fla
       at,
       radius,
       cards,
-      radius * (cards > 9 ? 0.95 : cards > 5 ? 1.35 : 1.75),
+      radius * (cards > 16 ? 0.85 : cards > 9 ? 0.95 : cards > 5 ? 1.35 : 1.75),
       seed * 100 + k,
       (o) => o.clone().sub(heart).normalize(),
       (o, n) => [
@@ -818,6 +822,7 @@ function streetTrees(
           to,
           kind + 3,
           kind === 2 ? Math.round(d.heads * 1.4) : d.heads,
+          // A rain tree is one dense roof of fine leaves.
           d.cards,
           kind === 2 ? 0.46 : 0.33,
         );
@@ -919,7 +924,7 @@ function streetTrees(
         const hue = GREENS[Math.floor(luck * GREENS.length)] as readonly [number, number, number];
         const light = rise(m.elements[12] as number, m.elements[14] as number) > 0 ? 1.9 : 1.5;
         paint.setRGB(...hue).multiplyScalar(light * dim);
-        if (light < 1.5) paint.b *= 1.5;
+        if (light < 1.5) paint.b *= 1.8;
         // Along the south shore they are all of one dark, blue green.
         if ((m.elements[14] as number) > 600) paint.setRGB(0.62, 0.78, 1.15);
         mesh.setColorAt(n, paint);
@@ -940,7 +945,7 @@ function streetTrees(
             look.leaf,
             list,
             "leaves:far",
-            kind === 2 ? 0.82 : 1,
+            kind === 2 ? 0.62 : 1,
           ),
         ),
       );
@@ -1101,7 +1106,9 @@ export function buildTrees(b: City, t: CityTextures): ITrees {
     else {
       const leaves = new Leaves();
       broadTree(b, leaves, tree, CROWNS[tree.kind], i + 1);
-      meshes.push(leaves.mesh(tree.kind === "rain" ? rain : broad, `leaves:${i}`));
+      meshes.push(
+        leaves.mesh(tree.kind === "rain" || tree.kind === "lime" ? rain : broad, `leaves:${i}`),
+      );
     }
     if (tree.kind === "palm") b.pillar(tree.x, 0, tree.z, 0.24, tree.height);
   });

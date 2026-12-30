@@ -255,7 +255,7 @@ export function facadeMaterial(grime: Texture): MeshPhysicalNodeMaterial {
         // Curtain walls differ by whole storeys more than from pane to pane.
         .add(bent.mul(gloss).mul(0.1))
         // Here and there a blind is down behind the glass.
-        .add(step(0.965, luck).mul(gloss).mul(0.25)),
+        .add(step(0.965, luck).mul(gloss).mul(0.07)),
     )
     // The sill panel of every storey is a shade darker than the pane above it.
     .mul(float(1).sub(pulse(y.div(h).add(0.02), float(0.24), dv.div(h)).mul(curtain).mul(0.26)));

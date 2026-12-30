@@ -13,7 +13,7 @@ type Look = Patch | false | ((h: IBuilding) => Patch | false);
 export const FINANCIAL = glaze(1.5, 4.2, 1, 0.87, 1, 0.03, 1, 0.84, 0x4a8fc0);
 const financialDark = glaze(1.5, 4.2, 1, 0.87, 1, 0.03, 1, 0.8, 0x2c5876);
 /** The same where it faces its neighbours and not the sky. */
-export const FINANCIAL_DEEP = glaze(1.5, 4.2, 1, 0.87, 1, 0.03, 1, 0.6, 0x1d4263);
+export const FINANCIAL_DEEP = glaze(1.5, 4.2, 1, 0.87, 1, 0.03, 1, 0.52, 0x1d3a56);
 const lattice = glaze(1.5, 2.1, 0.86, 0.8, 1, 0.06, 1, 0.7, 0x5f879c);
 const balconies = glaze(4.4, 3.5, 0.97, 0.76, 3, 0.04, 0.7, 0.7, 0x2c5876, 0.05);
 // The 3.5 m return at the join is less than half a bay, leaving a solid concrete rib.
@@ -60,7 +60,7 @@ const pinstripe = glaze(3.2, 4, 0.42, 0.98, 1, 0.04, 0, 0.8, 0x39485a);
 const granite = glaze(4.4, 3.95, 0.92, 0.46, 3, 0.05, 0, 0.6, 0x4a5750);
 const whiteBand = glaze(6, 4, 1, 0.42, 4, 0.035, 0, 0.85, 0x3d5266);
 const reclad = glaze(1.6, 4, 0.94, 0.8, 1, 0.05, 1, 0.55, 0x566a7a);
-export const LINES = glaze(3, 4.4, 1, 0.94, 2, 0.005, 0.84, 0.48, 0x34363c);
+export const LINES = glaze(3, 4.4, 1, 0.94, 2, 0.05, 1, 0.3, 0x2c323e);
 export const STAMFORD = glaze(5, 3, 0.7, 0.55, 3, 0.055, 0, 0.25, 0x27353d);
 const gold = glaze(3.4, 3.5, 0.9, 0.66, 2, 0.05, 0, 0.85, 0x9a8a60);
 const silver = glaze(1.5, 4.1, 0.9, 0.76, 1, 0.05, 1, 0.9, 0x7d97a4);
@@ -87,7 +87,7 @@ const officeGlass = glaze(1.5, 4, 0.94, 0.7, 1, 0.05, 1, 0.88, 0x5b7484);
 export const RAFFLES = glaze(8, 4, 1, 0.3, 1, 0, 1, 0.12, 0x3a4142);
 export const RAFFLES_CROWN = glaze(8, 4, 1, 0.3, 1, 0, 1, 0.1, 0x596062);
 export const LOUNGE = glaze(5, 4, 1, 0.97, 3, 0.065, 0, 0.2, 0x4a5262);
-export const BLUE_BANDS = glaze(6, 5.2, 1, 0.52, 4, 0.02, 0, 0.7, 0x356488);
+export const BLUE_BANDS = glaze(6, 4.62, 1, 0.58, 4, 0.02, 0, 0.6, 0x2d526c);
 const battery = glaze(6, 3.9, 0.84, 0.4, 4, 0.04, 0, 0.66, 0x55706c);
 export const TRIPLES = glaze(4.2, 4.1, 0.68, 0.75, 3, 0.2, 0, 0.45, 0x30363b);
 const sailWest = glaze(3.2, 3.4, 0.95, 0.86, 2, 0.06, 0.7, 0.72, 0x6a8686, 0.08);
