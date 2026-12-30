@@ -1,6 +1,6 @@
 # Where the uwu bird stands, and what comes next
 
-Milestone 2, 30 December 2026. The invented town is gone: the game now plays in the real Marina Bay and business
+Milestone 3, 30 December 2026: the skyline drawn again from photographs, with its real names and logos. The invented town is gone: the game now plays in the real Marina Bay and business
 district, from OpenStreetMap and at true scale. It can be played from title to ending. If there is a `HANDOFF.local.md` beside this
 file, read it too: it holds what belongs to one computer only and is not in git.
 
@@ -11,6 +11,7 @@ C++ post-processing, bootstrapped with ThreeNative.
 
 Since 30 December: the place must be the real Singapore, researched, from OpenStreetMap, with the landmarks sculpted to be
 exact; 60 pictures a second and photorealistic, without visible losses; the business district and the bay are enough.
+They must match real life to at least 95 in 100, and the famous buildings carry their real logos.
 
 ## Works, and how it was checked
 | What | Check |
@@ -53,7 +54,12 @@ exact; 60 pictures a second and photorealistic, without visible losses; the busi
 - A real, visible window; other browsers; screens sharper than full HD (at 3840x2160 it ran at about 17 before the last speed-up).
 
 ## Known faults
-- Buildings that are not landmarks have the right outline and height, but a facade picked from sixteen patterns, not their own.
+- **The likeness is not at 95 yet.** An independent judge with eight photographs beside the game's own pictures gave 59 in 100
+  before the last three rounds of work (new facades, logos, roads, trees). It has not been judged again since.
+- The speed has not been measured again since the skyline was redrawn. Once a session there was a halt of about two seconds.
+- Known gaps against the photographs: rain trees too dense and too domed, One Fullerton's roof line, some tower colours,
+  the far shore. Clifford Centre and the Float stand as they were before their rebuilding; two towers still being built are shown finished.
+- Behind the famous towers, buildings have the right outline and height, but a facade picked from patterns, not their own.
 - Some small park buildings and kiosks look like little white offices.
 - A bridge's deck climbs by rule, since the map holds no heights for it.
 - At 94 km/h along the whole map the graphics chip finishes about 4 in 100 pictures late (was 15); the game itself is late
@@ -64,7 +70,7 @@ exact; 60 pictures a second and photorealistic, without visible losses; the busi
 
 ## Next, in this order
 1. Let a person play it and listen. Tune the beat, the mouse and the slippers by what they say.
-2. More buildings of the business district by name (`SEEN` in `src/render/city/towers.ts`), the small park buildings.
+2. Judge the likeness again, view by view, and mend the worst first. Measure the speed on a quiet computer.
 3. Ideas not asked for by the user, so only on their yes: the crow's nest and the egg.
 
 ## Commands
