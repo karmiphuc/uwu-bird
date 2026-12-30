@@ -211,3 +211,114 @@ export const lid = (
     [],
     down,
   );
+
+/** A roof with two slopes (or a round one) and white fronts at its ends; its ridge runs along local X. */
+export function gable(
+  b: City,
+  x: number,
+  z: number,
+  yaw: number,
+  long: number,
+  wide: number,
+  y: number,
+  rise: number,
+  tile: number,
+  wall: number,
+  round = false,
+  cover: SurfaceKey = "roof",
+): void {
+  const [l, w, n] = [long / 2, wide / 2, round ? 12 : 2];
+  const r = (w * w + rise * rise) / (2 * rise);
+  const high = (t: number): number =>
+    round ? Math.sqrt(Math.max(0, r * r - (t * w) ** 2)) - r + rise : rise * (1 - Math.abs(t));
+  b.at(x, 0, z, yaw, () => {
+    for (let i = 0; i < n; i += 1) {
+      const [t0, t1] = [-1 + (2 * i) / n, -1 + (2 * (i + 1)) / n];
+      const [h0, h1] = [high(t0), high(t1)];
+      b.face(
+        round ? "plain" : cover,
+        V(-l, y + h0, t0 * w),
+        V(0, h1 - h0, (t1 - t0) * w),
+        V(long, 0, 0),
+        tile,
+        true,
+      );
+      for (const s of [-1, 1]) {
+        const [a, c, ha, hc] = s < 0 ? [t0, t1, h0, h1] : [t1, t0, h1, h0];
+        b.quad(
+          "plaster",
+          [
+            V(s * l, y, a * w),
+            V(s * l, y, c * w),
+            V(s * l, y + hc, c * w),
+            V(s * l, y + ha, a * w),
+          ],
+          [
+            [a * 2, 0],
+            [c * 2, 0],
+            [c * 2, hc / 3],
+            [a * 2, ha / 3],
+          ],
+          wall,
+          // The strip ends in a point: its corners cannot tell which way it looks.
+          Array.from({ length: 4 }, () => V(s, 0, 0)),
+        );
+        b.bar("plain", V(s * l, y + h0, t0 * w), V(s * l, y + h1, t1 * w), 0.32, wall, 5);
+      }
+    }
+    for (const s of [-1, 1]) b.bar("plain", V(s * l, y, -w), V(s * l, y, w), 0.3, wall, 5);
+    for (let k = 0; k < 3; k += 1)
+      b.solid(0, y + (k * rise) / 3, 0, long, rise / 3, wide * (1 - (k + 0.4) / 3.2));
+  });
+}
+/** A wall of round arches from `p` to `q`, dark behind. */
+export function arcade(
+  b: City,
+  p: readonly [number, number],
+  q: readonly [number, number],
+  y0: number,
+  y1: number,
+  bay: number,
+  color: number,
+): void {
+  const long = Math.hypot(q[0] - p[0], q[1] - p[1]);
+  const n = Math.max(1, Math.round(long / bay));
+  const w = long / n;
+  const a = w * 0.41;
+  const top = y1 - 0.9;
+  const rise = Math.min(a, (top - y0) * 0.6);
+  b.at(p[0], 0, p[1], Math.atan2(p[1] - q[1], q[0] - p[0]), () => {
+    const piece = (x0: number, x1: number, h0: number, h1: number): void =>
+      b.quad(
+        "plaster",
+        [V(x0, h0, 0), V(x1, h1, 0), V(x1, y1, 0), V(x0, y1, 0)],
+        [
+          [x0 / 3, h0 / 3],
+          [x1 / 3, h1 / 3],
+          [x1 / 3, y1 / 3],
+          [x0 / 3, y1 / 3],
+        ],
+        color,
+      );
+    for (let i = 0; i < n; i += 1) {
+      const m = (i + 0.5) * w;
+      const arch = Array.from({ length: 13 }, (_, k): [number, number] => {
+        const e = (k / 12) * Math.PI;
+        return [m - Math.cos(e) * a, top - rise + Math.sin(e) * rise];
+      });
+      piece(i * w, m - a, y0, y0);
+      piece(m + a, (i + 1) * w, y0, y0);
+      arch.slice(1).forEach(([x, h], k) => {
+        const [ox, oh] = arch[k] as [number, number];
+        piece(ox, x, oh, h);
+      });
+      b.tube(
+        "plain",
+        [V(m - a, y0, 0), ...arch.map(([x, h]) => V(x, h, 0)), V(m + a, y0, 0)],
+        0.16,
+        5,
+        color,
+      );
+    }
+  });
+}

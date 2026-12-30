@@ -152,7 +152,7 @@ export function leafMaterial(map: Texture, through: number, cut = 0.4): MeshPhys
   const material = new MeshPhysicalNodeMaterial({
     alphaTest: cut,
     // Tropical leaves in the sun are deep olive; the pictures are brighter than that.
-    color: 0x86946f,
+    color: 0x958f7a,
     map,
     roughness: 1,
     side: DoubleSide,

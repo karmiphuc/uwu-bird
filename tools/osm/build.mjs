@@ -391,6 +391,7 @@ const blocked = (x, z) => { const [i, j] = [Math.floor((x - LAND.x) * 4), Math.f
 const trees = [];
 const near = new Map();
 const plant = (x, z, kind, gap) => {
+  if (x > -180 && x < -85 && z > 185 && z < 310) kind = 2; // the great dark crowns behind Clifford Square
   if (x > 380 && x < 575 && z > -190 && z < -90) return; // the Float's stage is a football pitch
   if (cell(maps.water, x, z) > -1.6 || cell(maps.road, x, z) > -0.9 || blocked(x, z)) return;
   const [i, j] = [Math.floor(x / 10), Math.floor(z / 10)];
@@ -401,6 +402,7 @@ const plant = (x, z, kind, gap) => {
 const kindOf = (t, x, z) => (/arecaceae|palm|roystonea/i.test(`${t.genus} ${t.species} ${t["leaf_type"]} ${t.taxon}`) ? 1 : /samanea|rain/i.test(`${t.genus} ${t.species} ${t.name}`) ? 2 : hash(x, z) < 0.2 ? 2 : 0);
 for (const e of things) if (e.type === "node" && e.tags?.natural === "tree") { const [x, z] = xz(e); plant(x, z, kindOf(e.tags, x, z), 2.5); }
 const mapped = trees.length / 3;
+for (let x = -118; x < -84; x += 11) for (let z = 205; z < 300; z += 11) plant(x + hash(x, z) * 4, z + hash(z, x) * 4, 2, 7);
 const along = (pts, step, off, use) => { let carry = 0; for (let i = 1; i < pts.length; i += 1) { const [a, b] = [pts[i - 1], pts[i]]; const len = Math.hypot(b[0] - a[0], b[1] - a[1]); for (let s = step - carry; s < len; s += step) { const t = s / len; use(a[0] + (b[0] - a[0]) * t - ((b[1] - a[1]) / len) * off, a[1] + (b[1] - a[1]) * t + ((b[0] - a[0]) / len) * off); } carry = (carry + len) % step; } };
 for (const e of things) if (e.tags?.natural === "tree_row") along(line(e), 8, 0, (x, z) => plant(x, z, kindOf(e.tags, x, z), 5));
 for (const e of roads) if (["trunk", "primary", "secondary", "tertiary", "unclassified", "residential"].includes(e.tags.highway)) for (const s of [-1, 1]) along(line(e), 9.5, s * (widthOf(e.tags) / 2 + 2.6), (x, z) => plant(x, z, hash(x, z) < 0.3 ? 2 : 0, 7.5));

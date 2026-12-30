@@ -10,10 +10,12 @@ import {
   type Outline,
   TAU,
   V,
+  arcade,
   around,
   ease,
   front,
   fronts,
+  gable,
   lid,
   middle,
   mix,
@@ -22,12 +24,13 @@ import {
   skin,
   walls,
 } from "./shapes.js";
+import { NICHES, SMOKE } from "./looks.js";
 import { inset } from "./towers.js";
 
 type P2 = readonly [number, number];
 const HALF = Math.PI / 2;
-const GRANITE = 0xd8d5cb;
-const TILE = 0xe08a60;
+const GRANITE = 0xbfb8a8;
+const TILE = 0xd07a54;
 const grow = (ring: Outline, d: number): Outline => inset(ring as P2[], -d);
 
 /** The lion with the fish's body, `k` times 8.6 m high, looking along local +Z. */
@@ -413,7 +416,7 @@ function fullertonHotel(b: City): void {
   b.prism(ring, 0, base - 0.2);
   b.prism(core, base - 0.2, top);
   fronts(b, ring, 0, 1.1, 15, 400, 1.1, 0xb9b5ab);
-  fronts(b, ring, 1.1, base - 0.9, 12, 5, 4.9, 0xcfcbc0);
+  fronts(b, ring, 1.1, base - 0.9, 12, 5, 4.9, 0xb9b2a2);
   band(b, grow(ring, 1.9), base - 0.9, base - 0.3, GRANITE);
   for (const [i, p] of ring.entries()) {
     const q = ring[(i + 1) % ring.length] as P2;
@@ -439,7 +442,7 @@ function fullertonHotel(b: City): void {
       GRANITE,
     );
   band(b, grow(ring, 1.8), top - 0.6, top + 1, GRANITE);
-  band(b, grow(ring, 2.3), top + 1, top + 1.5, 0xe2dfd6);
+  band(b, grow(ring, 2.3), top + 1, top + 1.5, 0xccc6b8);
   // Above the cornice the plan is simpler.
   const upper = outward([
     [-200, 56],
@@ -458,12 +461,15 @@ function fullertonHotel(b: City): void {
     [-175, 128],
     [-199, 78],
   ]);
-  fronts(b, upper, top + 1.5, top + 5, 9, 3.4, 3.5, GRANITE);
-  band(b, grow(upper, 0.9), top + 5, top + 5.5, 0xe2dfd6);
-  b.prism(upper, top + 1.5, top + 5.5);
+  // Three plain storeys carry the eaves to the 36.6 m the walls really have.
+  const eaves = top + 12;
+  fronts(b, upper, top + 1.5, eaves, 9, 3.4, 3.5, GRANITE);
+  band(b, grow(upper, 0.9), eaves, eaves + 0.5, 0xccc6b8);
+  b.prism(upper, top + 1.5, eaves + 0.5);
   const inner = inset(upper as P2[], 4.2);
-  skirt(b, grow(upper, 0.6), top + 5.5, inner, top + 9.4, TILE);
-  for (let s = 0; s < 4; s += 1) b.prism(inset(upper as P2[], s * 1.05), top + 5.5, top + 6.2 + s);
+  skirt(b, grow(upper, 0.6), eaves + 0.5, inner, eaves + 4.4, TILE);
+  for (let s = 0; s < 4; s += 1)
+    b.prism(inset(upper as P2[], s * 1.05), eaves + 0.5, eaves + 1.2 + s);
   // Dormers in the tiles.
   upper.forEach((p, i) => {
     const q = upper[(i + 1) % upper.length] as P2;
@@ -473,7 +479,7 @@ function fullertonHotel(b: City): void {
       const t = (k + 0.5) / n;
       b.at(
         mix(p[0], q[0], t),
-        top + 5.9,
+        eaves + 0.9,
         mix(p[1], q[1], t),
         Math.atan2(-(q[1] - p[1]), q[0] - p[0]),
         () => {
@@ -481,21 +487,21 @@ function fullertonHotel(b: City): void {
           b.panel("windows", 0, 0.85, -0.24, 1.3, 1.2, windowCell(k + i), {
             color: 0x9aa0a0,
           });
-          b.box("concrete", 0, 1.7, -1.25, 2.1, 0.18, 2.6, { color: 0xe2dfd6 });
+          b.box("concrete", 0, 1.7, -1.25, 2.1, 0.18, 2.6, { color: 0xccc6b8 });
         },
       );
     }
   });
-  const white = 0xf4f2ec;
-  fronts(b, inner, top + 9, top + 16, 6, 4, 3.5, white);
-  band(b, grow(inner, 0.7), top + 16, top + 16.5, white);
+  const white = 0xddd9cd;
+  fronts(b, inner, eaves + 4, eaves + 11, 6, 4, 3.5, white);
+  band(b, grow(inner, 0.7), eaves + 11, eaves + 11.5, white);
   const last = inset(inner as P2[], 5);
-  fronts(b, last, top + 16.5, top + 20, 9, 3.4, 3.5, white);
-  band(b, grow(last, 0.6), top + 20, top + 20.5, white);
-  b.prism(inner, top + 5.5, top + 16);
-  b.prism(last, top + 16, top + 20);
+  fronts(b, last, eaves + 11.5, eaves + 15, 9, 3.4, 3.5, white);
+  band(b, grow(last, 0.6), eaves + 15, eaves + 15.5, white);
+  b.prism(inner, eaves + 0.5, eaves + 11);
+  b.prism(last, eaves + 11, eaves + 15);
   // The little lighthouse tower on the roof.
-  b.at(-161, top + 20.5, 48, 0.35, () => {
+  b.at(-161, eaves + 15.5, 48, 0.35, () => {
     b.box("plaster", 0, 0, 0, 7.5, 8, 7.5, { color: white });
     for (const yaw of [0, HALF, Math.PI, -HALF])
       for (const x of [-2, 0, 2])
@@ -538,11 +544,11 @@ function roomFront(b: City, which: 0 | 1, z0: number, z1: number, base: number, 
       );
       bays.forEach((x, bay) => {
         b.box("concrete", x, y + 2.22, 0.06, 2.9, 0.24, 0.16, {
-          color: 0xe6e3da,
+          color: 0xcfc9bb,
         });
         for (const s of [-1, 1])
           b.box("concrete", x + s * 1.33, y + 0.5, 0.05, 0.22, 1.74, 0.12, {
-            color: 0xe6e3da,
+            color: 0xcfc9bb,
           });
         const open = SLEEPER_WINDOWS.some(
           (w) => w.x === f.x && w.y === y && Math.abs(w.z - (f.from - x)) < 0.01,
@@ -583,7 +589,7 @@ function roomFront(b: City, which: 0 | 1, z0: number, z1: number, base: number, 
 function oneFullerton(b: City): void {
   b.district = "hero-one-fullerton";
   const ring = outward(outline("One Fullerton"));
-  fronts(b, ring, 0, 8, 0, 3, 4, 0x9db9be);
+  fronts(b, ring, 0, 8, SMOKE, 3, 4, 0x707b7e);
   b.prism(ring, 0, 8);
   b.at(-60.8, 0, 118, Math.atan2(-0.942, -0.334), () => {
     const [long, wide] = [170, 34];
@@ -600,10 +606,10 @@ function oneFullerton(b: City): void {
       return V(x, wave(u) + lift + (v - 0.5) ** 2 * 1.4, (0.5 - v) * 2 * w);
     };
     skin(b, "metal", (u, v) => at(Math.min(0.99999, u), v, 0.3), 90, 6, {
-      color: 0xc6ccce,
+      color: 0x8d979d,
     });
     skin(b, "metal", (u, v) => at(Math.min(0.99999, u), v, 0), 90, 6, {
-      color: 0x8b9294,
+      color: 0x6b7276,
       flip: true,
     });
     // The glass climbs to the roof between the storeys and the waves.
@@ -619,7 +625,7 @@ function oneFullerton(b: City): void {
           ),
         90,
         1,
-        { color: 0xaebfc2, front: [14, 49, 1] },
+        { color: 0x7f8b8e, front: [14, 49, 1] },
       );
     for (const v of [0, 1])
       b.tube(
@@ -1019,13 +1025,27 @@ function victoria(b: City): void {
   const ring = outward(outline("Victoria Theatre and Concert Hall"));
   const white = 0xf3f1ea;
   fronts(b, ring, 0, 6.5, 12, 4, 6.5, white);
-  fronts(b, ring, 6.5, 14.5, 9, 3.6, 8, white);
+  fronts(b, ring, 6.5, 14.5, NICHES, 3.6, 8, white);
   band(b, grow(ring, 0.5), 6.2, 6.7, 0xfbf9f3, false);
   band(b, grow(ring, 0.9), 14.5, 15.3, 0xfbf9f3, false);
   b.prism(ring, 0, 15.3);
   const yaw = -0.607;
-  hipped(b, -319, -178.5, yaw, 56, 20, 15.3, 5.5, TILE);
-  hipped(b, -337, -150.5, yaw, 48, 22, 15.3, 5.5, TILE);
+  // Two halls side by side: a high roof over each, a pointed front at every end, and round
+  // fronts over the two bays that step out toward the Padang.
+  b.at(-319, 0, -178.5, yaw, () => {
+    for (const [x, z, long, wide, rise] of [
+      [1, -6.6, 40, 18, 6.6],
+      [1, 34, 44, 25, 7],
+      [1.6, -6.6, 62, 13, 4.2],
+      [1.3, 34, 62, 14, 4.2],
+    ] as const)
+      gable(b, x, z, 0, long, wide, 15.3, rise, TILE, white);
+    for (const x of [-18, 21]) {
+      gable(b, x, -21.6, HALF, 2.6, 10, 15.3, 4.4, white, white, true);
+      gable(b, x, -15, HALF, 11, 7.6, 15.3, 3, TILE, white);
+    }
+    gable(b, 21, 49, HALF, 7, 9, 15.3, 3.4, TILE, white);
+  });
   b.at(-307, 0, -153, yaw, () => {
     b.box("plaster", 0, 0, 0, 8.6, 33, 8.6, { color: white });
     for (const y of [15.5, 23, 31.5])
@@ -1287,33 +1307,79 @@ function cathedral(b: City): void {
 function cliffordPier(b: City): void {
   b.district = "hero-clifford";
   const ring = outward(outline("Clifford Pier"));
-  const cream = 0xf0eadc;
-  fronts(b, ring, 0, 7, 12, 4.6, 7, cream);
-  band(b, grow(ring, 0.8), 7, 7.7, 0xfaf6ec, false);
-  b.prism(ring, 0, 7.7);
-  hipped(b, -108, 323.2, -0.03, 80, 25, 7.7, 5.2, 0xb8747c);
-  hipped(b, -108, 323.2, -0.03, 60, 8, 11.6, 2.6, 0xb8747c);
-  // The round lighthouse restaurant on the roof of the customs house.
-  const light = outward(outline("Clifford Pier Lighthouse"));
-  const [x, z] = middle(light);
-  fronts(b, light, 0, 16, 9, 2.2, 4, 0xf5f3ec);
-  b.lathe(
-    "plaster",
-    x,
-    z,
-    [
-      [4.6, 16],
-      [4.6, 16.6],
-      [3, 16.7],
-      [3, 19],
-      [3.4, 19.1],
-      [0.2, 21],
-      [0, 21.01],
-    ],
-    24,
-    0xf5f3ec,
-  );
-  b.pillar(x, 0, z, 4.4, 20);
+  const white = 0xf0ece2;
+  const salmon = 0xc4685e;
+  fronts(b, inset(ring as P2[], 0.9), 0, 6.6, SMOKE, 1.6, 6.6, 0x4a5052, true);
+  ring.forEach((p, i) => {
+    const q = ring[(i + 1) % ring.length] as P2;
+    arcade(b, p, q, 0, 7, 5.4, white);
+  });
+  band(b, grow(ring, 0.7), 7, 7.8, 0xe4dfd4, false);
+  lid(b, "concrete", inset(ring as P2[], 0.3), 7.83, 0x7a7876);
+  b.prism(ring, 0, 7.8);
+  // The long hall stands higher than its aisles; its white front looks over the bay.
+  b.at(-108, 0, 323.2, -0.03, () => {
+    b.box("plaster", 1, 7.8, -1.2, 76, 1.2, 15, { color: white, skip: "yY" });
+    b.solid(1, 7.8, -1.2, 76, 1.2, 15);
+    gable(b, 1, -1.2, 0, 78, 17, 8.9, 5, salmon, white, false, "metal");
+    gable(b, 41.4, -1.2, 0, 0.9, 25, 7.8, 6.6, white, white);
+    b.bar("plain", V(41.4, 14, -1.2), V(41.4, 19, -1.2), 0.07, white, 5);
+  });
+  // The slim white control tower of the customs house, and its cab of glass.
+  const [x, z] = middle(outward(outline("Clifford Pier Lighthouse")));
+  const turn = (key: "plaster" | "glass", color: number, ...at: P2[]): void =>
+    b.lathe(key, x, z, at, 8, color);
+  turn("plaster", 0xf5f3ec, [2.1, 0], [1.8, 13], [3.6, 14], [3.6, 14.9]);
+  turn("glass", 0x55666c, [3.4, 14.9], [3.8, 17]);
+  turn("plaster", 0xf5f3ec, [4.4, 17], [4.4, 17.5], [0, 18]);
+  b.pillar(x, 0, z, 2, 14);
+  b.pillar(x, 14, z, 4.2, 4);
+}
+
+/** The clubhouse on the Padang: tiled roofs in three tiers between two low terraces. */
+function cricketClub(b: City): void {
+  b.district = "hero-cricket";
+  const cream = 0xe6dfcf;
+  const tile = 0xc8704e;
+  b.at(-264, 0, -234, -0.518, () => {
+    const block = (x0: number, z0: number, x1: number, z1: number, top: number): Outline => {
+      const ring = outward([
+        [x0, z0],
+        [x1, z0],
+        [x1, z1],
+        [x0, z1],
+      ]);
+      fronts(b, ring, 0, top, 12, 3.4, top > 7 ? top / 2 : top, cream);
+      b.prism(ring, 0, top);
+      return ring;
+    };
+    for (const [x0, x1] of [
+      [-43, -18],
+      [9, 36],
+    ] as const) {
+      const ring = block(x0, -11.5, x1, 6.6, 5.4);
+      band(b, grow(ring, 0.5), 5.2, 5.6, 0xd6d0c2, false);
+      band(b, grow(ring, 0.15), 5.6, 6.3, 0xd6d0c2);
+      lid(b, "concrete", inset(ring as P2[], 0.4), 6.33, 0x7d6558);
+      // Green blinds under a lean-to of tin.
+      const [m, long] = [(x0 + x1) / 2, x1 - x0 - 4];
+      b.box("plain", m, 2, -14, long, 2.1, 0.12, { color: 0x2c5145 });
+      b.face("metal", V(m - long / 2, 4.1, -14.3), V(0, 1, 2.9), V(long, 0, 0), 0xa9aba6);
+      for (let k = 0; k <= 5; k += 1)
+        b.box("plain", x0 + 2 + (long * k) / 5, 0, -14, 0.2, 4.1, 0.2, { color: 0x2c5145 });
+    }
+    block(-18, -4, 12, 18, 10);
+    block(-21.4, 2.4, -18, 11.6, 10);
+    gable(b, -19, 7, 0, 5, 9.8, 10, 2.8, tile, cream);
+    // The veranda toward the pitch.
+    for (let k = 0; k <= 6; k += 1)
+      b.box("plain", -17.6 + k * 4.4, 0, -9.4, 0.3, 5.6, 0.3, { color: 0x35564a });
+    b.box("plain", -4.4, 3.6, -9.4, 26.4, 1.7, 0.1, { color: 0x2c5145 });
+    b.face("roof", V(-18.4, 5.5, -10.4), V(0, 2.6, 6.6), V(28, 0, 0), tile, true);
+    hipped(b, -3, 7, 0, 34, 25, 10, 5, tile);
+    b.box("plaster", -3, 12, 7, 20, 1.8, 10, { color: cream, skip: "yY" });
+    gable(b, -3, 7, 0, 23, 12.6, 13.6, 3.8, tile, cream);
+  });
 }
 
 export function buildCivic(b: City): void {
@@ -1328,4 +1394,5 @@ export function buildCivic(b: City): void {
   victoria(b);
   cathedral(b);
   cliffordPier(b);
+  cricketClub(b);
 }
