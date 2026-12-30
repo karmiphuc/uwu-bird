@@ -58,7 +58,7 @@ export function mirrored(object: Object3D): void {
 /** The jet: thousands of drops thrown from the mouth, drawn as streaks along their flight. A close
  * rope at first; the air tears it into white strands, then into fine drops as it falls. Every drop is a function of time. */
 function spray(): Mesh {
-  const [ROPE, STRANDS, DROPS, MIST] = [900, 26000, 44000, 420];
+  const [ROPE, STRANDS, DROPS, MIST] = [900, 26000, 44000, 900];
   const total = ROPE + STRANDS + DROPS + MIST;
   const seed = new Float32Array(total * 16);
   const kind = new Float32Array(total * 12);
@@ -81,7 +81,7 @@ function spray(): Mesh {
           ? [0.0095, 4, 0.36]
           : i < ROPE + STRANDS + DROPS
             ? [0.0036, 2.4, 0.42]
-            : [0.2, 1.7, 0.065];
+            : [0.22, 1.7, 0.09];
     for (let c = 0; c < 4; c += 1) {
       seed.set(r, (i * 4 + c) * 4);
       kind.set(look, (i * 4 + c) * 3);
@@ -132,7 +132,8 @@ function spray(): Mesh {
     .mul(pow(s.z, 0.8))
     .mul(mix(mix(float(0.78), float(1.15), fine), float(0.35), rope));
   // Small drops lose their speed to the air and hang behind.
-  const drag = float(1).sub(s.w.mul(s.w).mul(age).mul(fine.mul(0.35).add(0.35)));
+  const mist = step(0.1, look.x);
+  const drag = float(1).sub(s.w.mul(s.w).mul(age).mul(max(fine, mist).mul(0.5).add(0.35)));
   const speed = JET.reach / fall;
   const out = t.mul(speed).mul(drag);
   const aside = cos(around).mul(off);
@@ -149,11 +150,19 @@ function spray(): Mesh {
     .add(across.mul(at.x.mul(wide)))
     .add(flight.mul(at.y.mul(wide).mul(look.y)));
   const soft = saturate(float(1).sub(at.length()).mul(1.8));
-  const mist = step(0.1, look.x);
   material.opacityNode = soft
     .mul(look.z)
     .mul(mix(float(1), saturate(float(1).sub(age.mul(2.6))), rope))
-    .mul(mix(float(1), smoothstep(0.3, 0.7, age), mist));
+    .mul(
+      // Close by, single drops show; from across the bay they are a white veil.
+      mix(
+        float(1),
+        smoothstep(0.3, 0.7, age).mul(
+          smoothstep(20, 120, centre.distance(cameraPosition)).mul(0.8).add(0.2),
+        ),
+        mist,
+      ),
+    );
   const jet = new Mesh(g, material);
   jet.name = "fountain-jet";
   return jet;
