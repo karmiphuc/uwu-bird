@@ -12,6 +12,7 @@ import {
 } from "three";
 import {
   abs,
+  dot,
   float,
   mix,
   normalWorld,
@@ -104,6 +105,8 @@ interface ILook {
   readonly macro?: boolean;
   /** Strength of the reflection, 0..1. Lawns need little, or the low sun turns them white. */
   readonly gloss?: number;
+  /** 0..1: how far the sun has bleached the colour out of it. */
+  readonly fade?: number;
 }
 
 function stained(map: Texture | undefined, grime: Texture, look: ILook): MeshStandardNodeMaterial {
@@ -127,7 +130,12 @@ function stained(map: Texture | undefined, grime: Texture, look: ILook): MeshSta
   }
   const dirt = look.dirt ?? 0;
   const at = uv();
-  const near = map === undefined ? vec3(1, 1, 1) : texture(map, at).rgb;
+  const own = map === undefined ? vec3(1, 1, 1) : texture(map, at).rgb;
+  // Years of sun take the red out of clay and leave it light.
+  const near =
+    look.fade === undefined
+      ? own
+      : mix(own, vec3(dot(own, vec3(0.3, 0.6, 0.1))), look.fade).mul(1 + look.fade * 2);
   // The same picture again, larger and turned: from above no tile repeats.
   const broad = vec2(at.x.mul(0.21).sub(at.y.mul(0.08)), at.y.mul(0.21).add(at.x.mul(0.08)));
   const base =
@@ -263,6 +271,7 @@ export function createSurfaces(t: CityTextures) {
     marble: surface(
       stained(t["bay-plaster.webp"], grime, {
         bump: 0.4,
+        fade: 0.16,
         gloss: 0.15,
         normal: t["bay-plaster-normal.webp"],
         roughness: 0.92,
@@ -311,7 +320,8 @@ export function createSurfaces(t: CityTextures) {
       stained(t["tex-roof-tiles.webp"], grime, {
         bump: 1.2,
         normal: t["tex-roof-tiles-normal.webp"],
-        color: 0xf0fff0,
+        color: 0xf6e0f4,
+        fade: 0.45,
         roughness: 0.8,
         dirt: 0.8,
       }),

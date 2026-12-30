@@ -53,7 +53,7 @@ export function mirrored(object: Object3D): void {
 /** The jet: thousands of drops thrown from the mouth, drawn as streaks along their flight. A close
  * rope at first; the air tears it into white strands, then into fine drops as it falls. Every drop is a function of time. */
 function spray(): Mesh {
-  const [ROPE, STRANDS, DROPS, MIST] = [700, 9000, 22000, 240];
+  const [ROPE, STRANDS, DROPS, MIST] = [700, 12000, 22000, 420];
   const total = ROPE + STRANDS + DROPS + MIST;
   const seed = new Float32Array(total * 16);
   const kind = new Float32Array(total * 12);
@@ -73,10 +73,10 @@ function spray(): Mesh {
       i < ROPE
         ? [0.05, 5, 0.24]
         : i < ROPE + STRANDS
-          ? [0.0095, 3, 0.42]
+          ? [0.0095, 4.2, 0.42]
           : i < ROPE + STRANDS + DROPS
             ? [0.0042, 2.6, 0.5]
-            : [0.17, 1.7, 0.06];
+            : [0.2, 1.7, 0.065];
     for (let c = 0; c < 4; c += 1) {
       seed.set(r, (i * 4 + c) * 4);
       kind.set(look, (i * 4 + c) * 3);
@@ -180,7 +180,7 @@ export function createWater(
   // The river carries silt; the bay is deep and green.
   const river = float(1).sub(smoothstep(-160, 20, p.x));
   material.colorNode = mix(
-    mix(vec3(0.05, 0.082, 0.05), vec3(0.075, 0.108, 0.066), drift),
+    mix(vec3(0.053, 0.077, 0.052), vec3(0.079, 0.1, 0.069), drift),
     mix(vec3(0.062, 0.058, 0.031), vec3(0.08, 0.075, 0.042), drift),
     river,
   );

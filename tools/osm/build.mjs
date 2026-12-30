@@ -426,8 +426,10 @@ const bridges = dense.map(({ e, foot, pts }) => {
   if (foot && !overWater) { return pts.length > 3 ? { f: 1, n: e.tags.name ?? "", w: 3, p: pts.flatMap(([x, z]) => [r1(x), 5.6, r1(z)]) } : undefined; }
   // Esplanade Drive leaves the bank high: the walk by the bay passes under it.
   const steep = e.tags.name === "Esplanade Drive";
-  const cap = steep ? 5.6 : (CAP[e.tags.highway] ?? 4.5);
-  return { ...(foot ? { f: 1 } : {}), n: e.tags.name ?? "", w: r1(widthOf(e.tags)), p: pts.flatMap((p) => { const far = reach.get(nodeKey(p)) ?? 400; const h = far * (steep ? 0.115 : 0.045); return [r1(p[0]), Math.round(100 * cap * Math.tanh(h / cap)) / 100, r1(p[1])]; }) };
+  // The Jubilee Bridge climbs to well over five metres in the middle, measured on a photograph.
+  const jubilee = e.tags.name === "Jubilee Bridge";
+  const cap = steep ? 5.6 : jubilee ? 7.5 : (CAP[e.tags.highway] ?? 4.5);
+  return { ...(foot ? { f: 1 } : {}), n: e.tags.name ?? "", w: r1(widthOf(e.tags)), p: pts.flatMap((p) => { const far = reach.get(nodeKey(p)) ?? 400; const h = far * (steep ? 0.115 : jubilee ? 0.075 : 0.045); return [r1(p[0]), Math.round(100 * cap * Math.tanh(h / cap)) / 100, r1(p[1])]; }) };
 }).filter(Boolean);
 
 // ---- road paint: a centre line for every two-way street, lane lines for the wide ones ------------------

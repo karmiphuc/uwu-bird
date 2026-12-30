@@ -432,6 +432,8 @@ function lamps(b: City): void {
     if (!inTown(x, z) || isWater(x, z) || isRoad(x, z) || !open(x, z) || !free(x, z, 2.2)) return;
     // No lamp post before the Merlion's face.
     if (Math.hypot(x - MERLION.x, z - MERLION.z) < 16) return;
+    // A photograph of the bay from the Esplanade side shows none here either.
+    if (Math.hypot(x - 347, z + 184) < 12) return;
     if (taken.some((t) => Math.hypot(t[0] - x, t[1] - z) < 14)) return;
     if (
       FULLERTON.fronts.some(
@@ -762,9 +764,9 @@ function landings(b: City): void {
   b.district = "near-landing";
   b.at(3.9, 0, 42.6, Math.atan2(-0.94, -0.34), () => {
     // White louvred walls under a deep flat edge, a door in the narrow end.
-    b.box("plaster", 0, 0, 0, 13, 3.1, 3, { color: 0xc9cac4 });
-    b.box("metal", 0, 2.95, 0, 14.4, 0.12, 4.4, { color: 0xb4b7b6 });
-    b.box("metal", 0, 3.07, 0, 13.6, 0.5, 3.6, { color: 0xd2d4d2 });
+    b.box("plaster", 0, 0, 0, 13, 3.1, 3, { color: 0xe6e5de });
+    b.box("metal", 0, 2.95, 0, 14.4, 0.12, 4.4, { color: 0xd6d8d6 });
+    b.box("metal", 0, 3.07, 0, 13.6, 0.5, 3.6, { color: 0xeceeec });
     b.box("plain", 4.6, 3.62, -1.2, 3.4, 0.5, 0.16, { color: 0xb02a2e });
     const slat = { color: 0xdfe1dd };
     for (const s of [-1, 1]) {

@@ -288,10 +288,10 @@ function pitched(b: City, r: Ring, h: IBuilding, planes: readonly Slope[]): void
   const pale = h.rc !== undefined && (h.rc & 0xff) > 0xb0;
   const key = !pale && (h.old === 1 || h.r === 2 || (h.r === 3 && h.t < 40)) ? "roof" : "metal";
   const color =
-    h.rc ??
-    (key === "roof"
-      ? ([0xb06c42, 0xa45f3a, 0x96573a][Math.floor(rand(h.t, r.length) * 3)] as number)
-      : 0xb9c0c2);
+    // The map says "red" of every clay roof; their real colours run from orange to brown.
+    key === "roof"
+      ? ([0xd08a50, 0xc27c48, 0xab6c48][Math.floor(rand(h.t, r.length) * 3)] as number)
+      : (h.rc ?? 0xb9c0c2);
   planes.forEach((a, i) => {
     let part = r;
     planes.forEach((c, j) => {

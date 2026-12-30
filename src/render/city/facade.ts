@@ -147,9 +147,16 @@ export function facadeMaterial(grime: Texture): MeshPhysicalNodeMaterial {
   const px = fract(x).div(w).mul(panes);
   const bars = pulse(px.add(a.a.mul(0.5)), a.a, du.div(w).mul(panes));
   // One number for each pane; far away, where a pane is less than a pixel, its average.
-  const far = smoothstep(0.35, 1.1, max(du, dv));
-  const roomU = floor(x);
-  const roomV = floor(y);
+  // A room behind a window is one unit; a curtain wall is cut into single panes, two to a storey.
+  const curtain = step(0.5, gloss).mul(float(1).sub(lobby));
+  const far = smoothstep(
+    0.35,
+    1.1,
+    max(du.mul(mix(float(1), panes, curtain)), dv.mul(curtain.add(1))),
+  );
+  const roomU = floor(x).add(floor(px).div(panes).mul(curtain));
+  const half = floor(fract(y).mul(2)).mul(0.5).mul(curtain);
+  const roomV = floor(y).add(half);
   const shut = step(hash(roomU, roomV, 8.3), c.b.sub(0.002)).mul(float(1).sub(lobby));
   const open = pulse(x, w, du)
     .mul(pulse(y, h, dv))
@@ -192,12 +199,17 @@ export function facadeMaterial(grime: Texture): MeshPhysicalNodeMaterial {
   const mirrored = smoothstep(0.62, 0.82, c.g).mul(float(1).sub(lobby));
   const askew = hash(roomU, roomV, 3.1).sub(0.5).mul(float(1).sub(far));
   // Whole storeys of glass hang askew together, so the picture in them is ragged from afar too.
-  const bent = hash(roomV, kind, 4.7).sub(0.5).mul(float(1).sub(far));
+  const bent = hash(floor(y), kind, 4.7).sub(0.5).mul(float(1).sub(far));
   // Each pane is flat and shows one bit of the street, so the mirrored skyline runs in steps of whole
   // panes: metres along the wall and up it, taken at the middle of the pane.
   const [along, high] = [
     roomU.mul(c.a.mul(10)),
-    positionWorld.y.sub(fract(y).sub(0.5).mul(row(2).a.mul(10))),
+    positionWorld.y.sub(
+      fract(y)
+        .sub(half)
+        .sub(mix(float(0.5), float(0.25), curtain))
+        .mul(row(2).a.mul(10)),
+    ),
   ];
   const swim = texture(grime, vec2(along.div(43), high.div(19)));
   const across = along
@@ -211,9 +223,11 @@ export function facadeMaterial(grime: Texture): MeshPhysicalNodeMaterial {
     .mul(125)
     .add(hash(tower.mul(5).add(wing), kind, 6.4).mul(30))
     .add(10);
-  const over = high.add(askew.mul(5)).sub(rooftop);
+  // The edge of the picture runs like water: long drips and islands, not a clean cut.
+  const drip = texture(grime, vec2(along.div(11), high.div(47))).r.sub(0.5);
+  const over = high.add(askew.mul(9)).add(drip.mul(34)).sub(rooftop);
   // The towers in the mirror differ too, and here and there a window shines in them.
-  const block = mix(float(0.24), float(0.44), hash(tower.mul(5).add(wing), kind, 7.9)).mul(
+  const block = mix(float(0.36), float(0.56), hash(tower.mul(5).add(wing), kind, 7.9)).mul(
     mix(float(1), float(1.4), step(0.88, hash(roomU, roomV, 12.3)).mul(float(1).sub(far))),
   );
   const drift = texture(
@@ -223,7 +237,7 @@ export function facadeMaterial(grime: Texture): MeshPhysicalNodeMaterial {
   const heaven = mix(float(0.62), float(1.12), smoothstep(10, 215, positionWorld.y)).mul(
     mix(float(0.8), float(1.18), smoothstep(0.25, 0.75, drift)),
   );
-  const sky = mix(float(1), mix(block, heaven, smoothstep(-0.5, 0.5, over)), mirrored);
+  const sky = mix(float(1), mix(block, heaven, smoothstep(-2.5, 2.5, over)), mirrored);
   // Dark glass is the deeper in colour: only its tint is left.
   const lit = min(streets, sky);
   const hue = tinted.div(max(max(tinted.r, tinted.g), max(tinted.b, 0.001)));
@@ -237,7 +251,9 @@ export function facadeMaterial(grime: Texture): MeshPhysicalNodeMaterial {
         .add(1)
         // Curtain walls differ by whole storeys more than from pane to pane.
         .add(bent.mul(gloss).mul(0.14)),
-    );
+    )
+    // The sill panel of every storey is a shade darker than the pane above it.
+    .mul(float(1).sub(pulse(y.div(h).add(0.02), float(0.24), dv.div(h)).mul(curtain).mul(0.26)));
   const shaded = mix(inside, vec3(0.3, 0.29, 0.27), blind.mul(float(1).sub(gloss)).mul(0.2));
   // A deep reveal: the lintel's shade lies on the top of the pane.
   const reveal = float(1).sub(

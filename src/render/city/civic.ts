@@ -35,13 +35,13 @@ import { inset } from "./towers.js";
 type P2 = readonly [number, number];
 const HALF = Math.PI / 2;
 /** The Fullerton's granite, grey with age, and its painted parapets. */
-const [STONE, SHADED, PALE] = [0x989285, 0x7a756a, 0x9a9792];
+const [STONE, SHADED, PALE, COLUMN] = [0x9a978c, 0x68655b, 0x9a9792, 0xb9b6aa];
 /** Its fronts: tall windows behind the columns, slots, fretwork, terrace doors, glazed doors, the lookout. */
 const TALL = glaze(6.2, 7.2, 0.24, 0.66, 2, 0.12, 0, 0.35, 0x2a2f31);
 const SLOTS = glaze(2.6, 1.1, 0.5, 0.42, 3, 0.4, 0, 0.1, 0x6d6a62);
 const FRET = glaze(0.85, 1.25, 0.6, 0.56, 2, 0.28, 0, 0.05, 0x807d74);
 const PANES = glaze(1.7, 3.4, 0.9, 0.9, 1, 0.06, 0, 0.7, 0x5c6a72);
-const TILE = 0xb8704f;
+const TILE = 0xc07a62;
 /** The theatre's darker tiles, and its arched doors. */
 const ROOF = 0xb46e3d;
 const ARCHED = glaze(3.4, 6.4, 0.42, 0.7, 1, 0.12, 0, 0.1, 0x3c4040);
@@ -150,9 +150,17 @@ function skirt(b: City, low: Outline, y0: number, high: Outline, y1: number, col
 }
 
 /** A white casement in the wall at local z 0, looking to +Z: dark glass behind its frame and bars. */
-function casement(b: City, y: number, w: number, h: number, panes: number, rows: number): void {
+function casement(
+  b: City,
+  y: number,
+  w: number,
+  h: number,
+  panes: number,
+  rows: number,
+  glass = 0x1c2224,
+): void {
   const white = 0xe4e2da;
-  b.box("gloss", 0, y, 0.03, w, h, 0.05, { color: 0x1c2224 });
+  b.box("gloss", 0, y, 0.03, w, h, 0.05, { color: glass });
   for (let k = 0; k <= panes; k += 1) {
     const thick = k === 0 || k === panes ? 0.16 : 0.1;
     b.box("plaster", (k / panes - 0.5) * w, y, 0.07, thick, h, 0.09, { color: white });
@@ -291,7 +299,7 @@ function fullertonHotel(b: City): void {
       roomFront(b, room as 0 | 1, Math.min(p[1], q[1]), Math.max(p[1], q[1]), base, top);
     else front(b, p, q, base - 0.3, top, BLANK, 6.2, 7.2, SHADED);
     if (Math.hypot(q[0] - p[0], q[1] - p[1]) > 9 && room < 0)
-      colonnade(b, p, q, base - 0.3, 21.5, 1.35, 6.2, 0.72, STONE);
+      colonnade(b, p, q, base - 0.3, 21.5, 1.35, 6.2, 0.72, COLUMN);
   }
   for (const f of FULLERTON.fronts)
     colonnade(
@@ -303,7 +311,7 @@ function fullertonHotel(b: City): void {
       1.35,
       f.bay,
       0.68,
-      STONE,
+      COLUMN,
     );
   /** Calls `draw` at every bay of a ring in its own frame: +Z looks out. */
   const bays = (r: Outline, wide: number, y: number, draw: (seed: number) => void): void =>
@@ -329,7 +337,7 @@ function fullertonHotel(b: City): void {
       const t = (k + 0.5) / n;
       const yaw = Math.atan2(-(q[1] - p[1]), q[0] - p[0]);
       b.at(mix(p[0], q[0], t), 0, mix(p[1], q[1], t), yaw, () => {
-        casement(b, 15.6, 1.75, 4.9, 2, 4);
+        casement(b, 15.6, 1.75, 4.9, 2, 4, 0x3f4644);
         if (!room) casement(b, 7.1, 1.75, 6.2, 2, 5);
         b.box("concrete", 0, 14.1, 0.06, 2, 0.9, 0.12, { color: 0x77736a });
       });
@@ -338,6 +346,7 @@ function fullertonHotel(b: City): void {
   // The beam on the columns, its cornice with a gutter, and the white parapet of the terrace.
   band(b, grow(walled, 1.9), 21.5, 23.9, STONE);
   band(b, grow(walled, 2.2), 22.1, 22.3, STONE, false);
+  band(b, grow(walled, 1.95), 23.35, 23.9, 0x605e57, false);
   band(b, grow(walled, 2.9), 23.9, 24.5, 0x8d8a84);
   band(b, grow(walled, 3.2), 24.5, 24.8, 0x4c4b48, false);
   const plan = outward([
@@ -367,7 +376,7 @@ function fullertonHotel(b: City): void {
   const eaves = 31.6;
   fronts(b, attic, 26.7, eaves, BLANK, 6.2, 4.9, 0x959085);
   bays(attic, 6.2, 26.75, () => {
-    casement(b, 0, 1.8, 3.4, 3, 3);
+    casement(b, 0, 1.8, 3.4, 3, 3, 0x5d6664);
     b.box("concrete", 3.1, 0, 0.8, 0.25, 2.1, 1.6, { color: 0x959085 });
   });
   band(b, grow(attic, 1.2), eaves, eaves + 0.35, 0x96938d);
@@ -400,7 +409,7 @@ function fullertonHotel(b: City): void {
   band(b, grow(white, 0.35), 42.6, 43.4, snow);
   b.prism(white, 35.6, 43.4);
   bays(white, 6.2, 35.95, (seed) => {
-    casement(b, 0.2, 3.9, 3.1, 6, 2);
+    casement(b, 0.2, 3.9, 3.1, 6, 2, 0x545c5a);
     for (const x of [-2.9, 2.9]) b.box("plaster", x, 0, 0.1, 0.7, 4.5, 0.4, { color: snow });
     for (let k = 0; k < 7; k += 1) {
       const x = (k - 3) * 0.6;
@@ -567,7 +576,7 @@ function roomFront(b: City, which: 0 | 1, z0: number, z1: number, base: number, 
         next,
         0,
         bays.map((x) => ({ depth: 0.2, h: 1.5, w: 2.4, x, y: y + 0.6 })),
-        STONE,
+        SHADED,
       );
       bays.forEach((x, bay) => {
         b.box("concrete", x, y + 2.22, 0.06, 2.9, 0.24, 0.16, {

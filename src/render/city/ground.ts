@@ -201,12 +201,12 @@ function farTowns(): Mesh {
     .mul(mix(bands.mul(0.4).add(0.6), float(0.9), step(0.5, normalWorld.y)));
   material.colorNode = mix(
     attribute<"vec3">("instanceTint", "vec3").mul(lit),
-    vec3(0.3, 0.325, 0.345),
-    air.mul(0.6).add(0.08),
+    vec3(0.33, 0.368, 0.405),
+    air.mul(0.62).add(0.1),
   );
   const real = TALL.length / 5;
   // The map knows the tall blocks only; between them lie lower houses, sheds and trees without number.
-  const LOWER = 5;
+  const LOWER = 7;
   const count = real * (1 + LOWER) + CRANES * 4;
   const mesh = new InstancedMesh(g, material, count);
   const tint = new Float32Array(count * 3);
@@ -228,11 +228,11 @@ function farTowns(): Mesh {
     ];
     at.makeScale(w, h, deep).setPosition(x, 0, z);
     // White, cream and rose: the colours of the housing estates.
-    put([0xb4b1a9, 0xaa9c82, 0xa67f73, 0xbebdb8, 0x8b949b, 0xb1a796][i % 6] as number);
+    put([0xc9c8c4, 0xb9ac95, 0xb08d82, 0xd0d0cd, 0x929ca4, 0xc2bbae][i % 6] as number);
     for (let k = 0; k < LOWER; k += 1) {
       const [r, a] = [60 + rand(i, k, 1) * 420, rand(i, k, 2) * Math.PI * 2];
       const [px, pz] = [x + Math.sin(a) * r, z + Math.cos(a) * r];
-      const green = k > 2;
+      const green = k > 4;
       const drawn = px > FAR.x && px < FAR.x + FAR.size && pz > FAR.z && pz < FAR.z + FAR.size;
       const size = green ? 90 + rand(i, k, 3) * 150 : 26 + rand(i, k, 3) * 60;
       const high = green ? 9 + rand(i, k, 4) * 8 : 12 + rand(i, k, 4) ** 2 * 42;
@@ -242,7 +242,7 @@ function farTowns(): Mesh {
       put(
         green
           ? 0x3f5138
-          : ([0xb0ada6, 0xa89c84, 0x9a7d70, 0x9aa0a4, 0x8a4c36][(i + k) % 5] as number),
+          : ([0xc4c2bd, 0xb5aa95, 0xa58a7e, 0xa3aab0, 0x9a5f4a][(i + k) % 5] as number),
       );
     }
   }
@@ -484,7 +484,7 @@ function buildQuays(b: City): void {
         else {
           // The promenade before One Fullerton has a plain wall of stained concrete.
           const plain = p.x > -70 && p.x < 13 && p.z > 26 && p.z < 209;
-          const stone = farBank(p.x, p.z) ? 0x5b564d : plain ? 0x9b968b : 0x7f8080;
+          const stone = farBank(p.x, p.z) ? 0x8f887c : plain ? 0x9b968b : 0x7f8080;
           const key = plain ? "concrete" : "stone";
           b.face(key, V(r.x, BED, r.z), p.clone().sub(r), V(0, -BED, 0), stone);
           const [h, g] = [rise(r.x, r.z), rise(p.x, p.z)];
@@ -794,7 +794,7 @@ function buildBridges(b: City): void {
         const flip = s > 0;
         const run2 = (a: number, ya: number, c: number, yc: number, color: number): void =>
           flip ? strip("concrete", a, ya, c, yc, color) : strip("concrete", c, yc, a, ya, color);
-        run2(w, -thick, w, rail, stone ? 0x8f7b70 : 0x6a6861);
+        run2(w, -thick, w, rail, stone ? 0x8f7b70 : dressed ? 0xa9aea3 : 0x6a6861);
         if (stone) {
           run2(w + 0.4 * s, -0.7, w + 0.4 * s, -0.3, 0xc9c6bd);
           run2(w + 0.4 * s, -0.3, w, -0.3, 0xd2cfc7);
