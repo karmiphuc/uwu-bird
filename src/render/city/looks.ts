@@ -13,7 +13,7 @@ type Look = Patch | false | ((h: IBuilding) => Patch | false);
 export const FINANCIAL = glaze(1.5, 4.2, 1, 0.87, 1, 0.03, 1, 0.84, 0x4a8fc0);
 const financialDark = glaze(1.5, 4.2, 1, 0.87, 1, 0.03, 1, 0.8, 0x2c5876);
 /** The same where it faces its neighbours and not the sky. */
-export const FINANCIAL_DEEP = glaze(1.5, 4.2, 1, 0.87, 1, 0.03, 1, 0.52, 0x1d3a56);
+export const FINANCIAL_DEEP = glaze(1.5, 4.2, 1, 0.87, 1, 0.03, 1, 0.52, 0x18406a);
 const lattice = glaze(1.5, 2.1, 0.86, 0.8, 1, 0.06, 1, 0.7, 0x5f879c);
 const balconies = glaze(4.4, 3.5, 0.97, 0.76, 3, 0.04, 0.7, 0.7, 0x2c5876, 0.05);
 // The 3.5 m return at the join is less than half a bay, leaving a solid concrete rib.
@@ -51,7 +51,7 @@ export const METAL_GRID = glaze(5.2, 4, 0.83, 0.55, 2, 0.18, 0.2, 0.6, 0x363e44)
 export const GRID = glaze(2.6, 4.1, 0.66, 0.52, 1, 0.06, 0, 0.75, 0x46525c);
 export const OFFICE = glaze(3, 5.5, 0.9, 0.7, 2, 0.05, 0.3, 0.8, 0x39464c);
 export const QUAY_GRID = glaze(1.4, 1.3, 1, 0.96, 1, 0.04, 0.45, 0.5, 0x233846);
-export const QUAY_BOW = glaze(1.4, 3.8, 1, 0.985, 1, 0.04, 0.55, 0.56, 0x47656f, 0.04);
+export const QUAY_BOW = glaze(1.4, 3.8, 1, 0.985, 1, 0.04, 0.95, 0.56, 0x47656f, 0.015);
 /** Bare wall. */
 export const BLANK = glaze(6, 4, 0.01, 0.01, 1, 0.01, 0, 0.1);
 export const SINGTEL = glaze(1.45, 3.9, 0.94, 0.16, 1, 0, 0.2, 0.1, 0x74736f);
@@ -66,7 +66,7 @@ const gold = glaze(3.4, 3.5, 0.9, 0.66, 2, 0.05, 0, 0.85, 0x9a8a60);
 const silver = glaze(1.5, 4.1, 0.9, 0.76, 1, 0.05, 1, 0.9, 0x7d97a4);
 export const FAIRMONT = glaze(5.5, 3, 0.7, 0.55, 3, 0.055, 0, 0.25, 0x27353d);
 export const PAIRS = glaze(3.2, 3.8, 0.56, 0.4, 2, 0.2, 0, 0.45, 0x30363b);
-export const PIER = glaze(2.4, 4.2, 0.5, 0.5, 1, 0.05, 0, 0.8, 0x2b343a);
+export const PIER = glaze(2.4, 4.2, 0.62, 0.54, 1, 0.05, 0, 0.3, 0x23292d);
 const slab = glaze(6, 3.9, 1, 0.4, 4, 0.03, 0, 0.8, 0x363f46);
 const slots = glaze(3.6, 3.9, 0.6, 0.52, 2, 0.05, 0, 0.6, 0x464b50);
 const stoneGrid = glaze(3, 4, 0.72, 0.5, 1, 0.05, 0, 0.85, 0x4f6a80);

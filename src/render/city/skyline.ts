@@ -731,7 +731,7 @@ function financialPodium(b: City): void {
   const plan = part("Marina Bay Financial Centre Tower 3", (h) => h.t === 19);
   const east: P2 = [83.2, 771.3];
   const fold: P2 = [34, 737];
-  const stone = 0x6d6a6b;
+  const stone = 0x878c96;
   const white = 0xbcbfc0;
   const rim = plan.flatMap((p) => (p[0] === east[0] ? [east, fold] : [p]));
   lid(b, "concrete", rim, 21.5, stone);
@@ -834,7 +834,7 @@ function financialPodium(b: City): void {
   }
   // The grey frame that stands up from the podium between the towers.
   b.at(7, 21.5, 762, Math.PI + 0.35, () => {
-    const frame = 0x77716f;
+    const frame = 0x9ea4ae;
     b.box("concrete", 0, 0, 0, 35, 15.4, 22, { color: frame, skip: "yZ" });
     b.wall(
       "concrete",
@@ -971,7 +971,7 @@ function financialTerrace(b: City): void {
   }
   // The west end of the second tower looks at its neighbours and is dark up to their roofs.
   b.at(-83.9, 0, 749, Math.atan2(-20.4, -18.7), () => {
-    front(b, [0, 0.5], [27.67, 0.5], 0, 172.2, FINANCIAL_DEEP, 1.5, 4.2, 0x142a40);
+    front(b, [0, 0.5], [27.67, 0.5], 0, 172.2, FINANCIAL_DEEP, 1.5, 4.2, 0x122c48);
   });
   // Short silver louvres cluster at the left of Tower 2's lower front.
   const lower = part("Marina Bay Financial Centre Tower 2", (h) => h.t === 163);
@@ -990,8 +990,8 @@ function financialTerrace(b: City): void {
   const [sx, sz] = [-10.4 / 23.2, 20.7 / 23.2];
   b.at(-50 + sx * 6.5, 0, 701.2 + sz * 6.5, Math.atan2(-sz, sx), () => {
     b.box("plain", 5, 0, 0.1, 22.6, 187, 0.3, { color: 0x1b3856 });
-    for (let y = 3; y < 186; y += 4.2)
-      b.box("plain", 3.4, y, 0.5, 19.4, 0.7, 0.7, { color: 0x9fb4c6 });
+    for (let y = 3; y < 186; y += 2.1)
+      b.box("plain", 3.4, y, 0.5, 19.4, 0.4, 0.7, { color: 0x7f97ac, skip: "y" });
   });
   // Flagpoles round the point of the lawn before the towers, some with long white banners.
   for (let k = 0; k < 9; k += 1) {
@@ -1022,11 +1022,15 @@ function collyerQuay(b: City): void {
     if (i === 2 || i === 3) {
       b.face("gloss", V(p[0], 24, p[1]), V(q[0] - p[0], 0, q[1] - p[1]), V(0, 71, 0), 0x13242c);
     } else if (i < 2 || i === tower.length - 1)
-      front(b, p, q, 24, 95, QUAY_GRID, 1.4, 1.3, 0x5d7284);
+      front(b, p, q, 24, 95, QUAY_BOW, 1.4, 3.8, 0x263b43);
     else if (i === 7) front(b, p, q, 24, 95, QUAY_GRID, 1.4, 3.8, 0x344a53);
     else front(b, p, q, 24, 95, QUAY_BOW, 1.4, 3.8, 0x34505f);
   }
-  lid(b, "concrete", tower, 95, 0x889395);
+  lid(b, "concrete", tower, 95, 0xb4baba);
+  // A white plant room and a pale rim on the roof.
+  walls(b, "plain", inset(tower, 0.8), 95, 96.1, 0xc9cdcd);
+  b.box("plaster", -200, 95, 240, 15, 4.4, 9, { color: 0xc9cdcd, yaw: 0.2 });
+  b.solid(-200, 95, 240, 13, 4.4, 8);
   b.prism(tower, 24, 95);
   fronts(b, ring, 0, 17, QUAY_BOW, 1.4, 3.8, 0x243d45, true);
   b.prism(ring, 0, 17);
@@ -1112,7 +1116,9 @@ function framedTower(b: City): void {
 
 /** Jointed metal walls and paired window fields on the taller tower of One Raffles Place. */
 function rafflesPlace(b: City): void {
-  const metal = 0xa9a69f;
+  const metal = 0xa3a19b;
+  // The same metal where it is drawn without the panels' joints and dirt.
+  const flush = 0x8f8d88;
   const { bay, floor } = STYLES[METAL_GRID] as (typeof STYLES)[number];
   for (const height of [215, 283]) {
     const ring = part("One Raffles Place", (h) => h.t === height);
@@ -1140,7 +1146,7 @@ function rafflesPlace(b: City): void {
       if (!tall && length > 40) continue;
       b.at(p[0], 0, p[1], Math.atan2(p[1] - q[1], q[0] - p[0]), () => {
         const mid = length * (tall ? 0.41 : 0.53);
-        const half = tall ? 10.45 : length * 0.29;
+        const half = tall ? 13 : length * 0.29;
         const left = mid - half;
         const right = mid + half;
         const slots = broad ? 2 : 1;
@@ -1161,8 +1167,8 @@ function rafflesPlace(b: City): void {
           if (broad && y0 === 205) {
             // Ten lights across a single recess. Continuous piers and sills share the reveals.
             const pitch = (y1 - y0) / 13;
-            const base = y0 + (pitch - 2.2) / 2;
-            const h = 12 * pitch + 2.2;
+            const base = y0 + (pitch - 2.7) / 2;
+            const h = 12 * pitch + 2.7;
             b.wall(
               "plain",
               left,
@@ -1170,18 +1176,18 @@ function rafflesPlace(b: City): void {
               y0,
               y1,
               0,
-              [{ x: mid, y: base, w: 20.9, h, depth: 0.45 }],
-              metal,
+              [{ x: mid, y: base, w: 2 * half, h, depth: 0.45 }],
+              flush,
             );
-            b.face("plain", V(left, base, -0.45), V(20.9, 0, 0), V(0, h, 0), 0x2a2e30);
+            b.face("plain", V(left, base, -0.45), V(2 * half, 0, 0), V(0, h, 0), 0x2a2e30);
             for (let k = 1; k < 10; k++)
-              b.box("plain", left + k * 2.2 - 0.55, base, -0.225, 1.1, h, 0.45, {
-                color: metal,
+              b.box("plain", left + k * (half / 5), base, -0.225, 0.95, h, 0.45, {
+                color: flush,
                 skip: "zyY",
               });
             for (let k = 0; k < 12; k++)
-              b.box("plain", mid, base + k * pitch + 2.2, -0.2, 20.9, pitch - 2.2, 0.5, {
-                color: metal,
+              b.box("plain", mid, base + k * pitch + 2.7, -0.2, 2 * half, pitch - 2.7, 0.5, {
+                color: flush,
                 skip: "zxX",
               });
           } else {
@@ -1202,14 +1208,14 @@ function rafflesPlace(b: City): void {
         if (tall) {
           pane(start, end, y, top);
           const holes = Array.from({ length: 9 }, (_, k) => ({
-            x: mid + (k - 4) * 2.3,
+            x: mid + (k - 4) * 2.7,
             y: 265,
-            w: 1.25,
+            w: 1.6,
             h: 8,
             depth: 0.45,
           }));
-          b.wall("plain", left, right, y, top, 0, holes, metal);
-          b.face("plain", V(left, 265, -0.45), V(20.9, 0, 0), V(0, 8, 0), 0x2a2e30);
+          b.wall("plain", left, right, y, top, 0, holes, flush);
+          b.face("plain", V(left, 265, -0.45), V(2 * half, 0, 0), V(0, 8, 0), 0x2a2e30);
           if (broad) {
             flat(b, "raffles", mid, 277.4, 0.35, 23);
             for (const [x, w, h] of [
