@@ -522,7 +522,7 @@ function palm(
   );
   b.cylinder("palmBark", x, foot - 0.2, z, 0.34, 0.5, 12, 0xa39478, 0.21);
   b.cylinder("plain", top.x, top.y - 0.7, top.z, 0.15, 0.95, 10, 0x7f9a4a, 0.1);
-  for (let k = 0; k < 7; k += 1)
+  for (let k = 0; k < (fan ? 0 : 7); k += 1)
     b.ball(
       "gloss",
       top.x + Math.sin(k * 0.9) * 0.24,
@@ -993,7 +993,7 @@ function woods(t: CityTextures): Mesh[] {
   const spot = texture(t["grime.webp"], positionWorld.xz.add(positionWorld.y).div(23)).r;
   const patch = texture(t["grime.webp"], positionWorld.xz.div(310)).r;
   const leaf = texture(t["grime.webp"], positionWorld.xz.add(positionWorld.y.mul(1.7)).div(7)).r;
-  const green = mix(vec3(0.008, 0.016, 0.008), vec3(0.036, 0.052, 0.022), spot).mul(
+  const green = mix(vec3(0.012, 0.025, 0.011), vec3(0.042, 0.066, 0.028), spot).mul(
     mix(float(0.45), float(1.5), leaf),
   );
   look.colorNode = green

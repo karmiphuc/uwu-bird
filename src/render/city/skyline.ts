@@ -526,7 +526,7 @@ function bankOfChina(b: City): void {
     b.at((p[0] + q[0]) / 2, 0, (p[1] + q[1]) / 2, yaw, () => {
       if (l > 10) {
         // The jambs stand proud of both the central glazing and the punched windows.
-        b.box("gloss", 0, 39, 0.04, 3.4, 121, 0.12, { color: 0x6f7780, skip: "zxX" });
+        b.box("gloss", 0, 39, 0.04, 3.4, 121, 0.12, { color: 0x3b4249, skip: "zxX" });
         for (const x of [-0.85, 0, 0.85])
           b.box("metal", x, 39, 0.14, 0.13, 121, 0.1, { color: 0x343c43, skip: "zyY" });
         for (const side of [-1, 1]) {
@@ -538,7 +538,7 @@ function bankOfChina(b: City): void {
         const w = Math.max(l, 11.4);
         b.box("plain", 0, 164, -1.4, w, 9, 3, { color: white });
         b.solid(0, 168, -1.4, w, 5, 3);
-        flat(b, "china", 0, 170.5, 0.21, 11);
+        flat(b, "china", 0, 170.5, 0.21, 11.4);
       } else if (l > 5.8) {
         // The north cut continues between the two podium blocks, behind the lower sign.
         const north = yaw < -2.6;
@@ -546,7 +546,7 @@ function bankOfChina(b: City): void {
           for (const side of [-1, 1])
             for (const x of [5, 8.6, 12.2])
               b.face("plain", V(side * x - 1.15, 31.8, 0.15), V(2.3, 0, 0), V(0, 2.3, 0), 0xbcbab4);
-        b.box("gloss", 0, 4, 0.04, 2.3, 156, 0.12, { color: 0x6f7780, skip: "z" });
+        b.box("gloss", 0, 4, 0.04, 2.3, 156, 0.12, { color: 0x3b4249, skip: "z" });
         for (const x of [-0.68, 0, 0.68])
           b.box("metal", x, 4, 0.14, 0.16, 156, 0.1, { color: 0x343c43, skip: "zyY" });
         if (north) b.face("plain", V(-2, 34.8, 0.24), V(4, 0, 0), V(0, 3.6, 0), white);
@@ -630,8 +630,75 @@ function republicPlaza(b: City): void {
   }
 }
 
+/** The two folds of the stone podium face the bay, from the residences towards Tower 1. */
+function financialPodium(b: City): void {
+  const plan = part("Marina Bay Financial Centre Tower 3", (h) => h.t === 19);
+  const east: P2 = [83.2, 771.3];
+  const fold: P2 = [34, 737];
+  const west: P2 = [-0.9, 721.1];
+  const stone = 0xb9b4ac;
+  const white = 0xdadcd9;
+  band(
+    b,
+    plan.flatMap((p) => (p[0] === east[0] ? [p, fold] : [p])),
+    -0.2,
+    21.5,
+    stone,
+  );
+  for (const [p, q] of [
+    [east, fold],
+    [fold, west],
+  ] as const) {
+    const length = Math.hypot(q[0] - p[0], q[1] - p[1]);
+    b.at(p[0], 0, p[1], Math.atan2(p[1] - q[1], q[0] - p[0]), () => {
+      if (p === east) {
+        // Three storeys of glass under a white lintel that turns down at the right.
+        front(b, [1, 0], [1, 6], 0, 18, CLEAR, 2.3, 6, 0x718994);
+        front(b, [1, 6], [40, 6], 0, 18, CLEAR, 2.3, 6, 0x718994);
+        for (const y of [6, 12])
+          b.box("metal", 20.5, y, 3.05, 39.2, 0.28, 6.2, { color: white, skip: "zX" });
+        b.box("plaster", 40.5, 0, 3.1, 1, 18, 6.4, { color: white, skip: "yYz" });
+        b.box("plaster", 21, 18, 3.1, 40, 1, 6.4, { color: white, skip: "z" });
+        b.solid(20.5, 0, 3, 39, 18, 6);
+        b.solid(40.5, 0, 3.15, 1, 18, 6.3);
+        b.solid(21, 18, 3.15, 40, 1, 6.3);
+      } else {
+        for (const x of [10, 27]) {
+          b.cylinder("metal", x, 0, 6, 0.2, 17.5, 6, white, 0.11);
+          b.pillar(x, 0, 6, 0.2, 17.5);
+          for (const side of [-1, 1]) {
+            b.bar("metal", V(x, 12, 6), V(x + side * 5, 0, 6), 0.11, white, 4);
+            b.bar("metal", V(x, 17.4, 6), V(x + side * 6, 0, 10), 0.045, white, 4);
+          }
+        }
+      }
+      for (let x = p === east ? 40 : 1; x < length; x += 1.4)
+        shrub(b, x, 21.5, -0.75, 1.8 + rand(x) * 0.7, 0x91ab73, x);
+    });
+  }
+  // The grey frame that stands up from the podium between the towers.
+  b.at(7, 21.5, 762, Math.PI + 0.35, () => {
+    b.box("concrete", 0, 0, 0, 35, 15.4, 22, { color: stone, skip: "yZ" });
+    b.wall(
+      "concrete",
+      -17.5,
+      17.5,
+      0,
+      15.4,
+      11,
+      [{ x: 0, y: 1.2, w: 32.6, h: 13, depth: 1.2 }],
+      stone,
+    );
+    front(b, [-16.3, 9.8], [16.3, 9.8], 1.2, 14.2, LOUNGE, 4, 4.3, 0x273544);
+    b.solid(0, 0, -0.6, 35, 15.4, 20.8);
+    for (const x of [-16.9, 16.9]) b.solid(x, 1.2, 10.4, 1.2, 13, 1.2);
+    for (const y of [0, 14.2]) b.solid(0, y, 10.4, 35, 1.2, 1.2);
+  });
+}
+
 /** An open strip below the slanting glass crown of the first Marina Bay tower. */
 function financialTerrace(b: City): void {
+  financialPodium(b);
   const ring = part("Marina Bay Financial Centre Tower 1", (h) => h.b > 100);
   // Four glazed bays of a sky lobby on the bay front; the other sides are closed.
   fronts(b, ring, 154, 160, BLANK, 6, 6, 0x5d7d92);
@@ -646,14 +713,6 @@ function financialTerrace(b: City): void {
     pilaster(b, m, face, out, 154.7, 159.5, 0.165 * l, 0.2, 0x7f929b);
     pilaster(b, m, face, out, 156.6, 159.3, 0.15 * l, 0.26, 0xaab6ba);
   }
-  // The grey frame that stands up from the podium between the towers.
-  b.at(3, 0, 762, 0.35, () => {
-    b.box("concrete", 0, 21.5, 0, 35, 15.4, 22, { color: 0x85868a });
-    b.box("gloss", 1.5, 23, -11, 29, 11.5, 0.3, { color: 0x3f4a54 });
-    for (let y = 25; y < 34; y += 1.6)
-      b.box("concrete", 1.5, y, -11.1, 29, 0.35, 0.3, { color: 0x77797c });
-    b.solid(0, 21.5, 0, 35, 15.4, 22);
-  });
   // Two seams that lean: the front block is a slab laid against the tower behind it, and the third
   // tower's wall widens to its foot. All these fronts look north, over the bay.
   const lean = (
@@ -702,12 +761,35 @@ function financialTerrace(b: City): void {
   };
   lean([-42.5, 704.2], [-0.5, 718.3], FINANCIAL, 0x426a8a, 138, 6.3, 0, 0x31506c);
   lean([20.5, 817.7], [-30.4, 804.8], FINANCIAL, 0x4a7192, 236, 12.6, 0, 0xa9c0cf);
-  // The west end of the first tower is a dark recess behind pale slats, one at every storey.
+  // Pairs of vents on DBS and Tower 1. The lower pair on Tower 1 sits on the projecting slab.
+  for (const [a, c, x, depth, y] of [
+    [[20.5, 817.7], [-30.4, 804.8], 44, 1.9, 240 * 0.9],
+    [[20.5, 817.7], [-30.4, 804.8], 44, 1.9, 240 * 0.62],
+  ] as const) {
+    b.at(a[0], 0, a[1], Math.atan2(a[1] - c[1], c[0] - a[0]), () => {
+      for (const bottom of [y - 1.95, y + 0.75])
+        b.face("plain", V(x - 7, bottom, depth), V(14, 0, 0), V(0, 1.2, 0), 0x2b5681);
+    });
+  }
+  // Short silver louvres cluster at the left of Tower 2's lower front.
+  const lower = part("Marina Bay Financial Centre Tower 2", (h) => h.t === 163);
+  for (const [a, c, width] of edges(lower)) {
+    if (c[0] >= a[0]) continue;
+    b.at(a[0], 0, a[1], Math.atan2(a[1] - c[1], c[0] - a[0]), () => {
+      for (let k = 1; k < 39; k += 1) {
+        const y = (k * 162.6) / 39;
+        b.face("metal", V(0, y, 0.2), V(width, 0, 0), V(0, 0.16, 0), 0x98acbb);
+        const x = rand(k, width) ** 2 * (width - 8);
+        b.face("metal", V(x, y - 0.75, 0.2), V(3 + rand(k) * 5, 0, 0), V(0, 0.34, 0), 0xabbcc6);
+      }
+    });
+  }
+  // A narrow blue seam down the west end of the first tower.
   const [sx, sz] = [-10.4 / 23.2, 20.7 / 23.2];
   b.at(-50 + sx * 6.5, 0, 701.2 + sz * 6.5, Math.atan2(-sz, sx), () => {
-    b.box("plain", 5, 0, 0.1, 22.6, 187, 0.3, { color: 0x1d3c5e });
+    b.box("plain", 5, 0, 0.1, 22.6, 187, 0.3, { color: 0x1f4a74 });
     for (let y = 3; y < 186; y += 4.2)
-      b.box("plain", 0, y, 0.5, 12.6, 1.3, 0.7, { color: 0xc3d0da });
+      b.box("plain", 0, y, 0.5, 12.6, 0.35, 0.7, { color: 0x2f5f8f });
   });
   // Flagpoles round the point of the lawn before the towers, some with long white banners.
   for (let k = 0; k < 9; k += 1) {
@@ -828,7 +910,7 @@ function framedTower(b: City): void {
 
 /** Pale metal walls, each with one tall column of windows: the taller tower of One Raffles Place. */
 function rafflesPlace(b: City): void {
-  const metal = 0xb4b5b3;
+  const metal = 0xaaa9a5;
   const { bay, floor } = STYLES[METAL_GRID] as (typeof STYLES)[number];
   for (const top of [215, 283]) {
     const ring = part("One Raffles Place", (h) => h.t === top);
@@ -842,15 +924,15 @@ function rafflesPlace(b: City): void {
     const fields = (
       top > 250
         ? [
-            [20, 88],
-            [96, 154],
-            [162, 218],
-            [226, 263],
+            [13, 67],
+            [77, 131],
+            [141, 195],
+            [205, 259],
           ]
         : [
-            [20, 88],
-            [96, 154],
-            [162, 200],
+            [13, 67],
+            [77, 131],
+            [141, 195],
           ]
     ) as [number, number][];
     turns.forEach(([p], i) => {
@@ -886,9 +968,9 @@ function rafflesPlace(b: City): void {
         }
         // One last row of tall slots under the roof.
         if (top > 250) {
-          pane(t0, t1, y, 268);
-          pane(t0, t1, 268, 276, 1);
-          y = 276;
+          pane(t0, t1, y, 265);
+          pane(t0, t1, 265, 273, 1);
+          y = 273;
         }
         pane(t0, t1, y, top);
         from = t1;
@@ -941,6 +1023,18 @@ function rafflesPlace(b: City): void {
     ] as const)
       b.bar("metal", V(-20, left, 20.36), V(20, right, 20.36), 0.3, 0xaaaaa2, 4);
   });
+
+  // OCBC Centre: each slab projects past the dark ribbon of glass and wraps both ends.
+  b.district = tileOf("town", -575, 170);
+  for (const h of BUILDINGS) {
+    if (h.o !== "OCBC Bank" || h.b === 0) continue;
+    const rim = inset(ringOf(h), -0.65);
+    const rows = Math.round((h.t - h.b) / 3.6);
+    for (let i = 0; i <= rows; i += 1) {
+      const y = mix(h.b, h.t, i / rows);
+      band(b, rim, y - 0.24, y + 0.24, 0xc6bdb1, false);
+    }
+  }
 }
 
 /** The hall between the UOB towers: open glass under a pale deck on square piers, a terrace on top. */
@@ -1447,7 +1541,7 @@ function rafflesQuay(b: City): void {
   });
 }
 
-const ntucGlass = glaze(1.5, 4.2, 0.98, 0.985, 1, 0.01, 0.86, 0.18, 0x52777b);
+const ntucGlass = glaze(1.5, 4.2, 0.98, 0.985, 1, 0.01, 0.7, 0.18, 0x2f4a50);
 /** Two green slabs linked by a recessed bronze niche facing north. */
 function ntuc(b: City): void {
   // The ocean corner is in the same waterfront tile.
@@ -1476,7 +1570,7 @@ function ntuc(b: City): void {
     const link = i === ring.length;
     const top = link || (i >= 1 && i < 12) ? roof : terrace;
     const base = link ? terrace : i <= 2 ? 30.4 : 0;
-    front(b, p, q, base, top, ntucGlass, 1.5, 4.2, 0x91aba2, base === 0);
+    front(b, p, q, base, top, ntucGlass, 1.5, 4.2, 0x6c857f, base === 0);
     const [dx, dz] = [q[0] - p[0], q[1] - p[1]];
     for (let y = 4.2; y < top; y += 4.2) {
       if (y <= base) continue;
@@ -1485,7 +1579,7 @@ function ntuc(b: City): void {
         V(p[0] - (0.06 * dz) / l, y, p[1] + (0.06 * dx) / l),
         V(dx, 0, dz),
         V(0, 0.25, 0),
-        0x9db5a8,
+        0x7d958b,
       );
     }
     if (i !== 4 && i !== 11 && i !== 13) continue;
@@ -1599,12 +1693,11 @@ function georgeStreet(b: City): void {
       if (!garden) return;
       flat(b, "fwd", 15, 128, 0.62, 15);
       skyGarden(b, [[0, 0.06], [l, 0.06], l], 14 / l, 77, 95, 22, 0x4f6671);
-      for (const y of [81, 85.5, 90])
-        b.face("gloss", V(3, y, 0.27), V(22, 0, 0), V(0, 0.85, 0), 0x7f99a3);
+      for (const y of [90]) b.face("gloss", V(3, y, 0.27), V(22, 0, 0), V(0, 0.85, 0), 0x7f99a3);
       for (const x of [3, 25])
-        b.face("plain", V(x - 0.38, 77, 0.72), V(0.76, 0, 0), V(0, 18, 0), 0xf1f0ec);
+        b.face("plain", V(x - 0.38, 77, 0.72), V(0.76, 0, 0), V(0, 18, 0), 0x4a4c4c);
       for (const y of [76.5, 95])
-        b.face("plain", V(2.5, y, 0.82), V(23, 0, 0), V(0, 0.5, 0), 0xf1f0ec);
+        b.face("plain", V(2.5, y, 0.82), V(23, 0, 0), V(0, 0.5, 0), 0x4a4c4c);
     });
   }
 }

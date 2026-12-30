@@ -16,6 +16,7 @@ import {
 import {
   attribute,
   cameraPosition,
+  cameraProjectionMatrix,
   cos,
   cross,
   dot,
@@ -37,7 +38,7 @@ import {
   vec2,
   vec3,
 } from "three/tsl";
-import { MeshStandardNodeMaterial } from "three/webgpu";
+import { MeshStandardNodeMaterial, type Node } from "three/webgpu";
 import { MERLION, WATER } from "../../world/layout.js";
 import { rand } from "./builder.js";
 import { waterGeometry } from "./ground.js";
@@ -57,7 +58,7 @@ export function mirrored(object: Object3D): void {
 /** The jet: thousands of drops thrown from the mouth, drawn as streaks along their flight. A close
  * rope at first; the air tears it into white strands, then into fine drops as it falls. Every drop is a function of time. */
 function spray(): Mesh {
-  const [ROPE, STRANDS, DROPS, MIST] = [900, 22000, 26000, 420];
+  const [ROPE, STRANDS, DROPS, MIST] = [900, 26000, 44000, 420];
   const total = ROPE + STRANDS + DROPS + MIST;
   const seed = new Float32Array(total * 16);
   const kind = new Float32Array(total * 12);
@@ -77,9 +78,9 @@ function spray(): Mesh {
       i < ROPE
         ? [0.06, 5, 0.3]
         : i < ROPE + STRANDS
-          ? [0.013, 2.4, 0.36]
+          ? [0.0095, 4, 0.36]
           : i < ROPE + STRANDS + DROPS
-            ? [0.0045, 1.8, 0.42]
+            ? [0.0036, 2.4, 0.42]
             : [0.2, 1.7, 0.065];
     for (let c = 0; c < 4; c += 1) {
       seed.set(r, (i * 4 + c) * 4);
@@ -125,9 +126,13 @@ function spray(): Mesh {
   const rope = step(0.045, look.x).mul(step(look.x, 0.1));
   const loose = float(0.07).add(pow(age, 1.2).mul(0.46));
   const around = s.y.mul(Math.PI * 2);
-  const off = loose.mul(pow(s.z, 0.8)).mul(mix(float(1), float(0.35), rope));
+  // The strands hold together to the end; the finest drops scatter and fall short, a veil under them.
+  const fine = step(look.x, 0.006);
+  const off = loose
+    .mul(pow(s.z, 0.8))
+    .mul(mix(mix(float(0.78), float(1.15), fine), float(0.35), rope));
   // Small drops lose their speed to the air and hang behind.
-  const drag = float(1).sub(s.w.mul(s.w).mul(age).mul(0.5));
+  const drag = float(1).sub(s.w.mul(s.w).mul(age).mul(fine.mul(0.35).add(0.35)));
   const speed = JET.reach / fall;
   const out = t.mul(speed).mul(drag);
   const aside = cos(around).mul(off);
@@ -192,7 +197,7 @@ export function createWater(
   // The river carries silt; the bay is deep and green.
   const river = float(1).sub(smoothstep(-160, 20, p.x));
   material.colorNode = mix(
-    mix(vec3(0.053, 0.077, 0.052), vec3(0.079, 0.1, 0.069), drift),
+    mix(vec3(0.07, 0.093, 0.076), vec3(0.096, 0.119, 0.096), drift),
     mix(vec3(0.062, 0.058, 0.031), vec3(0.08, 0.075, 0.042), drift),
     river,
   );
@@ -203,9 +208,17 @@ export function createWater(
   const straits = smoothstep(900, 2100, away).mul(0.75);
   const shine = vec3(0.3, 0.32, 0.325);
   if (mirror !== undefined) {
+    // The strip is an angle, so a longer lens sees it taller.
+    const lens = cameraProjectionMatrix as unknown as { element(i: number): Node<"vec4"> };
+    const zoom = lens.element(1).y.div(2.6);
     // One point of rough water mirrors a tall strip of the view, not a spot: so four looks up that strip.
     const strip = [0.0, 0.05, 0.12, 0.22].map((up, i) =>
-      mirror.reflectionAt(tilt.mul(vec2(0.16 + i * 0.06, 0.3 + i * 0.16)).add(vec2(0, up))),
+      mirror.reflectionAt(
+        tilt
+          .mul(vec2(0.16 + i * 0.06, 0.3 + i * 0.16))
+          .add(vec2(0, up))
+          .mul(zoom),
+      ),
     );
     const seen = (strip as [Look, Look, Look, Look]).reduce((a, b) => a.add(b) as Look).mul(0.25);
     material.emissiveNode = mix(seen.mul(vec3(1.06, 1.02, 0.92)).mul(fresnel), shine, straits);

@@ -13,7 +13,7 @@ type Look = Patch | false | ((h: IBuilding) => Patch | false);
 export const FINANCIAL = glaze(1.5, 4.2, 1, 0.87, 1, 0.03, 1, 0.84, 0x4a8fc0);
 const financialDark = glaze(1.5, 4.2, 1, 0.87, 1, 0.03, 1, 0.8, 0x2c5876);
 const lattice = glaze(1.5, 2.1, 0.86, 0.8, 1, 0.06, 1, 0.7, 0x5f879c);
-const balconies = glaze(4.4, 3.5, 0.94, 0.66, 3, 0.05, 0.4, 0.5, 0x24475f);
+const balconies = glaze(4.4, 3.5, 0.97, 0.76, 3, 0.04, 0.7, 0.7, 0x2c5876, 0.05);
 // The 3.5 m return at the join is less than half a bay, leaving a solid concrete rib.
 const sail = glaze(7.2, 3.4, 0.98, 0.84, 5, 0.09, 0.62, 0.6, 0x587f94);
 const sailHomes = glaze(1.8, 3.4, 0.9, 0.74, 1, 0.08, 0.6, 0.6, 0x4a6470, 0.12);
@@ -33,7 +33,7 @@ export const FINS = glaze(1.2, 4.2, 0.5, 0.96, 1, 0.02, 0.8, 0.8, 0x2f363c);
 export const verdant = glaze(6, 4, 1, 0.84, 4, 0.012, 0.6, 0.46, 0x435452);
 /** Dark green glass between slender upright ribs. */
 export const upright = glaze(1.5, 4.2, 0.95, 0.985, 1, 0.01, 0.48, 0.4, 0x30484a);
-const grille = glaze(2.6, 3.6, 0.94, 0.58, 2, 0.06, 0, 0.3, 0x2f353a);
+const grille = glaze(2.6, 3.6, 1, 0.66, 1, 0.045, 0, 0.25, 0x20262e);
 const georgeGlass = glaze(1.5, 4.2, 1, 0.72, 1, 0.02, 0.8, 0.45, 0x5b7580);
 const ribbon = glaze(6, 4, 1, 0.56, 4, 0.03, 0, 0.85, 0x4a6680);
 export const STRIPES = glaze(6, 5.2, 1, 0.52, 4, 0.02, 0.3, 0.7, 0x3f5a70);
@@ -45,14 +45,14 @@ export const CREAM = glaze(6, 3.6, 1, 0.42, 5, 0.02, 0, 0.7, 0x1d2022);
 export const CLEAR = glaze(3.5, 7.2, 0.98, 0.98, 1, 0.02, 1, 0.4, 0x7d9896);
 /** Smooth metal panels without a window, and the same with small deep windows. */
 export const PANELS = glaze(3, 4, 0.004, 0.004, 1, 0.01, 0.35, 0.1);
-export const METAL_GRID = glaze(2.6, 4.1, 0.82, 0.58, 1, 0.05, 0.35, 0.75, 0x2c363d);
+export const METAL_GRID = glaze(2.6, 4.1, 0.8, 0.6, 1, 0.04, 0.2, 0.6, 0x3c4349);
 export const GRID = glaze(2.6, 4.1, 0.66, 0.52, 1, 0.06, 0, 0.75, 0x46525c);
 export const OFFICE = glaze(3, 5.5, 0.9, 0.7, 2, 0.05, 0.3, 0.8, 0x39464c);
 export const QUAY_GRID = glaze(1.4, 1.3, 1, 0.96, 1, 0.04, 0.45, 0.5, 0x233846);
 export const QUAY_BOW = glaze(1.4, 3.8, 1, 0.985, 1, 0.04, 0.55, 0.56, 0x47656f, 0.04);
 /** Bare wall. */
 export const BLANK = glaze(6, 4, 0.01, 0.01, 1, 0.01, 0, 0.1);
-export const SINGTEL = glaze(1.45, 3.9, 0.53, 0.08, 1, 0, 0.2, 0.1, 0x9a9a98);
+export const SINGTEL = glaze(1.45, 3.9, 0.94, 0.16, 1, 0, 0.2, 0.1, 0x74736f);
 export const BANK = glaze(1.5, 3.9, 1, 0.46, 1, 0.035, 0.2, 0.55, 0x4a5d66, 0.02);
 const pinstripe = glaze(3.2, 4, 0.42, 0.98, 1, 0.04, 0, 0.8, 0x39485a);
 const granite = glaze(4.4, 3.95, 0.92, 0.46, 3, 0.05, 0, 0.6, 0x4a5750);
@@ -113,14 +113,14 @@ export const LOOKS: Readonly<Record<string, Look>> = {
     ...(h.b > 100 ? { cut: [154, 160] as const, r: 1, rd: 170, rh: 26 } : { r: 1, rh: 0.4 }),
   }),
   "Marina Bay Financial Centre Tower 2": (h) => ({
-    c: h.t > 170 ? 0x587c9b : 0x9fb4c4,
-    s: FINANCIAL,
+    c: h.t > 170 ? 0x587c9b : 0x24405c,
+    s: h.t > 170 ? FINANCIAL : financialDark,
     r: 1,
     ...(h.t > 230 ? { rd: 258, rh: 10 } : { rh: 0.4 }),
   }),
   "Marina Bay Financial Centre Tower 3": (h) =>
-    h.t < 30
-      ? { c: 0x8f9599, s: SMOKE }
+    h.t === 19
+      ? false
       : {
           c: 0x587c9b,
           s: FINANCIAL,
@@ -130,7 +130,7 @@ export const LOOKS: Readonly<Record<string, Look>> = {
   "Marina Bay Residences": (h) =>
     h.t > 210
       ? { c: 0x6a8fab, r: 1, rd: 199, rh: 14, s: FINANCIAL }
-      : { c: 0x7f9bb0, r: 1, rd: 62, rh: 6, s: balconies },
+      : { c: 0x6b8fab, r: 1, rd: 62, rh: 6, s: balconies },
   w393092728: { c: 0xb9c3c8, s: balconies },
   "Marina Bay Tower": (h) => ({
     r: 1,
@@ -145,7 +145,7 @@ export const LOOKS: Readonly<Record<string, Look>> = {
   "Asia Square": (h) => (h.t < 30 ? { c: 0xc9d2d6, s: silver } : { c: 0xe8eef2, s: asia }),
   "Marina One Residences - Garden Tower": { c: 0x596a78, s: jungle },
   "Marina One Residences - Park Tower": { c: 0x596a78, s: jungle },
-  "Marina One Offices": { c: 0x596a78, s: jungle },
+  "Marina One Offices": { c: 0x93a9b3, s: paleGlass },
   "IOI Central Boulevard Towers": { c: 0x8aa0ae, s: silver },
   "Ocean Financial Centre": (h) =>
     h.t === 195 ? { c: 0x899f98, s: oceanSide } : { c: 0xbcd6cb, s: ocean },
@@ -167,7 +167,7 @@ export const LOOKS: Readonly<Record<string, Look>> = {
   CapitaSpring: (h) => (h.b > 30 ? false : { c: 0x6b7077, s: FINS }),
   CapitaGreen: (h) => (h.t > 200 ? false : { c: 0xb0c0b7, s: verdant }),
   "OCBC Bank": (h) => ({
-    c: h.b > 10 ? 0xa09e99 : 0xbdb6aa,
+    c: h.b > 10 || h.t > 100 ? 0xaea69c : 0xbdb6aa,
     s: h.b > 10 ? grille : h.t > 100 ? BLANK : slots,
   }),
   Maybank: (h) => (h.b === 0 ? { c: 0xcfc9bc, s: slots } : false),
@@ -322,9 +322,8 @@ export const housePaint = (h: IBuilding): number =>
 
 /** Parts without a name on the map, by the place of their first corner's building: x, z, reach. */
 const PLACES: readonly (readonly [number, number, number, Patch])[] = [
-  // The financial centre's grey podium, and the framed glass pavilion on the promenade before it.
-  [-15, 811, 14, { c: 0x8b8b8a, s: STRIPES, t: 21.5 }],
-  [69, 721, 6, { c: 0x868b8f, s: SMOKE }],
+  // Stone pavilion before the financial centre. Keep the automatic glass lobby below grade.
+  [69, 721, 6, { b: -4, c: 0xbcb5a9, s: BLANK }],
 ];
 const placed = (h: IBuilding): Patch | undefined => {
   if (h.n || h.b !== 0 || h.t > 20) return undefined;

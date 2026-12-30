@@ -195,6 +195,25 @@ export function createSurfaces(t: CityTextures) {
     roughness: 0.42,
     vertexColors: true,
   });
+  const marble = stained(t["bay-plaster.webp"], grime, {
+    bump: 0.4,
+    fade: 0.16,
+    gloss: 0,
+    normal: t["bay-plaster-normal.webp"],
+    roughness: 1,
+    dirt: 0.22,
+  });
+  // The spray has left ochre on the fish's body, in runs that thin out toward the lion's head.
+  const run = texture(
+    grime,
+    vec2(positionWorld.x.add(positionWorld.z).div(5), positionWorld.y.div(16)),
+  ).g;
+  const ochre = float(1)
+    .sub(smoothstep(2.6, 7, positionWorld.y))
+    .mul(run.mul(0.7).add(0.35));
+  marble.colorNode = (marble.colorNode as ReturnType<typeof vec3>).mul(
+    mix(vec3(1.01, 0.985, 0.94), vec3(1.02, 0.9, 0.7), ochre),
+  );
   // Blended, not cut: letters a few pixels high must stay whole in the small mip levels.
   const logos = new MeshPhysicalNodeMaterial({
     depthWrite: false,
@@ -285,17 +304,7 @@ export function createSurfaces(t: CityTextures) {
     lantern: surface(lantern, 1),
     lit: surface(lit, 1, { castShadow: false }),
     // The statue is washed often: hardly a streak on it.
-    marble: surface(
-      stained(t["bay-plaster.webp"], grime, {
-        bump: 0.4,
-        fade: 0.16,
-        gloss: 0.04,
-        normal: t["bay-plaster-normal.webp"],
-        roughness: 0.92,
-        dirt: 0.22,
-      }),
-      3.1,
-    ),
+    marble: surface(marble, 3.1),
     metal: surface(
       stained(t["bay-metal.webp"], grime, { metalness: 0.35, roughness: 0.42, dirt: 0.5 }),
       2,

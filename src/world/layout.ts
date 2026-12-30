@@ -5,7 +5,7 @@
 // Metres from the Merlion. +X east, +Y up, +Z south. Ground is y = 0. A yaw is `rotation.y`:
 // yaw 0 faces +Z, and yaw turns anticlockwise seen from above.
 
-export const WATER = { level: -1.6 } as const;
+export const WATER = { level: -2.3 } as const;
 /** Where the bird may fly. Past the edge a sea breeze turns it round. */
 export const BOUNDS = { minX: -680, maxX: 1330, minZ: -640, maxZ: 960, maxY: 340 } as const;
 
