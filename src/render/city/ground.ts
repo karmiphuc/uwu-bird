@@ -310,7 +310,7 @@ function deck(b: City, p: Vector3, r: Vector3): void {
       V(0, up, 0),
       color,
     );
-  wall("concrete", 0, -0.75, 0.75, 0xa7a39a);
+  wall("concrete", 0, -0.75, 0.75, 0x827e75);
   wall("plain", 1.6, BED, -BED, 0x15191a);
   const n = Math.max(1, Math.round(long / 4.5));
   for (let i = 0; i < n; i += 1) {
@@ -322,14 +322,14 @@ function deck(b: City, p: Vector3, r: Vector3): void {
   }
 }
 /** A steel rail along a line. */
-export function rail(b: City, line: Line): void {
+export function rail(b: City, line: Line, base = 0): void {
   for (const [i, p] of line.slice(0, -1).entries()) {
     const q = line[i + 1] as Line[number];
     const long = Math.hypot(q[0] - p[0], q[1] - p[1]);
     const parts = Math.max(1, Math.ceil(long / 9));
     for (let k = 0; k < parts; k += 1) {
       const at = (t: number, y: number): Vector3 =>
-        V(p[0] + (q[0] - p[0]) * t, y, p[1] + (q[1] - p[1]) * t);
+        V(p[0] + (q[0] - p[0]) * t, base + y, p[1] + (q[1] - p[1]) * t);
       const [s, e] = [k / parts, (k + 1) / parts];
       b.district = tileOf("rail", p[0] + (q[0] - p[0]) * s, p[1] + (q[1] - p[1]) * s);
       for (const y of [0.3, 0.52, 0.74, 0.96])
@@ -591,7 +591,7 @@ function buildBridges(b: City): void {
         const flip = s > 0;
         const run2 = (a: number, ya: number, c: number, yc: number, color: number): void =>
           flip ? strip("concrete", a, ya, c, yc, color) : strip("concrete", c, yc, a, ya, color);
-        run2(w, -thick, w, rail, 0xb9bbb9);
+        run2(w, -thick, w, rail, 0x98968d);
         run2(w, rail, o, rail, 0xc6c8c6);
         run2(o, rail, o, y, 0xb2b4b2);
       }

@@ -183,17 +183,17 @@ const CROWNS: Record<"rain" | "angsana", ICrown> = {
   angsana: {
     boughs: 5,
     cards: 11,
-    colors: [0xffffff, 0xe3f0c0, 0xcfe6a8],
-    fork: 0.3,
+    colors: [0xcfb0ff, 0xc0a8d8, 0xb09cc4],
+    fork: 0.22,
     limbs: 5,
     size: 1.05,
     twigs: 4,
-    under: 0.42,
+    under: 0.28,
   },
   rain: {
     boughs: 6,
     cards: 11,
-    colors: [0xffffff, 0xeaf5c8, 0xd8ecb0, 0xf6f2b8],
+    colors: [0xdac0ff, 0xccb8dc, 0xbcaec4, 0xdcc4cc],
     fork: 0.24,
     limbs: 7,
     size: 1.35,
@@ -796,8 +796,8 @@ function smallPalm(to: Leaves, step: number): void {
 }
 
 export function buildTrees(b: City, t: CityTextures): ITrees {
-  const rain = windy(leafMaterial(t["leaf-rain.png"], 0x9bb52e, 0.35));
-  const broad = windy(leafMaterial(t["leaf-broad.png"], 0x86a52a, 0.35));
+  const rain = windy(leafMaterial(t["leaf-rain.png"], 0x7f8c4c, 0.35));
+  const broad = windy(leafMaterial(t["leaf-broad.png"], 0x6c7c48, 0.35));
   const frondLook = windy(leafMaterial(t["leaf-palm.png"], 0x8fa43a, 0.3));
   const flowerLook = windy(leafMaterial(t["leaf-frangipani.png"], 0x7f9a34, 0.4));
   const meshes: Mesh[] = [];

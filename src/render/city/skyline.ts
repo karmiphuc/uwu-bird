@@ -302,7 +302,7 @@ function maybank(b: City): void {
   const flip = outward(foot) !== foot;
   for (let i = 0; i < 6; i += 1)
     for (const [low, high, look, color] of [
-      [y0, 154.2, STRIPES, 0xbdbcb8],
+      [y0, 154.2, STRIPES, 0xa3a5a7],
       [154.2, y1, PANELS, 0x9d9e9d],
     ] as const) {
       const [m, k] = flip ? [i + 1, i] : [i, i + 1];

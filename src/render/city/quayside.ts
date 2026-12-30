@@ -586,8 +586,8 @@ function bumboat(b: City, x: number, z: number, yaw: number, paint: number): voi
           { color },
         );
     b.box("wood", 0, 0.5, 0, 3, 0.08, 10.6, { color: 0x6d4a34 });
-    b.box("gloss", 0, 2.55, -0.6, 3.3, 0.12, 9.2, { color: 0x7a2a1d });
-    b.box("gloss", 0, 2.67, -0.6, 2.5, 0.12, 8.8, { color: 0x8a3423 });
+    b.box("plain", 0, 2.55, -0.6, 3.3, 0.12, 9.2, { color: 0x5a2219 });
+    b.box("plain", 0, 2.67, -0.6, 2.5, 0.12, 8.8, { color: 0x64281c });
     b.box("plain", 0, 2.38, -0.6, 3.34, 0.17, 9.24, { color: 0xd9a02c });
     for (let k = 0; k < 7; k += 1)
       for (const s of [-1, 1]) {

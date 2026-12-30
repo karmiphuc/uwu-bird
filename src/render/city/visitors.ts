@@ -116,6 +116,8 @@ export function visitors(world: ISolids): IVisitor[] {
   const kept = [
     ...ANCHORS.filter((a) => a.kind !== "bed").map((a) => [a.x, a.z, 2.6] as const),
     ...PIGEON_SPOTS.map((p) => [p.x, p.z, 4] as const),
+    // The best spot for a picture of the Merlion.
+    [6.5, -16.8, 3.2] as const,
   ];
   const free = (x: number, z: number, room = 0.35, edge = 0.4): boolean =>
     [0, 1, 2, 3, 4].every((k) => {
@@ -159,8 +161,8 @@ export function visitors(world: ISolids): IVisitor[] {
     }
   };
   const statue = [MERLION.x + 2, MERLION.z] as const;
-  gather([2, -20, 36, -2], 24, statue, 0.62);
-  gather([-22, -8, 6, 34], 26, statue, 0.5);
+  gather([0, -21, 37, 0], 80, statue, 0.62);
+  gather([-22, -8, 6, 34], 40, statue, 0.5);
   gather([-28, 34, 14, 66], 12, statue, 0.3);
   gather([20, -245, 90, -205], 10, [60, -150], 0.35);
   gather([-375, 315, -320, 385], 12, [-346, 350], 0.1);

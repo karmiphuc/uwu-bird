@@ -26,13 +26,23 @@ import {
   walls,
 } from "./shapes.js";
 import lion from "../../world/data/merlion.json" with { type: "json" };
-import { shrub } from "./street.js";
+import { blossoms, shrub } from "./street.js";
+import { glaze } from "./facade.js";
 import { HALL, NICHES, SMOKE } from "./looks.js";
+import { rail } from "./ground.js";
 import { inset } from "./towers.js";
 
 type P2 = readonly [number, number];
 const HALF = Math.PI / 2;
-const GRANITE = 0xbfb8a8;
+/** The Fullerton's granite, grey with age, and its painted parapets. */
+const [STONE, PALE] = [0x7d7970, 0xc9c6bd];
+/** Its fronts: tall windows behind the columns, slots, fretwork, terrace doors, glazed doors, the lookout. */
+const TALL = glaze(6.2, 7.2, 0.24, 0.66, 2, 0.12, 0, 0.35, 0x4d5556);
+const SLOTS = glaze(2.6, 1.1, 0.5, 0.42, 3, 0.4, 0, 0.1, 0x6d6a62);
+const FRET = glaze(0.85, 1.25, 0.6, 0.56, 2, 0.28, 0, 0.05, 0x807d74);
+const DOORS = glaze(6.2, 4.9, 0.29, 0.5, 2, 0.14, 0, 0.35, 0x6d7776);
+const GLAZED = glaze(6.2, 4.5, 0.68, 0.56, 6, 0.12, 0, 0.4, 0x7c8482);
+const PANES = glaze(1.7, 3.4, 0.9, 0.9, 1, 0.06, 0, 0.7, 0x5c6a72);
 const TILE = 0xb8704f;
 const grow = (ring: Outline, d: number): Outline => inset(ring as P2[], -d);
 
@@ -184,22 +194,27 @@ function fullertonHotel(b: City): void {
       [-141.2 - deep, 120.6],
     ],
   ]);
+  // Storeys measured on a photograph from across the bay.
   const [base, top] = [7, 24];
+  // The bay in the middle of the front is only the carriage porch: the columns run straight on above it.
+  const street = [-134.6, -126.5, -126.4, -135.1, -134.7, -135.3, -123.1, -122, -122.5];
+  const main = (r: Outline): Outline => r.filter(([x]) => !street.includes(x));
+  const walled = main(ring);
   b.prism(ring, 0, base - 0.2);
-  b.prism(core, base - 0.2, top);
-  fronts(b, ring, 0, 1.1, 15, 400, 1.1, 0xb9b5ab);
-  fronts(b, ring, 1.1, base - 0.9, 12, 5, 4.9, 0xb9b2a2);
-  band(b, grow(ring, 1.9), base - 0.9, base - 0.3, GRANITE);
-  for (const [i, p] of ring.entries()) {
-    const q = ring[(i + 1) % ring.length] as P2;
+  b.prism(main(core), base - 0.2, top);
+  fronts(b, ring, 0, 1.1, 15, 400, 1.1, 0x9a968b);
+  fronts(b, ring, 1.1, base - 0.9, 12, 5, 4.9, STONE);
+  band(b, grow(ring, 0.9), base - 0.9, base - 0.3, STONE);
+  for (const [i, p] of walled.entries()) {
+    const q = walled[(i + 1) % walled.length] as P2;
     const room = FULLERTON.fronts.findIndex(
       (f) => Math.abs(p[0] - f.x) < 0.01 && Math.abs(q[0] - f.x) < 0.01,
     );
     if (room >= 0)
       roomFront(b, room as 0 | 1, Math.min(p[1], q[1]), Math.max(p[1], q[1]), base, top);
-    else front(b, p, q, base - 0.3, top, 12, 5, 4, GRANITE);
+    else front(b, p, q, base - 0.3, top, TALL, 6.2, 7.2, STONE);
     if (Math.hypot(q[0] - p[0], q[1] - p[1]) > 9 && room < 0)
-      colonnade(b, p, q, base - 0.3, top - 0.6, 1.15, 5, 0.56, GRANITE);
+      colonnade(b, p, q, base - 0.3, 21.5, 1.35, 6.2, 0.72, STONE);
   }
   for (const f of FULLERTON.fronts)
     colonnade(
@@ -207,91 +222,195 @@ function fullertonHotel(b: City): void {
       [f.x, f.from + f.bay * f.bays],
       [f.x, f.from],
       base - 0.3,
-      top - 0.6,
-      1.15,
+      21.5,
+      1.35,
       f.bay,
-      0.5,
-      GRANITE,
+      0.68,
+      STONE,
     );
-  band(b, grow(ring, 1.8), top - 0.6, top + 1, GRANITE);
-  band(b, grow(ring, 2.3), top + 1, top + 1.5, 0xccc6b8);
-  // Above the cornice the plan is simpler.
-  const upper = outward([
+  // The beam on the columns, its cornice with a gutter, and the white parapet of the terrace.
+  band(b, grow(walled, 1.9), 21.5, 23.9, STONE);
+  band(b, grow(walled, 2.2), 22.1, 22.3, STONE, false);
+  band(b, grow(walled, 2.9), 23.9, 24.5, 0xb3aea2);
+  band(b, grow(walled, 3.2), 24.5, 24.8, 0x8b887f, false);
+  const plan = outward([
     [-200, 56],
     [-175, 9.5],
-    [-169, 7.5],
-    [-152.5, 8],
-    [-142.5, 14],
+    [-169, 7],
+    [-152.5, 7.5],
+    [-143.4, 13],
+    [-140.5, 18],
     [-140, 40],
-    [-140, 91],
-    [-143, 121],
-    [-151, 128],
-    [-169, 132],
-    [-175, 128],
-    [-199, 78],
+    [-141.2, 90],
+    [-143.4, 120.4],
+    [-150, 126],
+    [-150.5, 131],
+    [-169, 134],
+    [-176, 130],
+    [-199.5, 80],
   ]);
-  // An attic of plain storeys carries the eaves to the height the walls really have.
-  const eaves = top + 8;
-  fronts(b, upper, top + 1.5, eaves, 9, 3.4, 3.5, GRANITE);
-  band(b, grow(upper, 0.9), eaves, eaves + 0.5, 0xccc6b8);
-  b.prism(upper, top + 1.5, eaves + 0.5);
-  const inner = inset(upper as P2[], 4.2);
-  skirt(b, grow(upper, 0.6), eaves + 0.5, inner, eaves + 4.4, TILE);
-  for (let s = 0; s < 4; s += 1)
-    b.prism(inset(upper as P2[], s * 1.05), eaves + 0.5, eaves + 1.2 + s);
-  // Dormers in the tiles.
-  upper.forEach((p, i) => {
-    const q = upper[(i + 1) % upper.length] as P2;
-    const long = Math.hypot(q[0] - p[0], q[1] - p[1]);
-    const n = Math.floor(long / 5.5);
-    for (let k = 0; k < n; k += 1) {
-      const t = (k + 0.5) / n;
-      b.at(
-        mix(p[0], q[0], t),
-        eaves + 0.9,
-        mix(p[1], q[1], t),
-        Math.atan2(-(q[1] - p[1]), q[0] - p[0]),
-        () => {
-          b.box("plaster", 0, 0, -1.35, 1.7, 1.7, 2.2, { color: 0xf1eee6 });
-          b.panel("windows", 0, 0.85, -0.24, 1.3, 1.2, windowCell(k + i), {
-            color: 0x9aa0a0,
-          });
-          b.box("concrete", 0, 1.7, -1.25, 2.1, 0.18, 2.6, { color: 0xccc6b8 });
-        },
-      );
+  fronts(b, grow(plan, 0.6), 24.8, 25.9, SLOTS, 2.6, 1.1, 0xc4bfb3);
+  band(b, grow(plan, 0.75), 25.9, 26.7, PALE);
+  b.prism(grow(plan, 0.6), 24.4, 26.7);
+  fronts(b, grow(plan, 0.2), 26.7, 27.95, FRET, 0.85, 1.25, 0xd6d3c9);
+  fronts(b, [...grow(plan, 0.05)].reverse(), 26.7, 27.95, FRET, 0.85, 1.25, 0xb9b6ac);
+  band(b, grow(plan, 0.32), 27.95, 28.2, PALE, false);
+  // One storey behind the terrace, then the tiles with their windows let in.
+  const attic = inset(plan as P2[], 4.6);
+  const eaves = 31.6;
+  fronts(b, attic, 26.7, eaves, DOORS, 6.2, 4.9, 0x86817a);
+  band(b, grow(attic, 1.2), eaves, eaves + 0.35, 0xb9b4a8);
+  b.prism(attic, 26.7, eaves + 0.35);
+  const white = inset(attic as P2[], 5.8);
+  skirt(b, grow(attic, 1.1), eaves + 0.35, inset(attic as P2[], 5.4), 35.9, TILE);
+  for (let k = 0; k < 4; k += 1)
+    b.prism(inset(attic as P2[], k * 1.45), eaves + 0.3, eaves + 1.1 + k * 1.05);
+  band(b, inset(attic as P2[], 5.2), 35.6, 36.05, PALE, false);
+  /** Calls `draw` at every bay of a ring in its own frame: +Z looks out. */
+  const bays = (r: Outline, wide: number, y: number, draw: (seed: number) => void): void =>
+    r.forEach((p, i) => {
+      const q = r[(i + 1) % r.length] as P2;
+      const n = Math.floor(Math.hypot(q[0] - p[0], q[1] - p[1]) / wide);
+      for (let k = 0; k < n; k += 1) {
+        const t = (k + 0.5) / n;
+        const yaw = Math.atan2(-(q[1] - p[1]), q[0] - p[0]);
+        b.at(mix(p[0], q[0], t), y, mix(p[1], q[1], t), yaw, () => draw(i * 40 + k));
+      }
+    });
+  bays(attic, 6.2, eaves + 0.35, (seed) => {
+    b.box("plain", 0, 0.95, -1.6, 2.7, 1.75, 2.6, { color: 0x8d8a82 });
+    b.panel("windows", 0, 1.85, -0.28, 1.9, 1.3, windowCell(seed), { color: 0xb4baba });
+    for (const x of [-1.02, 0, 1.02])
+      b.box("plaster", x, 1.15, -0.24, 0.12, 1.45, 0.1, { color: 0xf3f1ea });
+    b.box("plaster", 0, 2.55, -0.24, 2.2, 0.14, 0.12, { color: 0xf3f1ea });
+    shrub(b, 0, 0.95, -0.05, 0.55, 0x7f8a5a, seed);
+  });
+  // The white storeys above, with glass doors between flat piers and flowers before each.
+  const snow = 0xe9e7e0;
+  fronts(b, white, 35.9, 40.4, GLAZED, 6.2, 4.5, snow);
+  band(b, grow(white, 0.55), 40.4, 40.85, snow);
+  fronts(b, grow(white, 0.1), 40.85, 42.6, SLOTS, 3.1, 1.75, snow);
+  band(b, grow(white, 0.35), 42.6, 43.4, snow);
+  b.prism(white, 35.6, 43.4);
+  bays(white, 6.2, 35.95, (seed) => {
+    for (const x of [-2.9, 2.9]) b.box("plaster", x, 0, 0.1, 0.7, 4.5, 0.4, { color: snow });
+    for (let k = 0; k < 7; k += 1) {
+      const x = (k - 3) * 0.6;
+      shrub(b, x, 0.02, 0.75, 0.6, 0x86795c, seed + k);
+      blossoms(b, x, 0.1, 0.75, 0.6, 0xa8677f, seed + k * 3, 14, 0.05);
     }
   });
-  const white = 0xddd9cd;
-  fronts(b, inner, eaves + 4, eaves + 11, 6, 4, 3.5, white);
-  band(b, grow(inner, 0.7), eaves + 11, eaves + 11.5, white);
-  const last = inset(inner as P2[], 5);
-  fronts(b, last, eaves + 11.5, eaves + 15, 9, 3.4, 3.5, white);
-  band(b, grow(last, 0.6), eaves + 15, eaves + 15.5, white);
-  b.prism(inner, eaves + 0.5, eaves + 11);
-  b.prism(last, eaves + 11, eaves + 15);
-  // The pavilion on the roof: tall windows between pilasters, a pediment to each side, a white cap.
-  const crest = eaves + 15.5;
-  gable(b, -161, 68, 0, 10.4, 15, crest + 6.6, 2.3, 0xd6d2c6, white, false, "concrete");
-  b.at(-161, crest, 68, 0, () => {
-    b.box("plaster", 0, 0, 0, 9, 6.2, 14, { color: white });
-    b.box("plaster", 0, 6.2, 0, 10.2, 0.5, 15.2, { color: white });
-    for (const side of [-1, 1])
-      for (let k = 0; k < 5; k += 1) {
-        const z = (k - 2) * 2.7;
-        b.panel("windows", side * 4.53, 3.3, z, 1.5, 4, windowCell(k + 5), {
-          color: 0x8a9696,
-          yaw: side * HALF,
+  // A square turret with a flat hipped roof on each corner of the bay front, and a lower block beside it.
+  for (const [x, z, side] of [
+    [-148, 119.5, 1],
+    [-148, 16.5, -1],
+  ] as const) {
+    const box = (
+      w: number,
+      d: number,
+      y0: number,
+      y1: number,
+      style: number,
+      tone: number,
+    ): void => {
+      const r = outward([
+        [x - w / 2, z - d / 2],
+        [x + w / 2, z - d / 2],
+        [x + w / 2, z + d / 2],
+        [x - w / 2, z + d / 2],
+      ]);
+      fronts(b, r, y0, y1, style, w, y1 - y0, tone);
+      b.prism(r, y0, y1);
+    };
+    box(7.4, 7.4, 26.7, 33.9, TALL, 0xa7a297);
+    b.box("concrete", x, 33.9, z, 9.2, 0.45, 9.2, { color: 0xb3aea2 });
+    b.box("concrete", x, 34.35, z, 7, 1, 7, { color: 0xb3aea2 });
+    box(5.8, 5.8, 35.3, 37.9, FRET, 0xc9c5ba);
+    b.box("concrete", x, 37.9, z, 7.8, 0.3, 7.8, { color: 0xc9c5ba });
+    b.lathe(
+      "concrete",
+      x,
+      z,
+      [
+        [5.4, 38.2],
+        [0.05, 39.4],
+      ],
+      4,
+      0xbdb9ae,
+    );
+    b.solid(x, 33.9, z, 7.8, 5, 7.8);
+    b.at(0, 0, z - side * 8.4, 0, () => {
+      b.box("concrete", x + 0.6, 26.7, 0, 7, 4, 7.6, { color: 0x99958a });
+      b.box("concrete", x + 0.6, 30.7, 0, 8, 0.4, 8.6, { color: 0xb3aea2 });
+      for (const k of [-1, 0, 1])
+        b.panel("windows", x + 4.13, 28.9, k * 1.7, 1.1, 1.3, windowCell(k + 7), {
+          color: 0xa9b0ae,
+          yaw: HALF,
         });
-        b.box("plaster", side * 4.6, 0, z + 1.35, 0.4, 6.2, 0.5, { color: white });
-        b.box("plaster", side * 4.6, 0, z - 1.35, 0.4, 6.2, 0.5, { color: white });
-      }
-    b.box("plaster", 0, 6.7, 0, 5.6, 1.8, 5.6, { color: white });
-    b.box("plaster", 0, 8.5, 0, 5, 2.4, 5, { color: white });
-    b.box("plaster", 0, 10.9, 0, 5.8, 0.4, 5.8, { color: white });
-    b.solid(0, 0, 0, 10.2, 6.7, 15.2);
-    b.solid(0, 6.7, 0, 5.8, 4.6, 5.8);
-    b.perch("fullerton-tower", 0, 11.32, 0, HALF, "Little white tower of the Fullerton");
+      b.solid(x + 0.6, 26.7, 0, 8, 4.4, 8.6);
+    });
+  }
+  // On the roof the glazed lookout with its balcony, and white canopies on the deck above.
+  const lookout = (d: number): Outline =>
+    outward([
+      [-163 - d, 61 - d],
+      [-154 + d * 0.5, 61 - d],
+      [-151 + d, 64.5 - d * 0.5],
+      [-151 + d, 74.5 + d * 0.5],
+      [-154 + d * 0.5, 78 + d],
+      [-163 - d, 78 + d],
+    ]);
+  band(b, lookout(1), 43.4, 44.5, snow);
+  fronts(b, lookout(0), 44.5, 47.9, PANES, 1.7, 3.4, snow);
+  band(b, lookout(1.3), 47.9, 48.5, snow);
+  b.prism(lookout(0), 43.4, 48.5);
+  for (const [d, y] of [
+    [0.9, 44.5],
+    [1.2, 48.5],
+  ] as const) {
+    const edge = lookout(d);
+    rail(b, [...edge, edge[0] as P2], y);
+  }
+  bays(lookout(0.8), 1.6, 48.5, (seed) => {
+    shrub(b, 0, 0, 0, 0.8, 0x77745a, seed);
+    blossoms(b, 0, 0.1, 0, 0.8, 0x9a4f78, seed, 12, 0.06);
   });
+  for (const [x, z, r] of [
+    [-155.5, 64.5, 3.4],
+    [-155.5, 74.5, 3.4],
+    [-160, 69.5, 4.6],
+  ] as const) {
+    b.lathe(
+      "plaster",
+      x,
+      z,
+      [
+        [r, 51],
+        [r * 0.62, 51.35],
+        [r * 0.3, 51.95],
+        [r * 0.1, 52.7],
+        [0.05, 53.3],
+      ],
+      8,
+      0xf4f2ec,
+    );
+    for (const [u, v] of [
+      [-0.65, -0.65],
+      [0.65, -0.65],
+      [0.65, 0.65],
+      [-0.65, 0.65],
+    ] as const)
+      b.bar(
+        "metal",
+        V(x + u * r, 48.5, z + v * r),
+        V(x + u * r, 51.05, z + v * r),
+        0.05,
+        0xf0efea,
+        6,
+      );
+  }
+  b.solid(-157, 50.9, 69.5, 10, 0.6, 15);
+  b.perch("fullerton-tower", -160, 53.32, 69.5, HALF, "Lookout on the Fullerton's roof");
   b.perch("fullerton-ledge", -139, base - 0.28, 30, HALF);
 }
 /** One granite front whose windows are real holes; behind six of them are the sleepers' rooms. */
@@ -299,7 +418,7 @@ function roomFront(b: City, which: 0 | 1, z0: number, z1: number, base: number, 
   const f = FULLERTON.fronts[which];
   b.at(f.x, 0, f.from, HALF, () => {
     const [x0, x1] = [f.from - z1, f.from - z0];
-    b.wall("concrete", x0, x1, base - 0.3, base, 0, [], GRANITE);
+    b.wall("concrete", x0, x1, base - 0.3, base, 0, [], STONE);
     FULLERTON.floors.forEach((y, floor) => {
       const next = FULLERTON.floors[floor + 1] ?? top;
       const bays = Array.from({ length: f.bays }, (_, i) => -f.bay * (i + 0.5));
@@ -311,15 +430,15 @@ function roomFront(b: City, which: 0 | 1, z0: number, z1: number, base: number, 
         next,
         0,
         bays.map((x) => ({ depth: 0.2, h: 1.5, w: 2.4, x, y: y + 0.6 })),
-        GRANITE,
+        STONE,
       );
       bays.forEach((x, bay) => {
         b.box("concrete", x, y + 2.22, 0.06, 2.9, 0.24, 0.16, {
-          color: 0xcfc9bb,
+          color: 0xb5afa2,
         });
         for (const s of [-1, 1])
           b.box("concrete", x + s * 1.33, y + 0.5, 0.05, 0.22, 1.74, 0.12, {
-            color: 0xcfc9bb,
+            color: 0xb5afa2,
           });
         const open = SLEEPER_WINDOWS.some(
           (w) => w.x === f.x && w.y === y && Math.abs(w.z - (f.from - x)) < 0.01,
@@ -385,7 +504,7 @@ function through(points: readonly P2[]): (x: number) => number {
 function oneFullerton(b: City): void {
   b.district = "hero-one-fullerton";
   const ring = outward(outline("One Fullerton"));
-  fronts(b, ring, 0, 4.4, SMOKE, 4, 4.4, 0x6a5f55, true);
+  fronts(b, ring, 0, 4.4, SMOKE, 4, 4.4, 0x3f3b37, true);
   band(b, grow(ring, 1.6), 4.4, 4.75, 0xd8d9d4, false);
   b.prism(ring, 0, 6);
   // Local +X runs south along the promenade, -Z looks over the bay.
@@ -885,8 +1004,32 @@ function victoria(b: City): void {
   b.district = "hero-victoria";
   const ring = outward(outline("Victoria Theatre and Concert Hall"));
   const white = 0xf3f1ea;
-  fronts(b, ring, 0, 6.5, 12, 4, 6.5, white);
+  fronts(b, ring, 0, 6.5, 12, 4, 6.5, 0xc9c7c0);
   fronts(b, ring, 6.5, 14.5, NICHES, 3.6, 8, white);
+  // Paired columns on tall bases between the bays, a frieze of short ones, a balustrade on the roof's edge.
+  ring.forEach((p, i) => {
+    const q = ring[(i + 1) % ring.length] as P2;
+    const long = Math.hypot(q[0] - p[0], q[1] - p[1]);
+    const yaw = Math.atan2(-(q[1] - p[1]), q[0] - p[0]);
+    const n = Math.round(long / 3.6);
+    if (n < 1) return;
+    b.at(p[0], 0, p[1], yaw, () => {
+      const bay = long / n;
+      for (let k = 0; k <= n; k += 1) {
+        const x = Math.min(long - 0.5, Math.max(0.5, k * bay));
+        b.box("concrete", x, 6.7, 0.2, 1.1, 1.1, 0.5, { color: white });
+        for (const s of [-0.27, 0.27])
+          b.cylinder("concrete", x + s, 7.8, 0.28, 0.17, 3.6, 8, white);
+        b.box("concrete", x, 11.4, 0.2, 1.1, 0.3, 0.5, { color: white });
+      }
+      b.box("concrete", long / 2, 11.7, 0.15, long, 0.35, 0.6, { color: white });
+      const m = Math.round(long / 1.2);
+      for (let k = 0; k < m; k += 1)
+        b.box("concrete", ((k + 0.5) * long) / m, 12.05, 0.08, 0.32, 2.45, 0.26, { color: white });
+    });
+  });
+  fronts(b, grow(ring, 0.55), 15.3, 16.35, FRET, 0.85, 1.05, white);
+  band(b, grow(ring, 0.65), 16.35, 16.55, white, false);
   // The street storey is of grey stone, and plain cloth hangs between the pillars above it.
   band(b, grow(ring, 0.12), 0, 1.4, 0xb4b3ae, false);
   band(b, grow(ring, 0.5), 6.2, 6.7, 0xfbf9f3, false);
