@@ -3,7 +3,9 @@ import {
   CylinderGeometry,
   Group,
   Mesh,
+  MeshBasicMaterial,
   MeshStandardMaterial,
+  RingGeometry,
   SphereGeometry,
   TorusGeometry,
   Vector3,
@@ -164,6 +166,11 @@ export class Crowd {
 /** Droppings: fall, splat, stay a while. */
 export class Droppings {
   readonly root = new Group();
+  /** On the ground where one would come down: pale near people, bright right under somebody. */
+  readonly mark = new Mesh(
+    new RingGeometry(0.24, 0.32, 40).rotateX(-Math.PI / 2),
+    new MeshBasicMaterial({ color: 0xffffff, depthWrite: false, transparent: true }),
+  );
   readonly #drops: { mesh: Mesh; vx: number; vy: number; vz: number; live: boolean }[] = [];
   #next = 0;
   constructor() {
@@ -176,6 +183,33 @@ export class Droppings {
       this.root.add(mesh);
       this.#drops.push({ mesh, vx: 0, vy: 0, vz: 0, live: false });
     }
+    this.mark.visible = false;
+    this.root.add(this.mark);
+  }
+  /** `people` says how far the nearest person stands from a point. */
+  aim(
+    from: Vector3,
+    v: { vx: number; vy: number; vz: number },
+    floor: (x: number, y: number, z: number) => number,
+    people: (x: number, z: number) => number,
+  ): void {
+    const mark = this.mark;
+    let [x, z, ground] = [from.x, from.z, floor(from.x, from.y, from.z)];
+    const fall = Math.min(0, v.vy) - 0.5;
+    // As high as a head: that is what it should hit.
+    const high = (): number => from.y - 0.1 - ground - 1.6;
+    for (let i = 0; i < 2; i += 1) {
+      const t = (fall + Math.sqrt(fall * fall + 19.6 * Math.max(0, high()))) / 9.8;
+      [x, z] = [from.x + v.vx * t, from.z + v.vz * t];
+      ground = floor(x, from.y, z);
+    }
+    const near = high() > 0.3 && high() < 22 ? people(x, z) : Infinity;
+    mark.visible = near < 6;
+    if (!mark.visible) return;
+    mark.position.set(x, ground + 0.03, z);
+    mark.scale.setScalar(near < 0.5 ? 1.5 : 1);
+    mark.material.opacity = near < 0.5 ? 1 : 0.45;
+    mark.material.color.set(near < 0.5 ? 0xffa51f : 0xffffff);
   }
   drop(x: number, y: number, z: number, vx: number, vy: number, vz: number): void {
     const d = this.#drops[this.#next];

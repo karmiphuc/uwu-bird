@@ -1,6 +1,7 @@
 # Where the uwu bird stands, and what comes next
 
-Milestone 5, 31 December 2026: more to play. Pranks chain up, woken guests wake their neighbours, crowds film the bird, flying has tricks,
+Milestone 6, 31 December 2026: polish. Golden morning light, rooms behind the glass, a title that swoops to the bird, a new
+interface, and the repairs a first playtester asked for. From milestone 5: pranks chain up, woken guests wake their neighbours, crowds film the bird, flying has tricks,
 a three-minute rampage keeps a record, and an egg has to go into the nest of two angry crows. The game plays in the real Marina Bay and business
 district, from OpenStreetMap and at true scale. It can be played from title to ending. If there is a `HANDOFF.local.md` beside this
 file, read it too: it holds what belongs to one computer only and is not in git.
@@ -21,6 +22,7 @@ Since 31 December: gameplay counts as much as the look.
 | All twelve jobs and the ending | `tools/all-jobs.mjs`: carried from place to place, but every act by real click or key and by the game's own rules |
 | Chain, tricks, domino, filming crowd, poop on passers-by, lessons, rampage and its record | `tools/chaos.mjs`: real flight, clicks and keys through one whole rampage |
 | The egg and the crows | `tools/egg.mjs`: taken, chased, crows shaken off and egg laid, by real flight with a scripted mouse, 18 s |
+| Lens off the wall at a window, E from the air, mark for droppings, G, right mouse | `tools/assist.mjs` |
 | Title, flying, singing, pause, "Start again" | `tools/real.mjs` on the start page of the finished web build |
 | Speed at 1920x1080 on an M4, "high" quality | Standing: 10 to 12 ms a picture (`tools/cost.mjs`). Flying the whole map at 94 km/h: 96 in 100 pictures shown on time; the graphics chip itself finishes 88 in 100 on time (`tools/route.mjs`) |
 | Every resting place and seat against the drawing | `tools/textures/check.mjs` on `src/stage/city.html`: PASS |
@@ -62,6 +64,13 @@ Since 31 December: gameplay counts as much as the look.
   page (`src/ui/Menu.tsx`, localStorage), since the game itself runs in a worker without one.
 - "Start again" resets the rules in the same city (`fresh` in `src/scenes/Play.ts`). Never `goto("play")` again: a second reload
   ran the engine out of memory (`std::bad_alloc`).
+- **Light:** the sun stands at 14 degrees. Its warm part (`GOLD_KELVIN` in `src/world/atmosphere.ts`) is for sunlight only; the sky keeps its own.
+- **Feathers:** only the plain `specularIntensity` tames the glare of an edge against the sun, `specularIntensityNode` does not. With
+  `vertexColors: true` a `colorNode` is multiplied by the vertex colour once more: it turned the koel flat black.
+- **Rooms behind windows** (`src/render/city/facade.ts`) are computed in the glass, in metres of the world. There is no geometry behind it.
+- **Water gives light back evenly** (`BODY` in `src/render/city/water.ts`). Lit like a solid it looked like a lawn from above.
+- **The lens** (`ASIDE` in `src/scenes/Play.ts`): sitting with a wall at his back, it goes to the nearest free place round him. When somebody
+  out of the picture is annoyed, it looks round at them for a moment, unless less motion is asked for or the mouse moves.
 - Couples are adults only. A test guards it.
 - `CanvasTexture` draws black here: use `DataTexture` or files. Some `three/tsl` imports are refused. Move bones and
   particles in `ctx.beforeRender`. New files in `assets/` need some seconds of cooking before the page starts cleanly.
@@ -71,6 +80,10 @@ Since 31 December: gameplay counts as much as the look.
 ## Not checked
 - Nobody has listened to the sounds. They are computed, so they may sound wrong.
 - One person has started to play it. What they said so far: the wings were not seen to beat, which is mended. Fun and difficulty are unproven.
+- Another AI played about ten minutes of game time by script and looked at 94 pictures of it, before the repairs of milestone 6: fun 7, flying 6,
+  picture 6.5, clarity 6 out of 10. Best to it: the couple on the bench, the crows, the meditation circle, skimming the bay. Mended since: the
+  screen full of stone at windows, landing, aiming, pranks out of sight, choosing a job, looking round, breakfast twice instead of three
+  times, a thinner crowd. It could not judge sound or smoothness.
 - A real, visible window; other browsers; screens sharper than full HD (at 3840x2160 it ran at about 17 before the last speed-up).
 
 ## Known faults
@@ -85,7 +98,7 @@ Since 31 December: gameplay counts as much as the look.
 - A bridge's deck climbs by rule, since the map holds no heights for it.
 - At 94 km/h about 4 in 100 pictures are shown late, most of them where over 1,000 things are drawn (Boat Quay, the gardens). Shadows
   are half of that: the maps are drawn again as the bird moves.
-- Bird: a pale sheen on the nape against the sun; wing edges stand a little proud from straight ahead.
+- Bird: wing edges stand a little proud from straight ahead.
 - People: smooth skin close up. The kiss misses by a few centimetres for the older couples.
 - The starter's `playtests/` and `native-playtests/` are gone; `AGENTS.md` still mentions them. `pnpm test:native` is the starter's and has never been run here.
 

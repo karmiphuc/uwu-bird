@@ -50,6 +50,9 @@ export type GameState = {
   hint: string;
   /** What E, F would do right now. */
   prompt: string;
+  /** Where in the picture the perch is that E would take, 0..1; -1 without one. */
+  perchX: number;
+  perchY: number;
   /** Song: step sung, 0..1 place in the beat, and the last mark. */
   songStep: number;
   songPhase: number;
@@ -111,6 +114,8 @@ export const INITIAL_STATE: GameState = {
   bubbles: [],
   hint: "",
   prompt: "",
+  perchX: -1,
+  perchY: -1,
   songStep: 0,
   songPhase: 0,
   songMark: "",

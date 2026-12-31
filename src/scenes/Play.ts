@@ -17,17 +17,39 @@ import { type IBirdPoint, type ITarget, Residents } from "../sim/residents.js";
 import { type TaskId, Tasks } from "../sim/tasks.js";
 import { Tricks } from "../sim/tricks.js";
 import { type GameState, type IBubble, type INews, INITIAL_STATE, type Round } from "../state.js";
-import type { ICity, IPeople } from "../world/contracts.js";
+import type { ICity, IPeople, IPerch } from "../world/contracts.js";
 import { BRIDGES } from "../world/land.js";
 import { CROW_NEST, MERLION, ROOST, SLEEPER_WINDOWS, WATER } from "../world/layout.js";
-import { insideSolid } from "../world/solids.js";
+import { insideSolid, solidsNear } from "../world/solids.js";
 import { createCity } from "../render/city/index.js";
 import { type GameCtx, type IStage, createStage, loadStage } from "./stage.js";
 
 const LOOK_SPEED = 0.0023;
 const SNAP = 1.6;
+/** From the air E reaches a perch this far away. */
+const SNAP_AIR = 3.4;
 /** With the egg in the bill he finds the nest among the leaves from here. */
 const SNAP_NEST = 4.5;
+/**
+ * Where the lens goes when a wall is at the sitting bird's back: turned and tipped off the look, the nearest
+ * that has room. The steep lift for a wall close behind is seen elsewhere (OpenGothic, camera.cpp:843), the
+ * places round him and the numbers are our own.
+ */
+const ASIDE = [
+  [0, 0],
+  [0, -0.45],
+  [0.6, -0.1],
+  [-0.6, -0.1],
+  [0.6, -0.5],
+  [-0.6, -0.5],
+  [0, -0.9],
+  [1.2, -0.2],
+  [-1.2, -0.2],
+  [1.9, -0.25],
+  [-1.9, -0.25],
+  [2.6, -0.3],
+  [-2.6, -0.3],
+] as const;
 /** Seconds of a rampage. */
 const RAMPAGE = 180;
 const SHOUTS: Record<ITarget["kind"], readonly string[]> = {
@@ -175,6 +197,12 @@ export class Play extends Scene<GameState, IPhysicsContext> {
     let distance = 1.3;
     let above = 0.3;
     let beside = 0;
+    let turn = 0;
+    let tip = 0;
+    /** Somebody shouts behind him: the lens looks round at them for a moment. The mouse takes it back. */
+    let glance: { at: Vector3; left: number } | undefined;
+    /** A perch jumped to: what is left of the way there, for the eye only. */
+    const slip = new Vector3();
     /** 1 over the bay, 0 behind the bird. */
     let away = 1;
     const sky = new Vector3();
@@ -191,24 +219,56 @@ export class Play extends Scene<GameState, IPhysicsContext> {
         lean = 0;
       }
       at.lerpVectors(from, to, clamp((now - stepped) / 1000 / length, 0, 1));
+      slip.multiplyScalar(Math.exp(-11 * dt));
+      at.add(slip);
       koel.root.position.copy(at);
       koel.update(flight, dt);
       const flying = flight.mode === "fly" || flight.mode === "tumble";
       // In a dive the lens goes in close: the lens angle opens with the speed and would shrink the bird to a dot.
       const wish = flying ? 1.4 + flight.speed * 0.022 - flight.tuck * 1.7 : 1.2;
       distance = MathUtils.damp(distance, wish, 4, dt);
-      back.set(
-        -Math.sin(yaw) * Math.cos(pitch),
-        -Math.sin(pitch),
-        -Math.cos(yaw) * Math.cos(pitch),
-      );
       eye.copy(at);
       // Seen a little from above in the air: from straight behind, wings are two thin lines.
       above = MathUtils.damp(above, flying ? 0.52 : 0.3, 4, dt);
       eye.y += above;
+      const aim = (side: number, up: number): void => {
+        const [a, b] = [yaw + side, clamp(pitch + up, -1.25, 1.1)];
+        back.set(-Math.sin(a) * Math.cos(b), -Math.sin(b), -Math.cos(a) * Math.cos(b));
+      };
+      // The lens stops short of walls, trunks and the ground.
+      const free = (): number => {
+        for (let d = 0.25; d <= distance; d += 0.12) {
+          const x = eye.x + back.x * d;
+          const y = eye.y + back.y * d;
+          const z = eye.z + back.z * d;
+          if (y < (city.water?.(x, z) ? WATER.level : 0) + 0.12 || insideSolid(city, x, y, z, 0.12))
+            return Math.max(0.35, d - 0.12);
+        }
+        return distance;
+      };
+      if (glance !== undefined && (flying || (glance.left -= dt) <= 0)) glance = undefined;
+      let [side, up] = [0, 0];
+      if (glance !== undefined) {
+        const [dx, dy, dz] = [glance.at.x - eye.x, glance.at.y - eye.y, glance.at.z - eye.z];
+        side = angleTo(yaw, Math.atan2(dx, dz));
+        up = Math.atan2(dy, Math.hypot(dx, dz)) - pitch;
+      }
+      if (!flying) {
+        let best = 0;
+        const [s0, u0] = [side, up];
+        for (const [s, u] of ASIDE) {
+          aim(s0 + s, u0 + u);
+          const space = free();
+          if (space > best + 0.05) [best, side, up] = [space, s0 + s, u0 + u];
+          if (space > 0.95) break;
+        }
+      }
+      turn = MathUtils.damp(turn, side, 5, dt);
+      tip = MathUtils.damp(tip, up, 5, dt);
+      aim(turn, tip);
       // Sitting down he moves out of the middle, so that whoever he looks at can be seen past him.
       const shift = 0.42;
-      const [sx, sz] = [-Math.cos(yaw), Math.sin(yaw)];
+      const [sx, sz] = [-Math.cos(yaw + turn), Math.sin(yaw + turn)];
       const clear =
         !flying &&
         !insideSolid(city, at.x + sx * shift, eye.y, at.z + sz * shift, 0.15) &&
@@ -216,19 +276,7 @@ export class Play extends Scene<GameState, IPhysicsContext> {
       beside = MathUtils.damp(beside, clear ? shift : 0, 5, dt);
       eye.x += sx * beside;
       eye.z += sz * beside;
-      // The lens stops short of walls, trunks and the ground.
-      let room = distance;
-      for (let d = 0.25; d <= distance; d += 0.12) {
-        const x = eye.x + back.x * d;
-        const y = eye.y + back.y * d;
-        const z = eye.z + back.z * d;
-        const blocked =
-          y < (city.water?.(x, z) ? WATER.level : 0) + 0.12 || insideSolid(city, x, y, z, 0.12);
-        if (blocked) {
-          room = Math.max(0.35, d - 0.12);
-          break;
-        }
-      }
+      const room = free();
       camera.position.copy(eye).addScaledVector(back, room);
       camera.lookAt(eye.x - back.x, eye.y - back.y, eye.z - back.z);
       camera.rotateX((0.3 - above) * 0.55);
@@ -263,6 +311,12 @@ export class Play extends Scene<GameState, IPhysicsContext> {
       camera.fov = MathUtils.damp(camera.fov, fov, lean > 0 ? 12 : 5, dt);
       camera.updateProjectionMatrix();
       stage.focus(at);
+      droppings.aim(
+        at,
+        flight,
+        (x, y, z) => flight.floorAt(x, y, z),
+        (x, z) => (playing && city.water?.(x, z) !== true ? crowdAt(x, z) : Infinity),
+      );
       city.update(camera, at, elapsed, dt);
       crowd.update(dt, camera.position, at);
       flocks.update(camera.position);
@@ -274,6 +328,15 @@ export class Play extends Scene<GameState, IPhysicsContext> {
       );
       nest.update(camera.position, clamp((now - stepped) / 1000, 0, length), dt);
     });
+
+    /** Metres along the ground to the nearest person who can be hit. Passers-by stand as thin pillars. */
+    const crowdAt = (x: number, z: number): number =>
+      Math.min(
+        ...solidsNear(city, x, z)
+          .pillars.filter((p) => p.radius === 0.2)
+          .map((p) => Math.hypot(p.x - x, p.z - z)),
+        ...residents.targets.flatMap((t) => t.members.map((m) => Math.hypot(m.x - x, m.z - z))),
+      );
 
     // Where each open job is; the arrow points to the nearest place.
     const places: Partial<
@@ -296,10 +359,16 @@ export class Play extends Scene<GameState, IPhysicsContext> {
         crows.egg === "mate"
           ? [{ ...crows.mate, name: "Your mate, with an egg" }]
           : crows.egg === "bill"
-            ? [{ ...CROW_NEST, name: "The crows' nest" }]
+            ? [
+                {
+                  ...CROW_NEST,
+                  name: `The crows' nest, ${crows.birds[0]?.mode === "home" ? "guarded" : "empty now"}`,
+                },
+              ]
             : [],
       // Lookouts are everywhere, so they only lead the way once nobody is left to annoy.
       lookouts: () =>
+        pick !== "lookouts" &&
         tasks.list.some((t) => !t.done && t.id !== "lookouts" && t.id in places)
           ? []
           : city.perches.flatMap((p) =>
@@ -314,6 +383,10 @@ export class Play extends Scene<GameState, IPhysicsContext> {
       return fresh.length > 0 ? fresh : (places.food?.() ?? []);
     };
     let seen = new Set<string>();
+    /** The job the player chose with G; none follows the nearest. */
+    let pick: TaskId | undefined;
+    /** Where he flies on to while the player looks round. */
+    let held: { yaw: number; pitch: number } | undefined;
     let round: Round = "list";
     let playing = false;
     let timeLeft = 0;
@@ -343,6 +416,17 @@ export class Play extends Scene<GameState, IPhysicsContext> {
       p.y += up;
       p.project(camera);
       return p.z > 1 ? undefined : { x: (p.x + 1) / 2, y: (1 - p.y) / 2 };
+    };
+    /** Nothing solid between the bird and somebody not too far off. */
+    const inSight = (t: ITarget): boolean => {
+      const far = Math.hypot(t.x - me.x, t.y - me.y, t.z - me.z);
+      crowd.head(t, head);
+      for (let k = 0.3; k < far - 0.6; k += 0.3) {
+        const [a, b] = [k / far, 1 - k / far];
+        const y = head.y * a + (me.y + 0.3) * b;
+        if (insideSolid(city, head.x * a + me.x * b, y, head.z * a + me.z * b, 0)) return false;
+      }
+      return far < 25;
     };
     const say = (text: string, points: number, tone: INews["tone"]): void => {
       score = Math.max(0, score + points);
@@ -400,6 +484,10 @@ export class Play extends Scene<GameState, IPhysicsContext> {
         if (e.type === "snap") {
           const { target: t } = e;
           shout(t.id, SHOUTS[t.kind], (out) => crowd.head(t, out));
+          const spot = inView(crowd.head(t, head), 0);
+          const seenNow = spot !== undefined && Math.abs(spot.x - 0.5) < 0.42;
+          if (me.still && !seenNow && !ctx.state.getState().calm && inSight(t))
+            glance ??= { at: crowd.head(t, new Vector3()), left: 2.4 };
           if (hasLamp(t)) city.setLamp(t.id, true);
           if (e.by !== undefined) prank("domino", `Domino: ${t.name}`, e.points, "joke");
           else if (t.kind === "lovers") {
@@ -492,6 +580,9 @@ export class Play extends Scene<GameState, IPhysicsContext> {
           city,
           crowd,
           flocks,
+          droppings,
+          camera,
+          led: (): string => ctx.state.getState().guideJob,
           stage,
           renderer: ctx.renderer.raw,
           aerial: AERIAL,
@@ -594,6 +685,7 @@ export class Play extends Scene<GameState, IPhysicsContext> {
           // "Start again" was asked for in the middle of a game.
           fresh();
           tasks.reset();
+          pick = undefined;
           seen = new Set();
           aside = undefined;
           minutes = flight.distance = 0;
@@ -617,12 +709,18 @@ export class Play extends Scene<GameState, IPhysicsContext> {
       else timeLeft = Math.max(0, timeLeft - dt);
       chain.update(dt);
       const look = input.vector("look");
+      if (Math.hypot(look.x, look.y) > 6) glance = undefined;
+      if (input.pressed("peek")) held ??= { yaw, pitch };
+      else if (held !== undefined) {
+        ({ yaw, pitch } = held);
+        held = undefined;
+      }
       yaw -= look.x * LOOK_SPEED;
       pitch = clamp(pitch - look.y * LOOK_SPEED, -1.25, 1.1);
       const move = input.vector("move");
       Object.assign(controls, {
-        yaw,
-        pitch,
+        yaw: held?.yaw ?? yaw,
+        pitch: held?.pitch ?? pitch,
         thrust: move.y,
         bank: move.x,
         dive: input.pressed("dive"),
@@ -630,14 +728,24 @@ export class Play extends Scene<GameState, IPhysicsContext> {
       });
       if (input.justPressed("home")) home();
       if (input.justPressed("list")) listed = !listed;
+      if (input.justPressed("job")) {
+        const open = tasks.list.flatMap((t) =>
+          t.done || !(t.id in places) ? [] : [t.id as TaskId],
+        );
+        const now = frame.state.getState().guideJob;
+        pick = open[(open.findIndex((id) => id === (pick ?? now)) + 1) % open.length];
+      }
       const grounded = flight.mode === "perch" || flight.mode === "walk";
       let prompt = "";
-      const near = city.perches.find(
-        (p) =>
-          p !== seat &&
-          Math.hypot(p.x - flight.x, p.y - flight.y, p.z - flight.z) <
-            (p.id === "crow-nest" && crows.egg === "bill" ? SNAP_NEST : SNAP),
-      );
+      let near: IPerch | undefined;
+      let gap = 1;
+      for (const p of city.perches) {
+        const nest = p.id === "crow-nest" && crows.egg === "bill";
+        const reach = nest ? SNAP_NEST : grounded ? SNAP : SNAP_AIR;
+        const d = Math.hypot(p.x - flight.x, p.y - flight.y, p.z - flight.z) / reach;
+        if (p !== seat && d < gap) [near, gap] = [p, d];
+      }
+      let perchAt: { x: number; y: number } | undefined;
       if (grounded) {
         prompt = "Space  take off";
         // However he got there: E, or braking down onto it.
@@ -656,9 +764,11 @@ export class Play extends Scene<GameState, IPhysicsContext> {
           flight.yaw += angleTo(flight.yaw, yaw) * 0.6;
           flight.takeOff(Math.max(0.25, pitch));
         }
-      } else if (near !== undefined && flight.speed < 14) {
+      } else if (near !== undefined && flight.speed < 18) {
         prompt = "E  perch";
+        perchAt = inView(head.set(near.x, near.y, near.z), 0);
         if (input.justPressed("perch")) {
+          slip.set(flight.x - near.x, flight.y - near.y, flight.z - near.z);
           flight.place(near.x, near.y, near.z, near.yaw, "perch");
           // Down into the nest, or its own floor would hide him.
           if (near.id === "crow-nest") pitch = Math.min(pitch, -0.5);
@@ -696,7 +806,7 @@ export class Play extends Scene<GameState, IPhysicsContext> {
               prank(
                 "fame",
                 fans === 1 ? "Somebody films you" : `${fans} people film you`,
-                Math.min(400, 40 + fans * 4),
+                Math.min(200, 40 + fans * 2),
                 "joke",
               );
             }
@@ -880,13 +990,16 @@ export class Play extends Scene<GameState, IPhysicsContext> {
             side: "" | "above" | "below";
           }
         | undefined;
+      const picked = tasks.list.some((t) => t.id === pick && !t.done);
       const goals =
         crows.egg === "bill"
           ? [{ job: "egg", all: places.egg?.() ?? [] }]
           : round === "rampage"
             ? [{ job: "", all: victims() }]
             : tasks.list.flatMap((t) =>
-                t.done ? [] : [{ job: t.id, all: places[t.id as TaskId]?.() ?? [] }],
+                t.done || (picked && t.id !== pick)
+                  ? []
+                  : [{ job: t.id, all: places[t.id as TaskId]?.() ?? [] }],
               );
       for (const [job, p] of goals.flatMap((g) => g.all.map((q) => [g.job, q] as const))) {
         const flat = Math.hypot(p.x - me.x, p.z - me.z);
@@ -915,6 +1028,8 @@ export class Play extends Scene<GameState, IPhysicsContext> {
           ? undefined
           : inView(crowd.head(focus, head), 0.32);
       if (hint.startsWith("Space")) prompt = "";
+      /** Lower down at both sides: the jobs and the points stand in those corners. */
+      const top = (x: number, y: number): number => (x < 0.3 || x > 0.76 ? 0.38 : y);
       frame.state.set({
         loaded: true,
         phase: over ? "ending" : "play",
@@ -931,7 +1046,7 @@ export class Play extends Scene<GameState, IPhysicsContext> {
         guideAngle: guide?.angle ?? 0,
         guideSide: guide?.side ?? "",
         guideX: edge ? Number((guide?.angle ?? 0) > 0) : spot.x,
-        guideY: clamp(edge ? 0.45 : spot.y, 0.16, 0.8),
+        guideY: edge ? 0.45 : clamp(spot.y, top(spot.x, 0.16), 0.8),
         guideEdge: edge,
         guideJob: guide?.job ?? "",
         listed,
@@ -957,7 +1072,9 @@ export class Play extends Scene<GameState, IPhysicsContext> {
         meter: focus?.meter ?? -1,
         meterHot: focus?.kind === "lovers",
         meterX: mood === undefined ? -1 : clamp(mood.x, 0.1, 0.9),
-        meterY: mood === undefined ? -1 : clamp(mood.y, 0.2, 0.72),
+        meterY: mood === undefined ? -1 : clamp(mood.y, top(mood.x, 0.2), 0.72),
+        perchX: perchAt?.x ?? -1,
+        perchY: perchAt?.y ?? -1,
       });
     };
   }

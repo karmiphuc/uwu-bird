@@ -10,12 +10,14 @@ const KEYS: readonly (readonly [string, string])[] = [
   ["S", "brake and land"],
   ["Shift", "dive"],
   ["Space", "take off, flap up"],
-  ["E", "perch"],
+  ["E", "sit down on the ringed perch"],
   ["F", "steal food"],
   ["Q", "laugh at angry people"],
   ["X", "poop"],
   ["R", "back to your tree"],
   ["T", "the whole to-do list"],
+  ["G", "lead me to another job"],
+  ["Right mouse", "hold to look round"],
   ["Esc", "pause"],
 ];
 /** What Singapore calls a bird with so many points in three minutes. */

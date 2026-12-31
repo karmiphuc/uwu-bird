@@ -28,7 +28,7 @@ export const CROWS = {
   home: 8,
   /** Seconds on the nest until the egg is laid. Pecks interrupt, but nothing is lost. */
   lay: 2.6,
-  reach: 3,
+  reach: 4.5,
 } as const;
 export type CrowMode = "home" | "alarm" | "chase" | "lunge" | "recover" | "return";
 export interface ICrow {

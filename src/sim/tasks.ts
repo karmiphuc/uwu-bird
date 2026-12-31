@@ -21,7 +21,7 @@ const LIST: readonly [TaskId, string, number][] = [
   ["wedding", "Ruin the wedding photo", 1],
   ["exam", "Make the students give up", 1],
   ["phone", "Poop on the very important call", 1],
-  ["food", "Steal breakfast from pigeons and eat it, three times", 3],
+  ["food", "Steal breakfast from pigeons and eat it, twice", 2],
   ["egg", "Slip your egg into the crows' nest", 1],
   ["mock", "Laugh in three angry faces", 3],
   ["full", "Sing the FULL UWU, seven calls on the beat", 1],

@@ -30,11 +30,14 @@ pnpm dev --port 5199     # then open http://127.0.0.1:5199/
 | W / S | faster / brake and land |
 | Shift | dive |
 | Space | take off, flap up |
-| E | perch |
+| E | sit down on the ringed perch |
 | F | steal food, take the egg |
 | Q | laugh at angry people |
 | X | poop |
 | R | back to your tree |
+| T | the whole to-do list |
+| G | be led to another job |
+| Right mouse, held | look round without turning |
 | Esc | pause |
 
 ## State

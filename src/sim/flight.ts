@@ -158,7 +158,7 @@ export class Flight {
     this.roll += (clamp(turnRate * -0.55, -1.15, 1.15) - this.roll) * Math.min(1, 7 * dt);
     // Down is fast, up costs: gravity along the path, then drag toward the wanted speed.
     this.speed -= Math.sin(this.pitch) * FLIGHT.gravity * (c.dive ? 1.25 : 0.55) * dt;
-    const ease = c.dive ? 0.9 : slow ? 3.4 : this.speed > wanted ? 0.55 : 1.6;
+    const ease = c.dive ? 0.9 : slow ? 5 : this.speed > wanted ? 0.55 : 1.6;
     this.speed += (wanted - this.speed) * Math.min(1, ease * dt);
     this.speed = clamp(this.speed, 1.8, 42);
     if (c.flap) {

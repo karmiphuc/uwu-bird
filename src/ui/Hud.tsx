@@ -52,6 +52,11 @@ function Jobs({ s }: { s: GameState }) {
       </ul>
       <div className="mt-2 text-sm font-semibold">
         <Keyed text={s.listed ? "T to close the list" : more > 0 ? `T for ${more} more` : ""} />
+        {open.length > 1 ? (
+          <div className="mt-1">
+            <Keyed text="G to be led to another" />
+          </div>
+        ) : null}
       </div>
     </div>
   );
@@ -60,7 +65,7 @@ function Jobs({ s }: { s: GameState }) {
 function Guide({ s }: { s: GameState }) {
   if (s.guideDistance < 0 || (s.guideDistance < 9 && !s.guideEdge)) return null;
   const right = s.guideX > 0.5;
-  const words = `${s.guideName}, ${Math.round(s.guideDistance)} m${s.guideSide === "" ? "" : ` ${s.guideSide}`}`;
+  const words = `${s.guideName}, ${Math.round(s.guideDistance)}\u00a0m${s.guideSide === "" ? "" : ` ${s.guideSide}`}`;
   const arrow = (turn: number) => (
     <svg
       aria-hidden="true"
@@ -186,6 +191,12 @@ export function Hud() {
       <div className="absolute inset-x-0 top-0 h-44 bg-linear-to-b from-black/45 to-transparent" />
       <Guide s={s} />
       <Mood s={s} />
+      {s.perchX < 0 ? null : (
+        <i
+          className="absolute size-9 -translate-x-1/2 -translate-y-1/2 rounded-full border-3 border-dawn shadow-[0_0_5px_#000]"
+          style={{ left: `${s.perchX * 100}%`, top: `${s.perchY * 100}%` }}
+        />
+      )}
       {s.bubbles.map((b) => (
         <div
           className="absolute max-w-60 -translate-x-1/2 -translate-y-full animate-pop rounded-2xl rounded-bl-sm bg-white px-3 py-1.5 text-center font-extrabold leading-tight text-[#8c1f14] [text-shadow:none]"

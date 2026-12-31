@@ -44,6 +44,8 @@ import { rand } from "./builder.js";
 import { waterGeometry } from "./ground.js";
 
 const MIRROR_LAYER = 3;
+/** How bright the water itself is, by eye against the sunlit quays. */
+const BODY = 0.5;
 type Look = ReturnType<WaterSurface3D["reflectionAt"]>;
 /** The statue's mouth, and how far out the jet falls into the bay. */
 const AHEAD = new Vector3(Math.sin(MERLION.yaw), 0, Math.cos(MERLION.yaw));
@@ -205,11 +207,15 @@ export function createWater(
   const drift = texture(grime, p.div(61).add(time.mul(0.002))).r;
   // The river carries silt; the bay is deep and green.
   const river = float(1).sub(smoothstep(-160, 20, p.x));
-  material.colorNode = mix(
+  const body = mix(
     mix(vec3(0.034, 0.088, 0.105), vec3(0.046, 0.108, 0.125), drift),
     mix(vec3(0.034, 0.055, 0.05), vec3(0.045, 0.07, 0.062), drift),
     river,
   );
+  // Light comes back out of water from below, evenly. Lit like a solid, each ripple under a low sun had a dark
+  // side, and the bay seen from above looked like a lawn.
+  material.colorNode = body.mul(0.3);
+  const glow = body.mul(vec3(0.78, 0.66, 0.56)).mul(BODY);
   const facing = saturate(dot(normal, eye.div(away)));
   // Ripples hide each other at a low angle, so broken water never becomes the full mirror still water is.
   const fresnel = pow(float(1).sub(facing), 5).mul(0.72).add(0.035);
@@ -230,7 +236,14 @@ export function createWater(
       ),
     );
     const seen = (strip as [Look, Look, Look, Look]).reduce((a, b) => a.add(b) as Look).mul(0.25);
-    material.emissiveNode = mix(seen.mul(vec3(1.02, 1.02, 1)).mul(fresnel), shine, straits);
+    material.emissiveNode = mix(
+      seen
+        .mul(vec3(1.02, 1.02, 1))
+        .mul(fresnel)
+        .add(glow),
+      shine,
+      straits,
+    );
   }
   const surface = new Mesh(waterGeometry(), material);
   surface.position.y = WATER.level;

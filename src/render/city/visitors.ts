@@ -207,9 +207,9 @@ export function visitors(world: ISolids): IVisitor[] {
     }
   };
   const statue = [MERLION.x + 2, MERLION.z] as const;
-  gather([0, -21, 37, 0], 330, statue, 0.62);
-  gather([-22, -8, 6, 34], 130, statue, 0.5);
-  gather([-28, 34, 14, 66], 110, statue, 0.3);
+  gather([0, -21, 37, 0], 215, statue, 0.62);
+  gather([-22, -8, 6, 34], 85, statue, 0.5);
+  gather([-28, 34, 14, 66], 75, statue, 0.3);
   // On the granite steps that go down into the bay beside him.
   for (const q of QUAYS)
     for (let i = 0; i + 3 < q.length; i += 2) {
@@ -218,7 +218,7 @@ export function visitors(world: ISolids): IVisitor[] {
         continue;
       const long = Math.hypot(bx - ax, bz - az);
       const [dx, dz] = [(bx - ax) / long, (bz - az) / long];
-      for (let k = 0; k < long * 3.2; k += 1) {
+      for (let k = 0; k < long * 2.1; k += 1) {
         const [t, step] = [luck() * long, Math.floor(luck() * 4)];
         const out = step * 0.85 + 0.45;
         const [x, z] = [ax + dx * t + dz * out, az + dz * t - dx * out];

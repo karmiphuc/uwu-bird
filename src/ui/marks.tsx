@@ -51,7 +51,7 @@ export function Key({ children }: { children: ReactNode }) {
     </kbd>
   );
 }
-const KEYS = /\b(Space|Shift|Click|[EFQRSTWX])\b/;
+const KEYS = /\b(Space|Shift|Click|[EFGQRSTWX])\b/;
 /** A sentence with its keys drawn as keys. */
 export function Keyed({ text }: { text: string }) {
   return text
