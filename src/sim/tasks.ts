@@ -11,6 +11,7 @@ export type TaskId =
   | "full"
   | "dodge"
   | "food"
+  | "egg"
   | "mock"
   | "lookouts";
 const LIST: readonly [TaskId, string, number][] = [
@@ -21,6 +22,7 @@ const LIST: readonly [TaskId, string, number][] = [
   ["exam", "Make the students give up", 1],
   ["phone", "Poop on the very important call", 1],
   ["food", "Steal breakfast from pigeons and eat it, three times", 3],
+  ["egg", "Slip your egg into the crows' nest", 1],
   ["mock", "Laugh in three angry faces", 3],
   ["full", "Sing the FULL UWU, seven calls on the beat", 1],
   ["lookouts", "Perch on ten famous lookouts", 10],

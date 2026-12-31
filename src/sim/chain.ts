@@ -11,6 +11,7 @@ export type Prank =
   | "eat"
   | "laugh"
   | "dodge"
+  | "egg"
   | "song"
   | "fame"
   | "skim"

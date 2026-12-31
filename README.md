@@ -6,10 +6,11 @@ people are still asleep, in love, or enjoying the quiet.
 Fly through the real Marina Bay and business district, at true scale: every street, shore and building outline comes
 from OpenStreetMap, and the landmarks are sculpted one by one: the Merlion, the Fullerton, the Esplanade, Marina Bay
 Sands, the ArtScience Museum, the Helix, the Flyer, Gardens by the Bay, Boat Quay, Lau Pa Sat and the old courts. Sing at
-sleepers, ruin kisses, rob pigeons of their breakfast, laugh at angry people and dodge their slippers. Eleven jobs
+sleepers, ruin kisses, rob pigeons of their breakfast, laugh at angry people, dodge their slippers, and
+slip your egg into a crows' nest, as koels really do, while two crows hunt you. Twelve jobs
 stand between you and "Singapore is awake".
 
-Different pranks in a row multiply your points, until a slipper hits. Woken people shout and wake their neighbours, a
+Different pranks in a row multiply your points, until a slipper or a beak hits. Woken people shout and wake their neighbours, a
 crowd turns round and films a full song, and skimming the bay, bridges, near misses and deep dives keep a chain alive on
 the way. The three-minute rampage is for records.
 
@@ -30,7 +31,7 @@ pnpm dev --port 5199     # then open http://127.0.0.1:5199/
 | Shift | dive |
 | Space | take off, flap up |
 | E | perch |
-| F | steal food |
+| F | steal food, take the egg |
 | Q | laugh at angry people |
 | X | poop |
 | R | back to your tree |

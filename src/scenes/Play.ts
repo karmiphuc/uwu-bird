@@ -2,12 +2,14 @@ import { CameraShake, Scene, type SceneFrame, debugValue } from "@threenative/co
 import type { IPhysicsContext } from "@threenative/physics";
 import { MathUtils, type PerspectiveCamera, Vector3 } from "three";
 import { Crowd, Droppings } from "../entities/Crowd.js";
+import { CrowsNest, koelEgg } from "../entities/Crows.js";
 import { Flocks, foodMesh } from "../entities/Flocks.js";
 import { Koel } from "../entities/Koel.js";
 import { type SoundName, Sounds, loadSounds } from "../entities/Sounds.js";
 import { loadPeople } from "../entities/people/index.js";
 import { Song } from "../sim/call.js";
 import { CHAIN, Chain, type Prank } from "../sim/chain.js";
+import { Crows } from "../sim/crows.js";
 import { Flight, type IControls, angleTo } from "../sim/flight.js";
 import { FOOD_NAME, Pigeons } from "../sim/pigeons.js";
 import { type IBirdPoint, type ITarget, Residents } from "../sim/residents.js";
@@ -16,13 +18,15 @@ import { Tricks } from "../sim/tricks.js";
 import { type GameState, type IBubble, type INews, INITIAL_STATE, type Round } from "../state.js";
 import type { ICity, IPeople } from "../world/contracts.js";
 import { BRIDGES } from "../world/land.js";
-import { MERLION, ROOST, SLEEPER_WINDOWS, WATER } from "../world/layout.js";
+import { CROW_NEST, MERLION, ROOST, SLEEPER_WINDOWS, WATER } from "../world/layout.js";
 import { insideSolid } from "../world/solids.js";
 import { createCity } from "../render/city/index.js";
 import { type GameCtx, type IStage, createStage, loadStage } from "./stage.js";
 
 const LOOK_SPEED = 0.0023;
 const SNAP = 1.6;
+/** With the egg in the bill he finds the nest among the leaves from here. */
+const SNAP_NEST = 4.5;
 /** Seconds of a rampage. */
 const RAMPAGE = 180;
 const SHOUTS: Record<ITarget["kind"], readonly string[]> = {
@@ -54,6 +58,8 @@ const SPLAT = [
   "Wah, so lucky ah me.",
   "I just washed!",
 ] as const;
+/** Where the mate waits with the egg: a low bough of a frangipani by the river, a short flight from the crows. */
+const MATE = { x: -117.8, y: 2, z: -205.4 } as const;
 /** The man on the park bench sleeps without a bedside lamp. */
 const hasLamp = (t: ITarget): boolean => SLEEPER_WINDOWS.some((w) => w.id === t.id);
 const clamp = (v: number, a: number, b: number): number => Math.max(a, Math.min(b, v));
@@ -97,6 +103,15 @@ export class Play extends Scene<GameState, IPhysicsContext> {
     const pigeons = new Pigeons(() => ctx.random());
     const flocks = new Flocks(pigeons);
     ctx.add(flocks.root);
+    const seat = city.perches.reduce((a, b) =>
+      Math.hypot(a.x - MATE.x, a.y - MATE.y, a.z - MATE.z) <=
+      Math.hypot(b.x - MATE.x, b.y - MATE.y, b.z - MATE.z)
+        ? a
+        : b,
+    );
+    const crows = new Crows(seat);
+    const nest = new CrowsNest(crows, seat.yaw);
+    ctx.add(nest.root);
     const tasks = new Tasks();
     const chain = new Chain();
     const tricks = new Tricks(city, BRIDGES);
@@ -184,6 +199,7 @@ export class Play extends Scene<GameState, IPhysicsContext> {
       city.update(camera, at, elapsed, dt);
       crowd.update(dt, camera.position, at);
       flocks.update(camera.position);
+      nest.update(camera.position, clamp((now - stepped) / 1000, 0, length), dt);
     });
 
     // Where each open job is; the arrow points to the nearest place.
@@ -203,6 +219,12 @@ export class Play extends Scene<GameState, IPhysicsContext> {
         pigeons.foods
           .filter((f) => f.gone === 0)
           .map((f) => ({ x: f.x, y: 0, z: f.z, name: "Pigeons with breakfast" })),
+      egg: () =>
+        crows.egg === "mate"
+          ? [{ ...crows.mate, name: "Your mate, with an egg" }]
+          : crows.egg === "bill"
+            ? [{ ...CROW_NEST, name: "The crows' nest" }]
+            : [],
       // Lookouts are everywhere, so they only lead the way once nobody is left to annoy.
       lookouts: () =>
         tasks.list.some((t) => !t.done && t.id !== "lookouts" && t.id in places)
@@ -215,7 +237,7 @@ export class Play extends Scene<GameState, IPhysicsContext> {
     };
     // A rampage leads to whoever has not been annoyed yet.
     const victims = (): readonly { x: number; y: number; z: number; name: string }[] => {
-      const fresh = residents.targets.filter((t) => t.times === 0);
+      const fresh = [...residents.targets.filter((t) => t.times === 0), ...(places.egg?.() ?? [])];
       return fresh.length > 0 ? fresh : (places.food?.() ?? []);
     };
     let seen = new Set<string>();
@@ -258,6 +280,25 @@ export class Play extends Scene<GameState, IPhysicsContext> {
     };
     const me: IBirdPoint = { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, still: true };
     const head = new Vector3();
+    /** A slipper or a beak: a feather gone, the chain broken, and a tumble along (dx, dz). */
+    const struck = (what: string, dx: number, dz: number): void => {
+      pigeons.drop();
+      feathers -= 1;
+      shake.trigger();
+      const lost = chain.stop();
+      say(lost > 1 ? `${what}! Chain of ×${lost} broken` : `${what}!`, -30, "bad");
+      const n = Math.hypot(dx, dz) || 1;
+      flight.hit(dx / n, dz / n);
+      if (feathers > 0) return;
+      say("Out of feathers. Back to the roost.", -100, "bad");
+      feathers = 5;
+      if (crows.egg === "bill") {
+        crows.lose();
+        koel.hold(undefined);
+        say("Your mate has the egg again", 0, "bad");
+      }
+      home();
+    };
     const events = (): void => {
       for (const e of residents.events.splice(0)) {
         if (e.type === "snap") {
@@ -287,18 +328,7 @@ export class Play extends Scene<GameState, IPhysicsContext> {
           job("dodge");
         } else if (e.type === "hit") {
           sounds.play("slap", 0.9);
-          pigeons.drop();
-          feathers -= 1;
-          shake.trigger();
-          const lost = chain.stop();
-          say(lost > 1 ? `Slipper! Chain of ×${lost} broken` : "Slipper!", -30, "bad");
-          const n = Math.hypot(e.slipper.vx, e.slipper.vz) || 1;
-          flight.hit(-e.slipper.vx / n, -e.slipper.vz / n);
-          if (feathers <= 0) {
-            say("Out of feathers. Back to the roost.", -100, "bad");
-            feathers = 5;
-            home();
-          }
+          struck("Slipper", -e.slipper.vx, -e.slipper.vz);
         }
       }
     };
@@ -324,6 +354,31 @@ export class Play extends Scene<GameState, IPhysicsContext> {
         }
       }
     };
+    const nestEvents = (): void => {
+      for (const e of crows.events.splice(0)) {
+        if (e.type === "alarm" || e.type === "caw") {
+          const c = e.type === "caw" ? e.crow : crows.birds[0];
+          if (c === undefined) continue;
+          nest.caw(c);
+          sounds.at("caw", new Vector3(c.x, c.y, c.z), 1, 9);
+          shout("crow", ["KAAAK!", "KAAK! KAAK!"], (out) => out.set(c.x, c.y, c.z));
+        } else if (e.type === "peck") {
+          nest.caw(e.crow);
+          sounds.play("peck", 0.9);
+          struck("Pecked", e.crow.vx, e.crow.vz);
+        } else if (e.type === "dodge") prank("dodge", "Crow dodged", 40, "joke");
+        else if (e.type === "giveup") prank("dodge", "The crows gave up", 80, "joke");
+        else if (e.type === "taken") {
+          koel.hold(koelEgg());
+          say("Now into the crows' nest with it", 0, "good");
+        } else {
+          koel.hold(undefined);
+          sounds.play("hen", 0.7);
+          prank("egg", "The crows will raise your chick", 600, "good");
+          job("egg");
+        }
+      }
+    };
     // main.html?test=1 lets tools/visit.mjs put the bird in front of somebody.
     if (debugValue("test") !== undefined)
       Object.assign(globalThis, {
@@ -333,6 +388,7 @@ export class Play extends Scene<GameState, IPhysicsContext> {
           residents,
           tasks,
           pigeons,
+          crows,
           city,
           crowd,
           flocks,
@@ -366,6 +422,7 @@ export class Play extends Scene<GameState, IPhysicsContext> {
       pigeons.events.length = 0;
       koel.hold(undefined);
       residents.reset();
+      crows.reset();
       for (const w of SLEEPER_WINDOWS) city.setLamp(w.id, false);
       news = [];
       bubbles = [];
@@ -392,6 +449,13 @@ export class Play extends Scene<GameState, IPhysicsContext> {
     const lesson = (focus: ITarget | undefined, still: boolean): string => {
       if (still && flight.distance < 3)
         return "Space to take off, then hold W and steer with the mouse";
+      const nestAt = Math.hypot(CROW_NEST.x - me.x, CROW_NEST.y - me.y, CROW_NEST.z - me.z);
+      if (crows.hunting && !knows.has("egg"))
+        return "Dive, or climb high and far, to lose the crows";
+      if (crows.egg === "bill" && nestAt < 60)
+        return crows.birds[0]?.mode === "home"
+          ? "The crows guard their nest. Go close to lure them out, then lose them"
+          : "The nest is empty! Land on it and sit still";
       if (chain.times === 2 && knows.size < 4)
         return "Different pranks in a row multiply your points";
       // The crowd round the Merlion is right under his tree.
@@ -466,7 +530,10 @@ export class Play extends Scene<GameState, IPhysicsContext> {
       const grounded = flight.mode === "perch" || flight.mode === "walk";
       let prompt = "";
       const near = city.perches.find(
-        (p) => Math.hypot(p.x - flight.x, p.y - flight.y, p.z - flight.z) < SNAP,
+        (p) =>
+          p !== seat &&
+          Math.hypot(p.x - flight.x, p.y - flight.y, p.z - flight.z) <
+            (p.id === "crow-nest" && crows.egg === "bill" ? SNAP_NEST : SNAP),
       );
       if (grounded) {
         prompt = "Space  take off";
@@ -488,6 +555,8 @@ export class Play extends Scene<GameState, IPhysicsContext> {
         prompt = "E  perch";
         if (input.justPressed("perch")) {
           flight.place(near.x, near.y, near.z, near.yaw, "perch");
+          // Down into the nest, or its own floor would hide him.
+          if (near.id === "crow-nest") pitch = Math.min(pitch, -0.5);
         }
       }
       song.update(dt);
@@ -499,7 +568,10 @@ export class Play extends Scene<GameState, IPhysicsContext> {
           mark = result.full ? "full" : result.perfect ? "perfect" : "good";
           sounds.play(result.full ? "koel-full" : (`koel-${result.step}` as SoundName), 0.75);
           residents.noise(flight.x, flight.y, flight.z, result.reach, result.power);
-          if (result.step >= 4) pigeons.scare(flight.x, flight.z, 6);
+          if (result.step >= 4) {
+            pigeons.scare(flight.x, flight.z, 6);
+            crows.hear(me);
+          }
           if (result.full) {
             prank("song", "FULL UWU", 100, "good");
             job("full");
@@ -562,7 +634,9 @@ export class Play extends Scene<GameState, IPhysicsContext> {
         },
         (where) => sounds.at("splat", where.clone(), 0.8, 3),
       );
-      if (input.justPressed("grab")) pigeons.grab(me);
+      // One bill, one thing in it.
+      if (input.justPressed("grab") && crows.egg !== "bill")
+        if (pigeons.carrying !== undefined || !crows.take(me)) pigeons.grab(me);
       if (input.justPressed("mock")) {
         koel.sing(0.3);
         sounds.play("hen", 0.7);
@@ -575,8 +649,14 @@ export class Play extends Scene<GameState, IPhysicsContext> {
       residents.update(dt, me);
       pigeons.update(dt, me);
       robbery();
+      crows.update(dt, me);
+      nestEvents();
       const snack = pigeons.reach(me);
-      if (snack !== undefined) prompt = `F  steal the ${FOOD_NAME[snack.kind]}`;
+      if (crows.laying > 0 && crows.egg === "bill" && still)
+        prompt = `Hold still... ${Math.round(crows.laying * 100)}%`;
+      else if (pigeons.carrying === undefined && crows.canTake(me)) prompt = "F  take the egg";
+      else if (snack !== undefined && crows.egg !== "bill")
+        prompt = `F  steal the ${FOOD_NAME[snack.kind]}`;
       else if (pigeons.carrying !== undefined)
         prompt = still ? "Eating..." : "Get away and perch to eat";
       crowd.step(dt, me, (hand) => sounds.at("whoosh", hand.clone(), 0.8, 4));
@@ -620,9 +700,11 @@ export class Play extends Scene<GameState, IPhysicsContext> {
         | { name: string; d: number; angle: number; side: "" | "above" | "below" }
         | undefined;
       const goals =
-        round === "rampage"
-          ? victims()
-          : tasks.list.flatMap((t) => (t.done ? [] : (places[t.id as TaskId]?.() ?? [])));
+        crows.egg === "bill"
+          ? (places.egg?.() ?? [])
+          : round === "rampage"
+            ? victims()
+            : tasks.list.flatMap((t) => (t.done ? [] : (places[t.id as TaskId]?.() ?? [])));
       for (const p of goals) {
         const flat = Math.hypot(p.x - me.x, p.z - me.z);
         const d = Math.hypot(flat, p.y - me.y);
@@ -666,7 +748,7 @@ export class Play extends Scene<GameState, IPhysicsContext> {
         songStep: song.step,
         songPhase: song.phase,
         songMark: mark,
-        carrying: pigeons.carrying ?? "",
+        carrying: pigeons.carrying ?? (crows.egg === "bill" ? "egg" : ""),
         score,
         feathers,
         awake: Math.round(tasks.share * 100),

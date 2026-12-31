@@ -740,7 +740,15 @@ function frangipani(b: City, leaves: Leaves, t: ITree, seed: number): void {
   grow(V(t.x, -0.2, t.z), up, t.height * 0.36, 0.17, 4, 1);
   const crotch = V(t.x, -0.2, t.z).addScaledVector(up, t.height * 0.36);
   b.pillar(t.x, 0, t.z, 0.2, t.height * 0.35);
-  b.perch(`frangipani:${seed}`, crotch.x, crotch.y + 0.1, crotch.z, seed);
+  // Half way up the first bough, across it: in the fork a bird sits inside the wood.
+  const a = rand(1, 4, seed) * 3;
+  const seat = up
+    .clone()
+    .add(V(Math.sin(a) * 0.85, 0.12, Math.cos(a) * 0.85))
+    .normalize()
+    .multiplyScalar(t.height * 0.36 * 0.78 * 0.5)
+    .add(crotch);
+  b.perch(`frangipani:${seed}`, seat.x, seat.y + 0.12, seat.z, a + Math.PI / 2);
 }
 
 /** A crown for the thousands of street trees, 10 m tall, standing at the origin: a heap of tufts. */

@@ -1,6 +1,8 @@
 // node tools/play.mjs --url "http://127.0.0.1:5199/main.html?test=1" --script tools/all-jobs.mjs --out all
 // Finishes the whole list. The bird is carried from place to place; every act itself is a real click or key
 // and has to pass the game's own rules. Ends with a failure if a job cannot be done.
+import { layEgg } from "./egg.mjs";
+
 export default async ({ page, shot, log }) => {
   await page.getByRole("button", { name: "Wake them up" }).click({ timeout: 60000 });
   await page.waitForTimeout(1500);
@@ -64,6 +66,9 @@ export default async ({ page, shot, log }) => {
     await wait(2300);
   }
   await say("food");
+  // Two crows on his tail, flown for real.
+  await layEgg(page);
+  await say("egg");
   // Three angry faces.
   for (const id of ["reader", "taichi", "chess"]) {
     await page.evaluate((id) => { uwu.visit(id); uwu.residents.offend(id); }, id);

@@ -1008,7 +1008,7 @@ function crowNest(b: City): void {
     12,
     0x8f755a,
   );
-  b.perch("crow-nest", x, y, z, 0, "The crow's nest");
+  b.perch("crow-nest", x, y, z, 0, "The crows' nest");
 }
 
 /** Flat paint on the ground: a car park, a line, an arrow. */
