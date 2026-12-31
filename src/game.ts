@@ -55,13 +55,15 @@ export default game;
  * game decides what each means. Nothing comes back this way — the UI reads the game's published
  * state instead, which keeps one source of truth on the side that owns the simulation.
  */
-game.ui.onIntent((intent) => {
+game.ui.onIntent((intent, payload) => {
+  if (intent === "restore" && typeof payload === "string" && payload.length < 50000)
+    game.state.set({ restored: payload });
   if (intent === "restart") {
     // A new morning in the same city: the scene sees the title and starts its rules afresh. Loading it again
     // took 15 seconds, and the third time the engine was out of memory.
-    const { calm, controls, muted } = game.state.getState();
+    const { calm, controls, muted, stats } = game.state.getState();
     game.resume();
-    game.state.set({ ...INITIAL_STATE, calm, controls, loaded: true, muted });
+    game.state.set({ ...INITIAL_STATE, calm, controls, loaded: true, muted, stats });
   }
   if (intent === "calm") game.state.set({ calm: true });
   if (intent === "pause") game.pause();

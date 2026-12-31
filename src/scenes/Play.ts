@@ -14,9 +14,17 @@ import { Crows } from "../sim/crows.js";
 import { Flight, type IControls, angleTo } from "../sim/flight.js";
 import { FOOD_NAME, Pigeons } from "../sim/pigeons.js";
 import { type IBirdPoint, type ITarget, Residents } from "../sim/residents.js";
+import { BirdLog } from "../sim/log.js";
 import { type TaskId, Tasks } from "../sim/tasks.js";
 import { Tricks } from "../sim/tricks.js";
-import { type GameState, type IBubble, type INews, INITIAL_STATE, type Round } from "../state.js";
+import {
+  type GameState,
+  type IBubble,
+  type IMoment,
+  type INews,
+  INITIAL_STATE,
+  type Round,
+} from "../state.js";
 import type { ICity, IPeople, IPerch } from "../world/contracts.js";
 import { BRIDGES } from "../world/land.js";
 import { CROW_NEST, MERLION, ROOST, SLEEPER_WINDOWS, WATER } from "../world/layout.js";
@@ -444,8 +452,40 @@ export class Play extends Scene<GameState, IPhysicsContext> {
       }
       return far < 25;
     };
+    const diary = new BirdLog();
+    let moments: (IMoment & { left: number })[] = [];
+    let saveIn = 0;
+    let km = 0;
+    /** Log and list as they are now; a rampage leaves the list alone. */
+    const saved = (): string =>
+      JSON.stringify({
+        minutes: Math.round(minutes * 10) / 10,
+        score: aside?.score ?? score,
+        seen: [...(aside?.seen ?? seen)],
+        stats: diary.stats,
+        tasks: tasks.saved,
+      });
+    /** The last visit's, from the player's own computer. */
+    const restore = (text: string): void => {
+      let old: Record<string, unknown> = {};
+      try {
+        old = Object(JSON.parse(text)) as typeof old;
+      } catch {
+        // Spoilt or cut short: a new log.
+      }
+      diary.load(old.stats);
+      tasks.load(old.tasks);
+      score = Number(old.score) || 0;
+      minutes = Number(old.minutes) || 0;
+      seen = new Set(Array.isArray(old.seen) ? old.seen.map(String) : []);
+      ended = tasks.finished;
+    };
+    const proud = (kind: IMoment["kind"], title: string, text: string, sticker = ""): void => {
+      moments.push({ id: (newsId += 1), kind, left: 3.4, sticker, text, title });
+    };
     const say = (text: string, points: number, tone: INews["tone"]): void => {
       score = Math.max(0, score + points);
+      if (points > 0) diary.add("points", points);
       // The same again adds up in one line.
       const bare = (line: string): string => line.replace(/ ×\d+$/, "");
       const again = news.find((n) => bare(n.text) === bare(text));
@@ -461,16 +501,22 @@ export class Play extends Scene<GameState, IPhysicsContext> {
     const prank = (kind: Prank, text: string, points: number, tone: INews["tone"]): void => {
       const worth = chain.add(kind, points);
       knows.add(kind);
+      diary.add(kind);
+      diary.most("chain", chain.times);
       // Each step of the chain rings higher.
       sounds.play("point", 0.5, (chain.times - 1) * 150);
       say(chain.times > 1 ? `${text} ×${chain.times}` : text, worth, tone);
     };
     const job = (id: TaskId, key?: string): void => {
       if (round !== "list" || !tasks.add(id, key)) return;
-      sounds.play("done", 0.6);
       const what = tasks.list.find((t) => t.id === id)?.text ?? "";
       if (tasks.finished) say("SINGAPORE IS AWAKE", 2000, "good");
-      else say(`Job done: ${what}`, 300, "good");
+      else say("Job done", 300, "good");
+      proud(
+        "job",
+        what,
+        `${tasks.list.filter((t) => t.done).length} of ${tasks.list.length} jobs done`,
+      );
     };
     const me: IBirdPoint = { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, still: true };
     const head = new Vector3();
@@ -637,6 +683,7 @@ export class Play extends Scene<GameState, IPhysicsContext> {
       crows.reset();
       for (const w of SLEEPER_WINDOWS) city.setLamp(w.id, false);
       news = [];
+      moments = [];
       bubbles = [];
       home();
     };
@@ -711,6 +758,17 @@ export class Play extends Scene<GameState, IPhysicsContext> {
     return (frame, dt) => {
       const { input } = frame;
       const { phase, round: wanted } = frame.state.getState();
+      const { restored } = frame.state.getState();
+      if (restored !== "") {
+        if (!playing) restore(restored);
+        frame.state.set({
+          awake: Math.round(tasks.share * 100),
+          restored: "",
+          score,
+          stats: diary.stats,
+          tasks: tasks.list.map((t) => ({ ...t })),
+        });
+      }
       if (phase !== "play") {
         if (playing && phase === "title") {
           // "Start again" was asked for in the middle of a game.
@@ -721,6 +779,7 @@ export class Play extends Scene<GameState, IPhysicsContext> {
           aside = undefined;
           minutes = flight.distance = 0;
           ended = false;
+          frame.state.set({ save: saved() });
         }
         playing = false;
         // Title and ending: the morning goes on by itself under the gliding camera.
@@ -787,6 +846,7 @@ export class Play extends Scene<GameState, IPhysicsContext> {
         // However he got there: E, or braking down onto it.
         if (near?.name !== undefined && !seen.has(near.name)) {
           seen.add(near.name);
+          diary.most("views", seen.size);
           prank("lookout", `Lookout: ${near.name}`, 60, "good");
           job("lookouts", near.name);
         }
@@ -836,8 +896,10 @@ export class Play extends Scene<GameState, IPhysicsContext> {
           if (result.full) {
             prank("song", "FULL UWU", 100, "good");
             job("full");
+            diary.add("full");
             const fans = city.film(me.x, me.y, me.z, 35);
             if (fans > 0) {
+              diary.most("fans", fans);
               flashes = 2.5;
               prank(
                 "fame",
@@ -853,7 +915,9 @@ export class Play extends Scene<GameState, IPhysicsContext> {
         }
       }
       from.copy(to);
+      const flown = flight.distance;
       flight.step(dt, controls);
+      km += (flight.distance - flown) / 1000;
       for (const t of tricks.update(dt, flight, controls.dive))
         prank(t.kind, t.text, t.points, "joke");
       to.set(flight.x, flight.y, flight.z);
@@ -1056,6 +1120,26 @@ export class Play extends Scene<GameState, IPhysicsContext> {
       const won = round === "list" && tasks.finished && !ended;
       if (won) ended = true;
       const over = won || (round === "rampage" && timeLeft === 0);
+      if (won) diary.add("awake");
+      if (over && round === "rampage") diary.most("rampage", score);
+      for (const { sticker, rank } of diary.earned())
+        if (sticker !== undefined) proud("sticker", sticker.name, sticker.how, sticker.id);
+        else proud("rank", rank ?? "", "What Singapore calls you now");
+      const [moment] = moments;
+      if (moment !== undefined) {
+        if (moment.left === 3.4) {
+          sounds.play("done", 0.6, moment.kind === "job" ? 0 : 200);
+          effects.burst("flash", me, 12, 0.05, 2.2, { x: me.vx, y: 0.8 + me.vy, z: me.vz }, 0.2);
+        }
+        moment.left -= dt;
+        if (moment.left <= 0) moments = moments.slice(1);
+      }
+      if ((saveIn -= dt) <= 0 || over) {
+        saveIn = 3;
+        diary.add("km", km);
+        km = 0;
+        frame.state.set({ save: saved() });
+      }
       const focus = residents.nearest(me.x, me.y, me.z, yaw);
       const hint = lesson(focus, still);
       const [crow] = crows.hunting
@@ -1110,6 +1194,8 @@ export class Play extends Scene<GameState, IPhysicsContext> {
         awake: Math.round(tasks.share * 100),
         tasks: tasks.list.map((t) => ({ ...t })),
         news: news.map(({ left: _, ...n }) => n),
+        moment: moments.map(({ left: _, ...m }) => m)[0] ?? null,
+        stats: diary.stats,
         bubbles: shown,
         meterName: focus?.name ?? "",
         meter: focus?.meter ?? -1,

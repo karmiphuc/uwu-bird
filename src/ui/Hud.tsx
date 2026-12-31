@@ -1,5 +1,6 @@
 import { useUiState } from "@threenative/ui";
 import type { GameState, ITask } from "../state.js";
+import { Moment, Rank } from "./Log.js";
 import { Feather, ink, Keyed } from "./marks.js";
 
 const TONE = { good: "text-dawn", joke: "text-white", bad: "text-hurt" } as const;
@@ -202,6 +203,7 @@ function Song({ s }: { s: GameState }) {
 /** What the player needs right now, straight on the picture: no boxes, and only what is near. */
 export function Hud() {
   const s = useUiState<GameState>();
+  const last = s?.news[0];
   if (s === undefined || !s.loaded || s.phase !== "play" || s.paused) return null;
   return (
     <div
@@ -211,6 +213,16 @@ export function Hud() {
       <Guide s={s} />
       <Mood s={s} />
       <Threat s={s} />
+      <Moment s={s} />
+      {last === undefined || last.points <= 0 ? null : (
+        <div
+          className="absolute left-1/2 top-[44%] -translate-x-1/2 animate-rise font-black leading-none text-dawn"
+          key={last.id}
+          style={{ fontSize: `${Math.min(5, 1.6 + last.points / 160)}rem` }}
+        >
+          +{last.points}
+        </div>
+      )}
       {s.perchX < 0 ? null : (
         <i
           className="absolute size-9 -translate-x-1/2 -translate-y-1/2 rounded-full border-3 border-dawn shadow-[0_0_5px_#000]"
@@ -247,6 +259,7 @@ export function Hud() {
           </div>
           <div className="text-5xl font-black leading-none tabular-nums">{s.score}</div>
         </div>
+        <Rank className="mt-2 w-60" points={s.stats.points ?? 0} />
         {s.chain < 2 ? null : (
           <div className="mt-2 flex items-center gap-3">
             <div className="h-1.5 w-28 overflow-hidden rounded bg-black/45">

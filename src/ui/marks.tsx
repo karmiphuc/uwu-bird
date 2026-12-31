@@ -44,6 +44,74 @@ export function Feather({ lost }: { lost: boolean }) {
   );
 }
 
+/** What stands on each sticker, drawn in a box of 24. */
+export const SIGNS: Readonly<Record<string, string>> = {
+  awake:
+    "M3 17h18v2H3zM12 6a7 7 0 0 1 7 9H5a7 7 0 0 1 7-9zM11 1h2v3h-2zM3 6l1.5-1.4 2 2L5 8zM21 6l-1.5-1.4-2 2L19 8z",
+  bomb: "M12 2c1 3 4 4 3 6 3 0 4 3 2.5 5 2.5.5 3 5-.5 6H7c-3.5-1-3-5.5-.5-6C5 11 6 8 9 8c-1-3 2-3 3-6z",
+  bridge: "M2 16h20v3H2zM2 15C5 7 19 7 22 15h-3C16 10 8 10 5 15z",
+  chain: "M13 1 4 14h6l-2 9 11-14h-7z",
+  choir: "M9 4l12-2v14a3 3 0 1 1-2-2.800V7l-8 1.400V18a3 3 0 1 1-2-2.800z",
+  dive: "M11 2h2v11h5l-6 9-6-9h5z",
+  egg: "M12 2c4 0 7 7 7 12a7 7 0 0 1-14 0C5 9 8 2 12 2z",
+  fame: "M9 5l1.5-2h3L15 5h6v14H3V5zM12 8a4.2 4.2 0 1 0 0 8.400A4.2 4.2 0 0 0 12 8zm0 2a2.2 2.2 0 1 1 0 4.4 2.2 2.2 0 0 1 0-4.400z",
+  first: "M12 3a6 6 0 0 1 6 6v5l2 3H4l2-3V9a6 6 0 0 1 6-6zM9.5 18.500h5a2.5 2.5 0 0 1-5 0z",
+  heart:
+    "M12 21C3 15 2 10 4 6.5 6 3.5 10 4 12 8l-2 3 3 2-2 3zM13 20l1-4-3-3 2.5-2L12.5 8C14 4 18 3.5 20 6.500c2 3.5 1 8.5-7 13.500z",
+  rampage: "M12 1l3 7 7-2-3 6 4 5-7 0-1 6-4-5-6 4 1-7-6-2 6-4-3-6 6 3z",
+  skim: "M2 18c3-3 5-3 7 0 2-3 5-3 7 0 2-3 4-3 6 0v3H2zM4 8c4 0 6 1 8 4 2-3 4-4 8-4-3 1-5 3-7 7h-2C9 11 7 9 4 8z",
+  slipper:
+    "M12 2c4 0 5 4 4.5 8l-.5 8a4 4 0 0 1-8 0l-.5-8C7 6 8 2 12 2zM12 6l-3 5h1.500L12 8.5 13.5 11H15z",
+  thief: "M3 12a9 7 0 0 1 18 0zM2 13.500h20v2H2zM4 17h16l-1 4H5z",
+  tour: "M12 2a10 10 0 1 1-10 10h3a7 7 0 1 0 7-7v3L7 4.5 12 1z",
+  uwu: "M4 6h3v7a2 2 0 0 0 4 0V6h2v7a2 2 0 0 0 4 0V6h3v7a5 5 0 0 1-8 4 5 5 0 0 1-8-4z",
+  views:
+    "M12 5c5 0 8.5 4 10 7-1.5 3-5 7-10 7S3.5 15 2 12c1.5-3 5-7 10-7zm0 3a4 4 0 1 0 0 8 4 4 0 0 0 0-8zm0 2a2 2 0 1 1 0 4 2 2 0 0 1 0-4z",
+  zen: "M12 2a3 3 0 1 1 0 6 3 3 0 0 1 0-6zM10 9h4l4 6-2 1-2-2v2l7 3v2H3v-2l7-3v-2l-2 2-2-1z",
+};
+/** A sticker: gold once earned, before that a dark shape with a ring that fills up. */
+export function Medal({
+  id,
+  share,
+  className = "",
+}: {
+  id: string;
+  share: number;
+  className?: string;
+}) {
+  const got = share >= 1;
+  return (
+    <svg aria-hidden="true" className={className} viewBox="0 0 48 48">
+      <circle cx="24" cy="24" fill={got ? "#ffc65c" : "rgb(7 9 12 / .6)"} r="22" />
+      <circle
+        cx="24"
+        cy="24"
+        fill="none"
+        r="20"
+        stroke={got ? "#8a4b00" : "rgb(255 255 255 / .25)"}
+        strokeWidth={got ? 1.5 : 3}
+      />
+      {got ? null : (
+        <circle
+          cx="24"
+          cy="24"
+          fill="none"
+          r="20"
+          stroke="#ffc65c"
+          strokeDasharray={`${125.7 * share} 125.7`}
+          strokeWidth="3"
+          transform="rotate(-90 24 24)"
+        />
+      )}
+      <path
+        d={SIGNS[id] ?? ""}
+        fill={got ? "#2b1600" : "rgb(255 255 255 / .55)"}
+        transform="translate(12 12)"
+      />
+    </svg>
+  );
+}
+
 export function Key({ children }: { children: ReactNode }) {
   return (
     <kbd className="inline-block min-w-[1.7em] rounded-[.35em] border-b-2 border-black/40 bg-white px-[.45em] text-center font-sans text-[.9em] font-bold text-night [text-shadow:none]">

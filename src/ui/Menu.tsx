@@ -1,6 +1,8 @@
 import { useUiIntent, useUiState } from "@threenative/ui";
 import { useEffect, useRef, useState } from "react";
+import { rankOf } from "../sim/log.js";
 import type { GameState } from "../state.js";
+import { DARE, Share, Stickers, useKeptLog } from "./Log.js";
 import { Bird, ink, Key } from "./marks.js";
 
 const KEYS: readonly (readonly [string, string])[] = [
@@ -20,15 +22,6 @@ const KEYS: readonly (readonly [string, string])[] = [
   ["G", "lead me to another job"],
   ["Right mouse", "hold to look round"],
   ["Esc", "pause"],
-];
-/** What Singapore calls a bird with so many points in three minutes. */
-const RANKS: readonly (readonly [number, string])[] = [
-  [0, "Polite mynah"],
-  [1500, "Light sleeper's enemy"],
-  [4000, "Neighbourhood nuisance"],
-  [7000, "Subject of a town council letter"],
-  [11000, "National alarm clock"],
-  [16000, "The Uwu Bird"],
 ];
 const lock = (): void => void document.querySelector("canvas")?.requestPointerLock?.();
 const BEST = "uwu-bird.best";
@@ -73,6 +66,7 @@ function Keys({ wide = false }: { wide?: boolean }) {
 export function Menu() {
   const send = useUiIntent();
   const s = useUiState<GameState>();
+  useKeptLog(s);
   const flying = useRef(false);
   flying.current = s?.phase === "play" && !s.paused;
   useEffect(() => {
@@ -131,6 +125,7 @@ export function Menu() {
             </ul>
           )}
           <Keys />
+          <Stickers stats={s.stats} />
         </div>
         <div className="flex gap-3">
           <button className={button} data-tn-interactive onClick={() => go("resume")} type="button">
@@ -144,6 +139,7 @@ export function Menu() {
           >
             Start again
           </button>
+          <Share look={second} s={s} score={s.score} />
         </div>
       </div>
     );
@@ -152,14 +148,13 @@ export function Menu() {
       {label}
     </button>
   );
-  const reached = RANKS.filter(([from]) => s.score >= from).length;
-  const next = RANKS[reached];
+  const { name, next } = rankOf(s.stats.points ?? 0);
   if (s.phase === "ending" && s.round === "rampage")
     return (
       <div className={side}>
         <div>
           <h1 className="text-8xl font-black leading-none tabular-nums">{s.score} points</h1>
-          <p className="mt-4 text-4xl font-extrabold text-dawn">{RANKS[reached - 1]?.[1]}</p>
+          <p className="mt-4 text-4xl font-extrabold text-dawn">{name}</p>
           <p className="mt-4 text-xl font-semibold">
             {s.score > before && before > 0
               ? `A new record. The old one was ${before}.`
@@ -167,11 +162,20 @@ export function Menu() {
             Longest chain: ×{s.chainBest}.
             {next === undefined
               ? null
-              : ` ${next[0] - s.score} more points and they call you “${next[1]}”.`}
+              : ` ${next[0] - (s.stats.points ?? 0)} more points and they call you “${next[1]}”.`}
           </p>
+          {DARE === 0 ? null : (
+            <p className="mt-4 text-2xl font-extrabold text-dawn">
+              {s.score > DARE
+                ? `You beat your friend's ${DARE}. Send it back!`
+                : `Your friend still leads with ${DARE}.`}
+            </p>
+          )}
         </div>
+        <Stickers stats={s.stats} />
         <div className="flex gap-3">
           {rampage("Three more minutes", button)}
+          <Share look={second} s={s} score={s.score} />
           <button className={second} data-tn-interactive onClick={() => go("start")} type="button">
             Back to the list
           </button>
@@ -191,6 +195,7 @@ export function Menu() {
             Keep annoying people
           </button>
           {rampage("Three-minute rampage", second)}
+          <Share look={second} s={s} score={s.score} />
         </div>
       </div>
     );
@@ -207,15 +212,18 @@ export function Menu() {
       <div>
         <div className="flex items-center gap-3">
           <button className={button} data-tn-interactive onClick={() => go("start")} type="button">
-            Wake them up
+            {s.awake > 0 ? `Keep going, ${s.awake}% awake` : "Wake them up"}
           </button>
-          {rampage("Three-minute rampage", second)}
+          {rampage(DARE > 0 ? `Beat your friend's ${DARE}` : "Three-minute rampage", second)}
           {best > 0 ? (
             <p className="ml-2 text-base font-semibold">Best rampage: {best} points</p>
           ) : null}
         </div>
       </div>
       <Keys wide />
+      <div className="absolute bottom-14 right-14 rounded-2xl bg-night/60 p-5">
+        <Stickers stats={s.stats} />
+      </div>
       <p className="text-xs font-semibold">
         Map data © OpenStreetMap contributors, openstreetmap.org/copyright
       </p>

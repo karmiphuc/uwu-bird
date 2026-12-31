@@ -53,6 +53,34 @@ export class Tasks {
     for (const t of this.list) Object.assign(t, { done: false, have: 0 });
     this.#seen.clear();
   }
+  /** How far each job is, for the next visit. */
+  get saved(): Record<string, { have: number; keys: string[] }> {
+    return Object.fromEntries(
+      this.list
+        .filter((t) => t.have > 0)
+        .map((t) => [
+          t.id,
+          {
+            have: t.have,
+            keys: [...this.#seen]
+              .filter((k) => k.startsWith(`${t.id}:`))
+              .map((k) => k.slice(t.id.length + 1)),
+          },
+        ]),
+    );
+  }
+  /** Takes back what `saved` gave; what makes no sense is left out. */
+  load(from: unknown): void {
+    this.reset();
+    const all = (from !== null && typeof from === "object" ? from : {}) as Record<string, unknown>;
+    for (const t of this.list) {
+      const { have, keys } = (all[t.id] ?? {}) as { have?: unknown; keys?: unknown };
+      if (typeof have !== "number" || !(have > 0)) continue;
+      t.have = Math.min(t.need, Math.floor(have));
+      t.done = t.have >= t.need;
+      for (const k of Array.isArray(keys) ? keys : []) this.#seen.add(`${t.id}:${String(k)}`);
+    }
+  }
   /** Whether `key` has been counted for this task. */
   has(id: TaskId, key: string): boolean {
     return this.#seen.has(`${id}:${key}`);

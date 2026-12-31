@@ -1,4 +1,5 @@
 import type { IInputBindingDescription } from "@threenative/core";
+import type { Stats } from "./sim/log.js";
 
 export type Phase = "title" | "play" | "ending";
 /** The to-do list in one's own time, or three minutes for as many points as possible. */
@@ -17,6 +18,15 @@ export interface INews {
   text: string;
   points: number;
   tone: "good" | "joke" | "bad";
+}
+/** Something to be proud of: a sticker, a new rank or a finished job, one at a time in the middle. */
+export interface IMoment {
+  id: number;
+  kind: "sticker" | "rank" | "job";
+  /** The sticker's name in the log. */
+  sticker: string;
+  title: string;
+  text: string;
 }
 /** Words over somebody's head, in screen fractions. */
 export interface IBubble {
@@ -46,6 +56,12 @@ export type GameState = {
   tasks: ITask[];
   news: INews[];
   bubbles: IBubble[];
+  moment: IMoment | null;
+  /** All that was ever done, for ranks and stickers. */
+  stats: Stats;
+  /** Log and list as text for the interface to keep, and what it kept from the last visit. */
+  save: string;
+  restored: string;
   /** A lesson that fits the moment, gone once learnt. */
   hint: string;
   /** What E, F would do right now. */
@@ -116,6 +132,10 @@ export const INITIAL_STATE: GameState = {
   tasks: [],
   news: [],
   bubbles: [],
+  moment: null,
+  stats: {},
+  save: "",
+  restored: "",
   hint: "",
   prompt: "",
   threat: -9,
