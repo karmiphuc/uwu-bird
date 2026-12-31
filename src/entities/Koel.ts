@@ -52,11 +52,11 @@ export class Koel {
     const flying = f.mode === "fly" || f.mode === "tumble";
     const slow = flying ? Math.max(0, 1 - f.speed / 6) : 0;
     // Wingbeats: quick when slow or climbing, a held glide in between.
-    this.#beat += dt * Math.PI * 2 * (4.6 + slow * 3.4 + f.effort);
+    this.#beat += dt * Math.PI * 2 * (3.3 + slow * 3.6 + f.effort);
     const power = flying ? f.effort : 0;
     const down = Math.sin(this.#beat);
     const rising = Math.max(0, Math.cos(this.#beat));
-    p.flap = 0.14 + power * (down * 0.78 + 0.1);
+    p.flap = 0.14 + Math.min(1, power * 1.35) * (down * 0.92 + 0.12);
     p.bend = power * (-0.32 * rising - 0.06) - 0.03;
     p.twist = power * (0.2 * rising - 0.14 * (1 - rising)) + slow * 0.35;
     p.fold = ease(p.fold, flying ? Math.max(f.tuck, power * rising * 0.24) : 1, flying ? 22 : 9);

@@ -173,9 +173,11 @@ export class Flight {
     this.vz = Math.cos(this.yaw) * along;
     this.vy = Math.sin(this.pitch) * this.speed + this.lift - sink;
     const climbing = clamp(Math.sin(this.pitch) * 1.6, 0, 1);
+    // A koel beats its wings all the time in level flight and only sails downhill.
+    const level = this.pitch > -0.2 ? 0.5 : 0;
     const work = c.dive
       ? 0
-      : Math.max(slow ? 1 : 0, c.thrust > 0.1 ? 0.55 : 0, climbing, this.lift > 1.2 ? 1 : 0);
+      : Math.max(slow ? 1 : 0, c.thrust > 0.1 ? 0.7 : level, climbing, this.lift > 1.2 ? 1 : 0);
     this.effort += (work - this.effort) * Math.min(1, 9 * dt);
     this.tuck += ((c.dive ? 0.5 : 0) - this.tuck) * Math.min(1, 7 * dt);
   }

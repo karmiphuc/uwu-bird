@@ -132,6 +132,7 @@ export class Play extends Scene<GameState, IPhysicsContext> {
     let drawn = stepped;
     let length = 1 / 60;
     let distance = 1.3;
+    let above = 0.3;
     let elapsed = 0;
     this.#stopFrame = ctx.beforeRender(() => {
       const now = performance.now();
@@ -143,7 +144,7 @@ export class Play extends Scene<GameState, IPhysicsContext> {
       koel.update(flight, dt);
       const flying = flight.mode === "fly" || flight.mode === "tumble";
       // In a dive the lens goes in close: the lens angle opens with the speed and would shrink the bird to a dot.
-      const wish = flying ? 1.75 + flight.speed * 0.022 - flight.tuck * 2.4 : 1.2;
+      const wish = flying ? 1.4 + flight.speed * 0.022 - flight.tuck * 1.7 : 1.2;
       distance = MathUtils.damp(distance, wish, 4, dt);
       back.set(
         -Math.sin(yaw) * Math.cos(pitch),
@@ -151,7 +152,9 @@ export class Play extends Scene<GameState, IPhysicsContext> {
         -Math.cos(yaw) * Math.cos(pitch),
       );
       eye.copy(at);
-      eye.y += 0.3;
+      // Seen a little from above in the air: from straight behind, wings are two thin lines.
+      above = MathUtils.damp(above, flying ? 0.52 : 0.3, 4, dt);
+      eye.y += above;
       // The lens stops short of walls, trunks and the ground.
       let room = distance;
       for (let d = 0.25; d <= distance; d += 0.12) {
@@ -167,6 +170,7 @@ export class Play extends Scene<GameState, IPhysicsContext> {
       }
       camera.position.copy(eye).addScaledVector(back, room);
       camera.lookAt(eye.x - back.x, eye.y - back.y, eye.z - back.z);
+      camera.rotateX((0.3 - above) * 0.55);
       const jolt = shake.update(dt);
       camera.position.add(jolt.position);
       camera.rotateZ(jolt.rotation.z);
