@@ -14,6 +14,8 @@ export interface IBirdLook {
   leg: Rgb;
   legLength: number;
   roughness: number;
+  /** 0..1: oil sheen on the feathers, green to violet as they turn. */
+  sheen?: number;
   /**
    * Colour of one feather point. `z` is the place along the body (tail -0.1 .. bill 0.14, or the
    * feather's own index 0..1 for wing and tail), `side` -1 belly .. 1 back, `t` base..tip, `u` -1..1
@@ -38,10 +40,11 @@ export const KOEL: IBirdLook = {
   eye: [0.3, 0.006, 0.01],
   leg: [0.13, 0.145, 0.15],
   legLength: 1,
-  roughness: 0.5,
+  roughness: 0.4,
+  sheen: 0.8,
   paint(part, _z, side, t, _u, seed) {
-    const deep: Rgb = [0.0075, 0.0105, 0.021];
-    const gloss: Rgb = part === "contour" ? [0.017, 0.034, 0.064] : [0.012, 0.028, 0.052];
+    const deep: Rgb = [0.006, 0.0063, 0.008];
+    const gloss: Rgb = part === "contour" ? [0.011, 0.016, 0.022] : [0.009, 0.014, 0.02];
     return scale(mix(deep, gloss, 0.25 + t * 0.55 + side * 0.15), 0.85 + seed * 0.4);
   },
 };
@@ -49,6 +52,7 @@ export const KOEL: IBirdLook = {
 export const KOEL_HEN: IBirdLook = {
   ...KOEL,
   roughness: 0.62,
+  sheen: 0,
   eye: [0.26, 0.01, 0.01],
   paint(part, _z, side, t, u, seed) {
     const brown = scale([0.075, 0.05, 0.03], 0.8 + seed * 0.45);
@@ -103,6 +107,7 @@ export const CROW: IBirdLook = {
   leg: [0.016, 0.016, 0.018],
   legLength: 1.35,
   roughness: 0.42,
+  sheen: 0.35,
   paint(part, z, _side, t, _u, seed) {
     if (part === "contour" && z > 0.045 && z < 0.112)
       return scale([0.16, 0.145, 0.13], 0.85 + seed * 0.3);

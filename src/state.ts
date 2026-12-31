@@ -58,6 +58,9 @@ export type GameState = {
   meterName: string;
   meter: number;
   meterHot: boolean;
+  /** Over the target's head, 0..1; -1 out of sight. */
+  meterX: number;
+  meterY: number;
   carrying: string;
   place: string;
   lookouts: number;
@@ -76,6 +79,14 @@ export type GameState = {
   /** Set when the way there is mostly up or down. */
   guideSide: "" | "above" | "below";
   guideName: string;
+  /** Its place in the picture, 0..1; at the edge when it is out of sight. */
+  guideX: number;
+  guideY: number;
+  guideEdge: boolean;
+  /** The job it belongs to. */
+  guideJob: string;
+  /** The whole to-do list is open. */
+  listed: boolean;
   captured: boolean;
   clock: string;
   muted: boolean;
@@ -104,6 +115,8 @@ export const INITIAL_STATE: GameState = {
   meterName: "",
   meter: -1,
   meterHot: false,
+  meterX: -1,
+  meterY: -1,
   carrying: "",
   place: "",
   lookouts: 0,
@@ -119,6 +132,11 @@ export const INITIAL_STATE: GameState = {
   guideDistance: -1,
   guideSide: "",
   guideName: "",
+  guideX: 0,
+  guideY: 0,
+  guideEdge: false,
+  guideJob: "",
+  listed: false,
   captured: false,
   clock: "5:58",
   muted: false,

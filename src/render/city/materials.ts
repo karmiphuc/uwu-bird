@@ -178,10 +178,10 @@ export function leafMaterial(map: Texture, through: number, cut = 0.4): MeshPhys
   material.shadowSide = DoubleSide;
   material.twoSidedFoliage = true;
   // The engine adds this light without dividing by pi, so the leaf colour goes in small.
-  material.subsurfaceColor = new Color(through).multiplyScalar(0.105);
+  material.subsurfaceColor = new Color(through).multiplyScalar(0.052);
   // Light goes from leaf to leaf inside a crown: its shade is a deep green and never black.
   if (through > 0)
-    material.emissiveNode = texture(map).rgb.mul(attribute("color", "vec3")).mul(0.11);
+    material.emissiveNode = texture(map).rgb.mul(attribute("color", "vec3")).mul(0.075);
   return material;
 }
 
@@ -269,9 +269,13 @@ export function createSurfaces(t: CityTextures) {
     ...rest,
   });
   return {
-    asphalt: surface(stained(t["asphalt.webp"], grime, { roughness: 0.9, dirt: 0.7 }), 4, {
-      castShadow: false,
-    }),
+    asphalt: surface(
+      stained(t["asphalt.webp"], grime, { roughness: 0.9, dirt: 0.7, fade: 0.3 }),
+      4,
+      {
+        castShadow: false,
+      },
+    ),
     bark: surface(
       stained(t["tex-bark.webp"], grime, {
         bump: 1.3,

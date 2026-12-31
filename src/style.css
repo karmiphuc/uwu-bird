@@ -28,6 +28,32 @@
   --color-warn: #ffdda1;
   --color-text: #eff6dc;
   --color-dim: #b1d2c7;
+  /* The HUD: a koel's black, its red eye, and the first sun on the towers. */
+  --color-night: #07090c;
+  --color-eye: #d3182f;
+  --color-dawn: #ffc65c;
+  --color-hurt: #ffab9c;
+
+  --font-sans: "Avenir Next", "Nunito Sans", "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;
+  --animate-pop: pop 0.28s cubic-bezier(0.2, 1.6, 0.4, 1);
+  --animate-fade: fade 0.5s ease-out;
+  --animate-throb: throb 0.45s ease-in-out infinite alternate;
+  @keyframes pop {
+    from {
+      opacity: 0;
+      scale: 0.6;
+    }
+  }
+  @keyframes fade {
+    from {
+      opacity: 0;
+    }
+  }
+  @keyframes throb {
+    to {
+      scale: 1.18;
+    }
+  }
 
   --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
 }
@@ -35,6 +61,13 @@
 /* Words grow with the screen: 16 px up to 840 lines, 20 px at full HD. */
 html {
   font-size: max(16px, 1.9vh);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation: none !important;
+    transition: none !important;
+  }
 }
 
 html,

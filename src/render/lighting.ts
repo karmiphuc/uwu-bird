@@ -8,7 +8,7 @@ import { Color, DirectionalLight, type Object3D, PCFShadowMap, type Scene, Vecto
 import type { Node } from "three/webgpu";
 import {
   SUN_ILLUMINANCE,
-  SUN_KELVIN,
+  GOLD_KELVIN,
   sunLight,
   sunLightTransmittance,
   temperatureColour,
@@ -17,7 +17,7 @@ import { SKY_OPTIONS, SUN_DIRECTION } from "./sky.js";
 
 /** The sun as Unreal's default level has it: 6 lux at 6500 K, tinted by the air it crosses. */
 function atmosphereSun(): DirectionalLight {
-  const tint = temperatureColour(SUN_KELVIN);
+  const tint = temperatureColour(GOLD_KELVIN);
   const through = sunLightTransmittance(Math.asin(Math.min(1, Math.max(-1, SUN_DIRECTION.y))));
   const colour = new Color().setRGB(
     tint[0] * through[0],

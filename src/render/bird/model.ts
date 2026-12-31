@@ -12,7 +12,6 @@ import {
   LinearMipmapLinearFilter,
   MathUtils,
   Matrix4,
-  MeshPhysicalMaterial,
   MeshStandardMaterial,
   Quaternion,
   RepeatWrapping,
@@ -21,6 +20,17 @@ import {
   Vector2,
   Vector3,
 } from "three";
+import {
+  attribute,
+  dot,
+  mix,
+  normalView,
+  positionViewDirection,
+  pow,
+  saturate,
+  vec3,
+} from "three/tsl";
+import { MeshPhysicalNodeMaterial } from "three/webgpu";
 import type { FeatherPart, IBirdLook, Rgb } from "./looks.js";
 
 export interface IBirdPose {
@@ -695,21 +705,27 @@ function barbTexture(): DataTexture {
   return barbs;
 }
 export function birdMaterials(look: IBirdLook): {
-  feathers: MeshStandardMaterial;
+  feathers: MeshPhysicalNodeMaterial;
   hard: MeshStandardMaterial;
   eye: MeshStandardMaterial;
 } {
   // Plumage is mostly air: it throws back far less of the low sun than a solid of the same gloss.
-  const feathers = new MeshPhysicalMaterial({
+  const feathers = new MeshPhysicalNodeMaterial({
     vertexColors: true,
     roughness: look.roughness,
     metalness: 0,
-    specularIntensity: 0.3,
+    specularIntensity: 0.3 + (look.sheen ?? 0) * 0.35,
     side: 2,
     normalMap: barbTexture(),
     normalScale: new Vector2(0.55, 0.55),
   });
   feathers.name = "feathers";
+  if (look.sheen !== undefined && look.sheen > 0) {
+    // Oil on black: teal where a feather faces the lens, violet as it turns away.
+    const facing = saturate(dot(normalView, positionViewDirection));
+    const oil = mix(vec3(0.05, 0.022, 0.075), vec3(0.004, 0.04, 0.045), pow(facing, 1.6));
+    feathers.colorNode = attribute("color", "vec3").add(oil.mul(look.sheen * 0.7));
+  }
   const hard = new MeshStandardMaterial({ vertexColors: true, roughness: 0.42, side: 2 });
   hard.name = "bill-and-legs";
   const eye = new MeshStandardMaterial({ vertexColors: true, roughness: 0.04 });

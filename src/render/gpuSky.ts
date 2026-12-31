@@ -53,6 +53,7 @@ import {
   MIE_SCATTER,
   OZONE,
   RAYLEIGH,
+  GOLD_KELVIN,
   SUN_ILLUMINANCE,
   SUN_KELVIN,
   TOP_KM,
@@ -639,7 +640,7 @@ class GpuSkyNode extends Node<"vec3"> {
     this.sun.value.copy(this.direction);
     const through = sunTransmittance(Math.asin(this.direction.y));
     this.#light.value.set(...through);
-    const tint = temperatureColour(SUN_KELVIN);
+    const tint = temperatureColour(GOLD_KELVIN);
     // The directional light takes Unreal's coarser CPU estimate; the disc and the clouds read the LUT's.
     const lit = sunLightTransmittance(Math.asin(this.direction.y));
     sunLight.current?.color.setRGB(tint[0] * lit[0], tint[1] * lit[1], tint[2] * lit[2]);

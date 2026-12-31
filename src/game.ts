@@ -33,6 +33,7 @@ const game = defineGame<GameState, IPhysicsContext>({
     grab: { buttons: [5], keys: ["KeyF"] },
     mock: { buttons: [4], keys: ["KeyQ"] },
     home: { buttons: [8], keys: ["KeyR"] },
+    list: { buttons: [9], keys: ["KeyT"] },
   },
   plugins: [rapier(), replay(), playtest()],
   display: config.display,

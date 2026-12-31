@@ -50,7 +50,7 @@ export default async ({ page, shot, log }) => {
   for (let i = 0; i < 26; i += 1) {
     await page.waitForTimeout(500);
     if (i % 4 === 3) await page.evaluate(() => { uwu.visit("reader"); uwu.residents.offend("reader"); });
-    least = Math.min(least, await page.evaluate(() => (document.body.innerText.match(/●/g) ?? []).length));
+    least = Math.min(least, await page.evaluate(() => Number(document.querySelector("[aria-label$=feathers]")?.ariaLabel?.[0] ?? 5)));
     if (await page.evaluate(() => /Out of feathers/.test(document.body.innerText))) { console.log("out of feathers at", i / 2, "s"); break; }
   }
   await shot("feathers");

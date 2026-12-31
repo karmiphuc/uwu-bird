@@ -10,7 +10,7 @@ export const WATER = { level: -2.3 } as const;
 export const BOUNDS = { minX: -680, maxX: 1330, minZ: -640, maxZ: 960, maxY: 340 } as const;
 
 /** Morning sun: azimuth from north over east, elevation, both in degrees. */
-export const SUN = { azimuth: 108, elevation: 44 } as const;
+export const SUN = { azimuth: 108, elevation: 14 } as const;
 
 const HALF = Math.PI / 2;
 

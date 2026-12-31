@@ -3,6 +3,7 @@ import type { IPhysicsContext } from "@threenative/physics";
 import { MathUtils, type PerspectiveCamera, Vector3 } from "three";
 import { Crowd, Droppings } from "../entities/Crowd.js";
 import { CrowsNest, koelEgg } from "../entities/Crows.js";
+import { Effects } from "../entities/Effects.js";
 import { Flocks, foodMesh } from "../entities/Flocks.js";
 import { Koel } from "../entities/Koel.js";
 import { type SoundName, Sounds, loadSounds } from "../entities/Sounds.js";
@@ -62,6 +63,19 @@ const SPLAT = [
 const MATE = { x: -117.8, y: 2, z: -205.4 } as const;
 /** The man on the park bench sleeps without a bedside lamp. */
 const hasLamp = (t: ITarget): boolean => SLEEPER_WINDOWS.some((w) => w.id === t.id);
+/**
+ * The title's picture: the lens glides over the bay from `from` to `to` and back, on the lit city behind the
+ * Merlion. When the game starts it swoops down past `over` to the bird.
+ */
+const AERIAL = {
+  from: new Vector3(48, 11, -92),
+  to: new Vector3(104, 17, -66),
+  look: new Vector3(-46, 25, 40),
+  over: new Vector3(16, 9, -12),
+  /** Seconds there and back, and seconds of the swoop. */
+  glide: 90,
+  swoop: 2.6,
+};
 const clamp = (v: number, a: number, b: number): number => Math.max(a, Math.min(b, v));
 
 export class Play extends Scene<GameState, IPhysicsContext> {
@@ -112,6 +126,16 @@ export class Play extends Scene<GameState, IPhysicsContext> {
     const crows = new Crows(seat);
     const nest = new CrowsNest(crows, seat.yaw);
     ctx.add(nest.root);
+    const effects = new Effects(() => ctx.random());
+    ctx.add(effects.root);
+    /** A held breath: the world runs slow for some real seconds, and the lens leans in. */
+    let slowed = 0;
+    let lean = 0;
+    const slow = (pace: number, seconds: number, zoom = 0): void => {
+      ctx.timeScale = pace;
+      slowed = seconds;
+      lean = zoom;
+    };
     const tasks = new Tasks();
     const chain = new Chain();
     const tricks = new Tricks(city, BRIDGES);
@@ -130,8 +154,9 @@ export class Play extends Scene<GameState, IPhysicsContext> {
     let pitch = 0;
     const home = (): void => {
       flight.place(ROOST.x, ROOST.y, ROOST.z, ROOST.yaw, "perch");
-      yaw = ROOST.yaw;
-      pitch = -0.1;
+      // Along the branch: the Merlion, the bay and the Esplanade in the first sun.
+      yaw = 2.35;
+      pitch = -0.06;
     };
     home();
     stage.finish();
@@ -148,12 +173,23 @@ export class Play extends Scene<GameState, IPhysicsContext> {
     let length = 1 / 60;
     let distance = 1.3;
     let above = 0.3;
+    let beside = 0;
+    /** 1 over the bay, 0 behind the bird. */
+    let away = 1;
+    const calm = globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches === true;
+    const sky = new Vector3();
+    const gaze = new Vector3();
+    const close = new Vector3();
     let elapsed = 0;
     this.#stopFrame = ctx.beforeRender(() => {
       const now = performance.now();
       const dt = clamp((now - drawn) / 1000, 0, 0.1);
       drawn = now;
       elapsed += dt;
+      if (slowed > 0 && (slowed -= dt) <= 0) {
+        ctx.timeScale = 1;
+        lean = 0;
+      }
       at.lerpVectors(from, to, clamp((now - stepped) / 1000 / length, 0, 1));
       koel.root.position.copy(at);
       koel.update(flight, dt);
@@ -170,6 +206,16 @@ export class Play extends Scene<GameState, IPhysicsContext> {
       // Seen a little from above in the air: from straight behind, wings are two thin lines.
       above = MathUtils.damp(above, flying ? 0.52 : 0.3, 4, dt);
       eye.y += above;
+      // Sitting down he moves out of the middle, so that whoever he looks at can be seen past him.
+      const shift = 0.42;
+      const [sx, sz] = [-Math.cos(yaw), Math.sin(yaw)];
+      const clear =
+        !flying &&
+        !insideSolid(city, at.x + sx * shift, eye.y, at.z + sz * shift, 0.15) &&
+        !insideSolid(city, at.x + sx * shift * 0.5, eye.y, at.z + sz * shift * 0.5, 0.15);
+      beside = MathUtils.damp(beside, clear ? shift : 0, 5, dt);
+      eye.x += sx * beside;
+      eye.z += sz * beside;
       // The lens stops short of walls, trunks and the ground.
       let room = distance;
       for (let d = 0.25; d <= distance; d += 0.12) {
@@ -186,19 +232,45 @@ export class Play extends Scene<GameState, IPhysicsContext> {
       camera.position.copy(eye).addScaledVector(back, room);
       camera.lookAt(eye.x - back.x, eye.y - back.y, eye.z - back.z);
       camera.rotateX((0.3 - above) * 0.55);
+      const playing = ctx.state.getState().phase === "play";
+      away = calm ? Number(!playing) : clamp(away + (playing ? -dt : dt) / AERIAL.swoop, 0, 1);
+      if (away > 0) {
+        const far = MathUtils.smootherstep(away, 0, 1);
+        const wave = calm ? 0.5 : 0.5 - Math.cos((elapsed / AERIAL.glide) * Math.PI * 2) * 0.5;
+        sky.lerpVectors(AERIAL.from, AERIAL.to, wave);
+        close.copy(camera.position);
+        gaze
+          .copy(eye)
+          .addScaledVector(back, -4)
+          .lerp(AERIAL.look, far ** 1.5);
+        // A curve through a point beside the tree, so that the lens comes round and never through it.
+        const bend = eye.add(AERIAL.over);
+        camera.position
+          .copy(close)
+          .multiplyScalar((1 - far) ** 2)
+          .addScaledVector(bend, 2 * far * (1 - far))
+          .addScaledVector(sky, far ** 2);
+        camera.lookAt(gaze);
+      }
       const jolt = shake.update(dt);
       camera.position.add(jolt.position);
       camera.rotateZ(jolt.rotation.z);
       // With nothing close, a farther near plane: 5 cm leaves far towers no depth to tell a band from its wall.
       const { x, y, z } = camera.position;
       camera.near = room > 0.9 && y > 1.5 && !insideSolid(city, x, y, z, 0.9) ? 0.4 : 0.05;
-      const fov = 58 + clamp(flight.speed - 9, 0, 14) * 1.3;
-      camera.fov = MathUtils.damp(camera.fov, fov, 5, dt);
+      const fov = 58 + clamp(flight.speed - 9, 0, 14) * 1.3 - lean;
+      camera.fov = MathUtils.damp(camera.fov, fov, lean > 0 ? 12 : 5, dt);
       camera.updateProjectionMatrix();
       stage.focus(at);
       city.update(camera, at, elapsed, dt);
       crowd.update(dt, camera.position, at);
       flocks.update(camera.position);
+      effects.update(
+        dt * ctx.timeScale,
+        camera,
+        koel.root,
+        flying ? clamp((flight.speed - 13) / 10, 0, 1) : 0,
+      );
       nest.update(camera.position, clamp((now - stepped) / 1000, 0, length), dt);
     });
 
@@ -255,12 +327,21 @@ export class Play extends Scene<GameState, IPhysicsContext> {
     let healing = 0;
     let poopWait = 0;
     let beatWait = 0;
+    let flashes = 0;
+    let sighs = 0;
+    let listed = false;
     let newsId = 0;
     let news: (INews & { left: number })[] = [];
     let bubbles: { id: string; text: string; left: number; head(out: Vector3): void }[] = [];
     const shout = (id: string, lines: readonly string[], head: (out: Vector3) => void): void => {
       const text = lines[Math.floor(ctx.random() * lines.length)] ?? "Oi!";
       bubbles = [...bubbles.filter((b) => b.id !== id), { id, text, left: 4, head }];
+    };
+    /** A place's spot in the picture, 0..1 both ways, or none behind the lens. */
+    const inView = (p: Vector3, up: number): { x: number; y: number } | undefined => {
+      p.y += up;
+      p.project(camera);
+      return p.z > 1 ? undefined : { x: (p.x + 1) / 2, y: (1 - p.y) / 2 };
     };
     const say = (text: string, points: number, tone: INews["tone"]): void => {
       score = Math.max(0, score + points);
@@ -283,6 +364,8 @@ export class Play extends Scene<GameState, IPhysicsContext> {
     /** A slipper or a beak: a feather gone, the chain broken, and a tumble along (dx, dz). */
     const struck = (what: string, dx: number, dz: number): void => {
       pigeons.drop();
+      effects.burst("feather", me, 16, 0.085, 2.4, { x: dx * 0.15, y: 1, z: dz * 0.15 });
+      slow(0.12, 0.11);
       feathers -= 1;
       shake.trigger();
       const lost = chain.stop();
@@ -306,14 +389,16 @@ export class Play extends Scene<GameState, IPhysicsContext> {
           shout(t.id, SHOUTS[t.kind], (out) => crowd.head(t, out));
           if (hasLamp(t)) city.setLamp(t.id, true);
           if (e.by !== undefined) prank("domino", `Domino: ${t.name}`, e.points, "joke");
-          else if (t.kind === "lovers")
+          else if (t.kind === "lovers") {
+            effects.burst("heart", { x: t.x, y: t.y + 1.3, z: t.z }, 9, 0.16, 2.4);
+            if (e.romance > 0.82) slow(0.25, 0.8, 16);
             prank(
               "love",
               `${e.romance > 0.82 ? "Kiss ruined at the last second" : "Mood ruined"}: ${t.name}`,
               e.points,
               "good",
             );
-          else if (t.kind === "sleep") prank("wake", `Awake: ${t.name}`, e.points, "good");
+          } else if (t.kind === "sleep") prank("wake", `Awake: ${t.name}`, e.points, "good");
           else prank("peace", `Peace broken: ${t.name}`, e.points, "good");
           if (["sleep-1", "sleep-2", "sleep-3", "sleep-4"].includes(t.id)) job("sleepers", t.id);
           if (t.kind === "lovers" && e.romance > 0.82) job("kiss");
@@ -373,6 +458,8 @@ export class Play extends Scene<GameState, IPhysicsContext> {
           say("Now into the crows' nest with it", 0, "good");
         } else {
           koel.hold(undefined);
+          effects.burst("heart", CROW_NEST, 10, 0.1, 1.6, { x: 0, y: 1, z: 0 });
+          slow(0.3, 0.9, 12);
           sounds.play("hen", 0.7);
           prank("egg", "The crows will raise your chick", 600, "good");
           job("egg");
@@ -394,6 +481,7 @@ export class Play extends Scene<GameState, IPhysicsContext> {
           flocks,
           stage,
           renderer: ctx.renderer.raw,
+          aerial: AERIAL,
           view: { set: (y: number, p: number): void => void ([yaw, pitch] = [y, p]) },
           visit: (id: string): void => {
             const t = residents.targets.find((other) => other.id === id);
@@ -421,6 +509,8 @@ export class Play extends Scene<GameState, IPhysicsContext> {
       pigeons.drop();
       pigeons.events.length = 0;
       koel.hold(undefined);
+      ctx.timeScale = 1;
+      slowed = lean = 0;
       residents.reset();
       crows.reset();
       for (const w of SLEEPER_WINDOWS) city.setLamp(w.id, false);
@@ -496,13 +586,11 @@ export class Play extends Scene<GameState, IPhysicsContext> {
           ended = false;
         }
         playing = false;
-        // Title and ending: the morning goes on by itself while the camera circles the tree.
+        // Title and ending: the morning goes on by itself under the gliding camera.
         stepped = performance.now();
-        length = dt;
+        length = dt / ctx.timeScale;
         to.set(flight.x, flight.y, flight.z);
         from.copy(to);
-        yaw += dt * 0.07;
-        pitch = -0.12;
         residents.update(dt, me);
         residents.events.length = 0;
         pigeons.update(dt, me);
@@ -527,6 +615,7 @@ export class Play extends Scene<GameState, IPhysicsContext> {
         flap: input.justPressed("flap"),
       });
       if (input.justPressed("home")) home();
+      if (input.justPressed("list")) listed = !listed;
       const grounded = flight.mode === "perch" || flight.mode === "walk";
       let prompt = "";
       const near = city.perches.find(
@@ -548,6 +637,8 @@ export class Play extends Scene<GameState, IPhysicsContext> {
           input.justPressed("perch") ||
           (flight.mode === "perch" && move.y > 0.1)
         ) {
+          if (near !== undefined && /frangipani|branch|roost|crow/.test(near.id))
+            effects.burst("leaf", me, 7, 0.09, 0.8, { x: 0, y: 0, z: 0 }, 0.35);
           flight.yaw += angleTo(flight.yaw, yaw) * 0.6;
           flight.takeOff(Math.max(0.25, pitch));
         }
@@ -565,6 +656,16 @@ export class Play extends Scene<GameState, IPhysicsContext> {
         const result = song.press();
         if (result.kind === "note") {
           koel.sing(result.step / 7);
+          effects.sing(
+            {
+              x: me.x + Math.sin(flight.yaw) * 0.2,
+              y: me.y + 0.1,
+              z: me.z + Math.cos(flight.yaw) * 0.2,
+            },
+            result.step / 7,
+            result.reach,
+            result.full,
+          );
           mark = result.full ? "full" : result.perfect ? "perfect" : "good";
           sounds.play(result.full ? "koel-full" : (`koel-${result.step}` as SoundName), 0.75);
           residents.noise(flight.x, flight.y, flight.z, result.reach, result.power);
@@ -576,13 +677,15 @@ export class Play extends Scene<GameState, IPhysicsContext> {
             prank("song", "FULL UWU", 100, "good");
             job("full");
             const fans = city.film(me.x, me.y, me.z, 35);
-            if (fans > 0)
+            if (fans > 0) {
+              flashes = 2.5;
               prank(
                 "fame",
                 fans === 1 ? "Somebody films you" : `${fans} people film you`,
                 Math.min(400, 40 + fans * 4),
                 "joke",
               );
+            }
           }
         } else if (result.kind === "crack") {
           mark = "crack";
@@ -597,7 +700,7 @@ export class Play extends Scene<GameState, IPhysicsContext> {
       // Perching and going home are jumps, not flights.
       if (from.distanceTo(to) > 1.7) from.copy(to);
       stepped = performance.now();
-      length = dt;
+      length = dt / ctx.timeScale;
       const still = flight.mode === "perch" || flight.mode === "walk";
       Object.assign(me, {
         x: flight.x,
@@ -608,6 +711,63 @@ export class Play extends Scene<GameState, IPhysicsContext> {
         vz: still ? 0 : flight.vz,
         still,
       });
+      // Phones flash among those who film; hearts and snores rise from who is near.
+      if ((flashes -= dt) > 0 && ctx.random() < 0.4) {
+        const a = ctx.random() * Math.PI * 2;
+        const far = 6 + ctx.random() * 16;
+        effects.burst(
+          "flash",
+          {
+            x: me.x + Math.sin(a) * far,
+            y: 1.55 + ctx.random() * 0.25,
+            z: me.z + Math.cos(a) * far,
+          },
+          1,
+          0.3,
+          0,
+        );
+      }
+      if ((sighs -= dt) <= 0) {
+        sighs = 0.55;
+        for (const t of residents.targets) {
+          if (t.mood !== "calm" || Math.hypot(t.x - me.x, t.y - me.y, t.z - me.z) > 45) continue;
+          if (t.kind === "lovers" && ctx.random() < t.meter)
+            effects.burst(
+              "heart",
+              crowd.head(t, head),
+              1,
+              0.07 + t.meter * 0.09,
+              0.15,
+              { x: 0, y: 0.35, z: 0 },
+              0.2,
+            );
+          else if (t.kind === "sleep" && ctx.random() < 0.6)
+            effects.burst(
+              "zed",
+              crowd.head(t, head),
+              1,
+              0.13,
+              0.12,
+              { x: 0.1, y: 0.35, z: 0 },
+              0.08,
+            );
+        }
+      }
+      if (
+        !still &&
+        flight.speed > 6 &&
+        me.y < WATER.level + 1.1 &&
+        city.water?.(me.x, me.z) === true
+      )
+        effects.burst(
+          "drop",
+          { x: me.x - me.vx * 0.03, y: WATER.level + 0.05, z: me.z - me.vz * 0.03 },
+          7,
+          0.013,
+          1.5,
+          { x: me.vx * 0.45, y: 0.9, z: me.vz * 0.45 },
+          0.12,
+        );
       poopWait -= dt;
       if (input.justPressed("poop") && poopWait <= 0) {
         poopWait = 0.9;
@@ -691,36 +851,55 @@ export class Play extends Scene<GameState, IPhysicsContext> {
             id: b.id,
             text: b.text,
             x: (head.x + 1) / 2,
-            y: (1 - head.y) / 2,
+            y: Math.max(0.12, (1 - head.y) / 2),
             size: clamp(9 / d, 0.75, 1.5),
             angry: true,
           });
       }
       let guide:
-        | { name: string; d: number; angle: number; side: "" | "above" | "below" }
+        | {
+            name: string;
+            job: string;
+            at: { x: number; y: number; z: number };
+            d: number;
+            angle: number;
+            side: "" | "above" | "below";
+          }
         | undefined;
       const goals =
         crows.egg === "bill"
-          ? (places.egg?.() ?? [])
+          ? [{ job: "egg", all: places.egg?.() ?? [] }]
           : round === "rampage"
-            ? victims()
-            : tasks.list.flatMap((t) => (t.done ? [] : (places[t.id as TaskId]?.() ?? [])));
-      for (const p of goals) {
+            ? [{ job: "", all: victims() }]
+            : tasks.list.flatMap((t) =>
+                t.done ? [] : [{ job: t.id, all: places[t.id as TaskId]?.() ?? [] }],
+              );
+      for (const [job, p] of goals.flatMap((g) => g.all.map((q) => [g.job, q] as const))) {
         const flat = Math.hypot(p.x - me.x, p.z - me.z);
         const d = Math.hypot(flat, p.y - me.y);
         if (guide === undefined || d < guide.d)
           guide = {
             name: p.name,
+            job,
+            at: p,
             d,
             side: flat > Math.abs(p.y - me.y) ? "" : p.y < me.y ? "below" : "above",
             angle: -angleTo(yaw, Math.atan2(p.x - me.x, p.z - me.z)),
           };
       }
+      // Where in the picture: over the place, or at the side to turn to.
+      const spot = guide === undefined ? undefined : inView(head.copy(guide.at), 1.9);
+      const edge = spot === undefined || spot.x < 0.08 || spot.x > 0.92;
       const won = round === "list" && tasks.finished && !ended;
       if (won) ended = true;
       const over = won || (round === "rampage" && timeLeft === 0);
       const focus = residents.nearest(me.x, me.y, me.z, yaw);
       const hint = lesson(focus, still);
+      // While they shout, the bubble has that place.
+      const mood =
+        focus === undefined || bubbles.some((b) => b.id === focus.id)
+          ? undefined
+          : inView(crowd.head(focus, head), 0.32);
       if (hint.startsWith("Space")) prompt = "";
       frame.state.set({
         loaded: true,
@@ -737,6 +916,11 @@ export class Play extends Scene<GameState, IPhysicsContext> {
         guideDistance: guide?.d ?? -1,
         guideAngle: guide?.angle ?? 0,
         guideSide: guide?.side ?? "",
+        guideX: edge ? Number((guide?.angle ?? 0) > 0) : spot.x,
+        guideY: clamp(edge ? 0.45 : spot.y, 0.16, 0.8),
+        guideEdge: edge,
+        guideJob: guide?.job ?? "",
+        listed,
         mode: flight.mode,
         speed: flight.speed,
         height: flight.y,
@@ -758,6 +942,8 @@ export class Play extends Scene<GameState, IPhysicsContext> {
         meterName: focus?.name ?? "",
         meter: focus?.meter ?? -1,
         meterHot: focus?.kind === "lovers",
+        meterX: mood === undefined ? -1 : clamp(mood.x, 0.1, 0.9),
+        meterY: mood === undefined ? -1 : clamp(mood.y, 0.2, 0.72),
       });
     };
   }

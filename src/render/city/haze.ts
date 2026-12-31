@@ -11,14 +11,14 @@ const RING = 3400;
 export function tropicalHaze(
   scene: Scene,
   sun: Vector3,
-  thickness = 0.035,
-  startDistance = 1300,
+  thickness = 0.06,
+  startDistance = 250,
 ): () => void {
   const own = scene.fog;
   if (!(own instanceof FogExp2)) return () => undefined;
   const { r, g, b } = own.color;
   const light = 0.2126 * r + 0.7152 * g + 0.0722 * b;
-  const pale = new Color(light * 2.75, light * 2.95, light * 3.15);
+  const pale = new Color(light * 3.1, light * 2.95, light * 2.9);
   const before = scene.fogNode;
   const fog = new FogExp2(0xffffff, 0);
   fog.color.copy(pale);

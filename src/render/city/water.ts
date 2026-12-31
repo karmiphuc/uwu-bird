@@ -206,13 +206,13 @@ export function createWater(
   // The river carries silt; the bay is deep and green.
   const river = float(1).sub(smoothstep(-160, 20, p.x));
   material.colorNode = mix(
-    mix(vec3(0.08, 0.103, 0.088), vec3(0.108, 0.131, 0.11), drift),
-    mix(vec3(0.064, 0.064, 0.042), vec3(0.082, 0.082, 0.054), drift),
+    mix(vec3(0.034, 0.088, 0.105), vec3(0.046, 0.108, 0.125), drift),
+    mix(vec3(0.034, 0.055, 0.05), vec3(0.045, 0.07, 0.062), drift),
     river,
   );
   const facing = saturate(dot(normal, eye.div(away)));
   // Ripples hide each other at a low angle, so broken water never becomes the full mirror still water is.
-  const fresnel = pow(float(1).sub(facing), 5).mul(0.68).add(0.02);
+  const fresnel = pow(float(1).sub(facing), 5).mul(0.72).add(0.035);
   // Out in the straits the haze lies bright on the sea; the mirror only knows the blue above it.
   const straits = smoothstep(900, 2100, away).mul(0.75);
   const shine = vec3(0.3, 0.32, 0.325);
@@ -230,7 +230,7 @@ export function createWater(
       ),
     );
     const seen = (strip as [Look, Look, Look, Look]).reduce((a, b) => a.add(b) as Look).mul(0.25);
-    material.emissiveNode = mix(seen.mul(vec3(1.06, 1.02, 0.92)).mul(fresnel), shine, straits);
+    material.emissiveNode = mix(seen.mul(vec3(1.02, 1.02, 1)).mul(fresnel), shine, straits);
   }
   const surface = new Mesh(waterGeometry(), material);
   surface.position.y = WATER.level;

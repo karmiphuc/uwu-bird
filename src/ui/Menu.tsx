@@ -1,6 +1,7 @@
 import { useUiIntent, useUiState } from "@threenative/ui";
 import { useEffect, useRef, useState } from "react";
 import type { GameState } from "../state.js";
+import { Bird, ink, Key } from "./marks.js";
 
 const KEYS: readonly (readonly [string, string])[] = [
   ["Mouse", "steer"],
@@ -14,6 +15,7 @@ const KEYS: readonly (readonly [string, string])[] = [
   ["Q", "laugh at angry people"],
   ["X", "poop"],
   ["R", "back to your tree"],
+  ["T", "the whole to-do list"],
   ["Esc", "pause"],
 ];
 const lock = (): void => void document.querySelector("canvas")?.requestPointerLock?.();
@@ -33,18 +35,22 @@ const writeBest = (score: number): void => {
     // A private window: the record lasts until the page is closed.
   }
 };
-const second =
-  "pointer-events-auto whitespace-nowrap rounded-md px-4 py-3 text-lg font-bold hover:bg-white/15 focus-visible:outline-3 focus-visible:outline-white";
-const button =
-  "pointer-events-auto whitespace-nowrap rounded-md bg-lume px-5 py-3 text-lg font-bold text-ink hover:bg-white focus-visible:outline-3 focus-visible:outline-white";
+const base =
+  "pointer-events-auto whitespace-nowrap rounded-full px-7 py-3 text-lg font-extrabold transition-colors focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-white";
+const button = `${base} bg-eye text-white hover:bg-white hover:text-night`;
+const second = `${base} bg-night/55 text-white hover:bg-white hover:text-night`;
 
-function Keys() {
+function Keys({ wide = false }: { wide?: boolean }) {
   return (
-    <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-base">
+    <dl
+      className={`grid gap-x-3 gap-y-1.5 text-sm font-semibold ${wide ? "grid-cols-[auto_1fr_auto_1fr]" : "grid-cols-[auto_1fr]"}`}
+    >
       {KEYS.map(([key, what]) => (
         <div className="contents" key={key}>
-          <dt className="font-bold">{key}</dt>
-          <dd>{what}</dd>
+          <dt className="text-right">
+            <Key>{key}</Key>
+          </dt>
+          <dd className={wide ? "pr-6" : ""}>{what}</dd>
         </div>
       ))}
     </dl>
@@ -85,13 +91,32 @@ export function Menu() {
     lock();
     send(intent);
   };
-  const side =
-    "absolute inset-y-0 left-0 flex w-[30rem] max-w-full flex-col justify-center gap-6 bg-ink/85 px-10 font-sans text-white";
+  const side = `absolute inset-0 flex animate-fade flex-col items-start justify-end gap-6 bg-linear-to-r from-night/85 via-night/35 via-45% to-transparent p-14 font-sans text-white ${ink}`;
   if (s.paused)
     return (
-      <div className={side}>
-        <h1 className="text-4xl font-bold">Paused</h1>
-        <Keys />
+      <div className={`${side} from-night/90 via-night/70 to-night/40`}>
+        <h1 className="text-7xl font-black leading-none">Paused</h1>
+        <div className="flex gap-14">
+          {s.round === "rampage" ? null : (
+            <ul className="flex w-88 flex-col gap-1.5 text-sm font-semibold leading-snug">
+              {s.tasks.map((t) => (
+                <li
+                  className={`flex gap-3 ${t.done ? "text-white/70 line-through" : ""}`}
+                  key={t.id}
+                >
+                  <span className="w-3 shrink-0 text-dawn">{t.done ? "✓" : "·"}</span>
+                  <span className="grow">{t.text}</span>
+                  {t.need === 1 ? null : (
+                    <b className="tabular-nums">
+                      {t.have}/{t.need}
+                    </b>
+                  )}
+                </li>
+              ))}
+            </ul>
+          )}
+          <Keys />
+        </div>
         <div className="flex gap-3">
           <button className={button} data-tn-interactive onClick={() => go("resume")} type="button">
             Keep flying
@@ -116,8 +141,8 @@ export function Menu() {
     return (
       <div className={side}>
         <div>
-          <h1 className="text-6xl font-bold tabular-nums">{s.score} points</h1>
-          <p className="mt-3 text-lg">
+          <h1 className="text-8xl font-black leading-none tabular-nums">{s.score} points</h1>
+          <p className="mt-4 text-xl font-semibold">
             {s.score > before && before > 0
               ? `A new record. The old one was ${before}.`
               : `Your best: ${best}.`}{" "}
@@ -135,8 +160,8 @@ export function Menu() {
   if (s.phase === "ending")
     return (
       <div className={side}>
-        <h1 className="text-5xl font-bold">Singapore is awake</h1>
-        <p className="text-lg">
+        <h1 className="text-8xl font-black leading-none">Singapore is awake</h1>
+        <p className="max-w-2xl text-xl font-semibold">
           Every job on your list is done. {s.score} points, {Math.floor(s.minutes)} min{" "}
           {Math.round((s.minutes % 1) * 60)} s, and nobody will ever sleep in again.
         </p>
@@ -151,23 +176,28 @@ export function Menu() {
   return (
     <div className={side}>
       <div>
-        <h1 className="text-6xl font-bold">Uwu Bird</h1>
-        <p className="mt-3 text-lg">
+        <Bird className="-mb-[1.05rem] ml-[1.1rem] w-40 drop-shadow-[0_2px_6px_#0008]" />
+        <h1 className="text-[8.5rem] font-black leading-[0.95] tracking-tight">Uwu Bird</h1>
+        <p className="mt-4 max-w-xl text-xl font-semibold leading-snug">
           It is 6.50 am in Singapore. You are a koel, and far too many people are still asleep, in
           love, or enjoying the quiet.
         </p>
       </div>
-      <Keys />
       <div>
-        <div className="flex gap-3">
+        <div className="flex items-center gap-3">
           <button className={button} data-tn-interactive onClick={() => go("start")} type="button">
             Wake them up
           </button>
           {rampage("Three-minute rampage", second)}
+          {best > 0 ? (
+            <p className="ml-2 text-base font-semibold">Best rampage: {best} points</p>
+          ) : null}
         </div>
-        {best > 0 ? <p className="mt-3 text-base">Best rampage: {best} points</p> : null}
       </div>
-      <p className="text-sm">Map data © OpenStreetMap contributors, openstreetmap.org/copyright</p>
+      <Keys wide />
+      <p className="text-xs font-semibold">
+        Map data © OpenStreetMap contributors, openstreetmap.org/copyright
+      </p>
     </div>
   );
 }

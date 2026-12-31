@@ -68,7 +68,7 @@ function groundMaterial(t: CityTextures, shore: boolean): MeshPhysicalNodeMateri
   const patches = texture(t["grime.webp"], vec2(p.x.div(23), p.y.div(19))).r;
   const wide = texture(t["grime.webp"], vec2(p.x.div(171), p.y.div(139))).r;
 
-  const tar = texture(t["asphalt.webp"], p.div(4)).rgb.mul(vec3(0.95, 0.96, 0.99));
+  const tar = texture(t["asphalt.webp"], p.div(4)).rgb.mul(vec3(1.5, 1.52, 1.58));
   const slabs = mix(
     texture(t["bay-pavement.webp"], p.div(1.3)).rgb,
     texture(t["bay-pavement.webp"], vec2(p.x.add(p.y.mul(0.6)), p.y.sub(p.x.mul(0.6))).div(6.7))
