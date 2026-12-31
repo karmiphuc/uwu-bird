@@ -167,7 +167,7 @@ export function leafMaterial(map: Texture, through: number, cut = 0.4): MeshPhys
   const material = new MeshPhysicalNodeMaterial({
     alphaTest: cut,
     // Tropical leaves in the sun are deep olive; the pictures are brighter than that.
-    color: 0xb8a2b4,
+    color: 0x929c9c,
     map,
     roughness: 1,
     side: DoubleSide,
@@ -181,7 +181,7 @@ export function leafMaterial(map: Texture, through: number, cut = 0.4): MeshPhys
   material.subsurfaceColor = new Color(through).multiplyScalar(0.052);
   // Light goes from leaf to leaf inside a crown: its shade is a deep green and never black.
   if (through > 0)
-    material.emissiveNode = texture(map).rgb.mul(attribute("color", "vec3")).mul(0.075);
+    material.emissiveNode = texture(map).rgb.mul(attribute("color", "vec3")).mul(0.1);
   return material;
 }
 
@@ -285,7 +285,7 @@ export function createSurfaces(t: CityTextures) {
       1.3,
     ),
     palmBark: surface(stained(t["palm-bark.webp"], grime, { roughness: 0.9, dirt: 0.8 }), 1.2),
-    broadLeaf: surface(leafMaterial(t["leaf-broad.png"], 0x7f9a28), 1, { atlas: [1024, 1024] }),
+    broadLeaf: surface(leafMaterial(t["leaf-broad.png"], 0x5c8a26), 1, { atlas: [1024, 1024] }),
     cloth: surface(cloth, 1, { atlas: [1024, 1024] }),
     concrete: surface(stained(t["bay-ground.webp"], grime, { roughness: 0.88, dirt: 1 }), 3.4),
     facade: surface(facade, 1),
@@ -296,7 +296,7 @@ export function createSurfaces(t: CityTextures) {
     gloss: surface(gloss, 1),
     grassGround: surface(
       stained(t["tex-grass.webp"], grime, {
-        color: 0xe4ceba,
+        color: 0xcdd0b2,
         macro: true,
         gloss: 0.12,
         roughness: 0.95,
