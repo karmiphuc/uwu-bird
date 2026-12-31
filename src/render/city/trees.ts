@@ -66,8 +66,8 @@ class Leaves {
   ): void {
     paint.set(color).multiplyScalar(shade);
     // Shade under a crown is green light, not grey.
-    paint.r *= 0.85 + 0.15 * shade;
-    paint.b *= 0.35 + 0.65 * shade;
+    paint.r *= 0.9 + 0.1 * Math.min(1.5, shade);
+    paint.b *= 0.8 + 0.5 * Math.min(2.45, shade);
     const phase = rand(o.x, o.y, o.z);
     const corners = [
       [-0.5, 0],
@@ -125,8 +125,9 @@ function puff(
   cards: number,
   size: number,
   seed: number,
-  crown: (o: Vector3) => Vector3,
-  look: (o: Vector3, k: number) => readonly [color: number, shade: number],
+  crown: Vector3,
+  color: number,
+  shade: number,
   stiff = 1,
   thick = 1,
 ): void {
@@ -154,14 +155,10 @@ function puff(
       .multiplyScalar(long);
     const o = at.clone().addScaledVector(d, radius * (0.72 + 0.35 * rand(seed, k, 3)));
     o.y = at.y + (o.y - at.y) * thick;
-    const n = crown(o)
-      .multiplyScalar(0.6)
-      .addScaledVector(d, 0.65)
-      .add(V(0, 0.15, 0))
-      .normalize();
-    const [color, shade] = look(o, k);
+    // The whole tuft faces the same patch of sky, with a gentle roll at its edges.
+    const n = crown.clone().addScaledVector(d, 0.23).normalize();
     o.addScaledVector(up, -0.5);
-    leaves.card(o, side, up, [n, n], color, shade * (0.7 + 0.3 * Math.max(0, se)), stiff, true);
+    leaves.card(o, side, up, [n, n], color, shade * (0.93 + 0.14 * se), stiff, true);
   }
 }
 
@@ -255,7 +252,7 @@ const CROWNS: Record<"rain" | "angsana" | "loose" | "lime", ICrown> = {
     boughs: 5,
     cards: 11,
     colors: [0xcfb0ff, 0xc0a8d8, 0xb09cc4],
-    glow: 2.6,
+    glow: 2.2,
     fork: 0.22,
     limbs: 5,
     size: 1.05,
@@ -265,9 +262,8 @@ const CROWNS: Record<"rain" | "angsana" | "loose" | "lime", ICrown> = {
   loose: {
     boughs: 5,
     cards: 4,
-    // Here and there a spray in yellow flower.
-    colors: [0xd4ccff, 0xc4beff, 0xb6b2ff, 0xced2ff, 0xbcb8ff, 0xdadeff, 0xece0c0],
-    glow: 3.9,
+    colors: [0xd2c3ff, 0xd6bffc, 0xdeb9ed, 0xd6c9ff, 0xccbcf8, 0xe0d7ff, 0xd6cbdc],
+    glow: 3.45,
     fork: 0.16,
     leader: true,
     limbs: 9,
@@ -278,8 +274,8 @@ const CROWNS: Record<"rain" | "angsana" | "loose" | "lime", ICrown> = {
   lime: {
     boughs: 5,
     cards: 8,
-    colors: [0xe8e48a, 0xdcd894, 0xf0f09c],
-    glow: 4,
+    colors: [0xffdce0, 0xf8d4e2, 0xffe5dc],
+    glow: 3.3,
     fork: 0.2,
     limbs: 5,
     size: 0.72,
@@ -291,7 +287,7 @@ const CROWNS: Record<"rain" | "angsana" | "loose" | "lime", ICrown> = {
     boughs: 6,
     cards: 11,
     colors: [0xecd6ff, 0xdeccee, 0xcec2de, 0xeedce6],
-    glow: 1.8,
+    glow: 1.5,
     fork: 0.24,
     limbs: 8,
     size: 1.2,
@@ -335,8 +331,9 @@ function broadTree(b: City, leaves: Leaves, t: ITree, look: ICrown, seed: number
   }
   // A slim young tree has fewer limbs, shorter twigs and smaller sprays: with a full set it was a ball.
   const slim = look.leader ? Math.min(1, t.crown / 4) : 1;
-  const spray = look.size * Math.sqrt(slim);
-  const light = (look.glow ?? 1.35) * (look.leader ? 0.68 + r(8) * 0.62 : 1);
+  const spray = look.size * Math.sqrt(slim) * (0.94 + r(9) * 0.14);
+  const light = (look.glow ?? 1.35) * (0.82 + r(8) * 0.42);
+  const hue = look.colors[Math.floor(r(10) * look.colors.length)] ?? 0xffffff;
   const heart = V(t.x, t.height * (look.leader ? 0.5 : look.under), t.z);
   const crest = V(t.x + (r(6) - 0.5) * 1.6, t.height * 0.93, t.z + (r(7) - 0.5) * 1.6);
   /** Round a leader: a crown fullest at two fifths of its height, thin at the top. */
@@ -361,6 +358,18 @@ function broadTree(b: City, leaves: Leaves, t: ITree, look: ICrown, seed: number
     const [low, tall] = [t.height * look.under, (t.height * (1 - look.under)) / count];
     const sheet = low + (Math.round((at.y - low) / tall - 0.3) + 0.3) * tall;
     at.y += (sheet - at.y) * pull;
+    // Lean only the foliage. The points also set the lengths of the woody limbs.
+    if (look.leader) {
+      at = at.clone();
+      at.x += (crest.x - t.x) * (at.y / t.height);
+      at.z += (crest.z - t.z) * (at.y / t.height);
+    }
+    // Adjacent tufts share a lobe of the crown. Its underside gets little sky.
+    const from = at.clone().sub(heart);
+    const level = from.y / (t.height * (1 - look.under));
+    const lobe = Math.sin(from.x * 0.87 + seed) * Math.cos(from.z * 0.92 - level * 3);
+    const sky = Math.min(1, Math.max(0, level + (look.leader ? 0.52 : 0.1) + 0.32 * lobe));
+    from.y = from.y * 1.25 + t.crown * (0.25 + lobe * 0.42);
     puff(
       leaves,
       at,
@@ -368,28 +377,9 @@ function broadTree(b: City, leaves: Leaves, t: ITree, look: ICrown, seed: number
       look.cards,
       spray,
       seed * 131 + seedling,
-      (o) => {
-        const from = o.clone().sub(heart);
-        from.y *= 1.6;
-        return from.normalize();
-      },
-      (o, k) => {
-        // Leaves deep inside and underneath get less sky.
-        const deep = Math.min(
-          1,
-          Math.hypot(
-            (o.x - t.x) / t.crown,
-            (o.y - heart.y) / (t.height * (1 - look.under)),
-            (o.z - t.z) / t.crown,
-          ),
-        );
-        return [
-          look.colors[Math.floor(r(seedling, k + 60) * look.colors.length)] ?? 0xffffff,
-          light *
-            (look.leader ? 0.62 + 0.38 * deep : 0.5 + 0.5 * deep ** 1.6) *
-            (0.74 + 0.26 * Math.min(1, Math.max(0, (o.y - heart.y) / (t.height * 0.22)))),
-        ];
-      },
+      from.normalize(),
+      hue,
+      light * (0.31 + sky * 0.62),
       1,
       1 - pull * 0.75,
     );
@@ -765,11 +755,14 @@ function farTree(leaves: Leaves, seed: number, heads: number, cards: number, fla
   for (let k = 0; k < heads; k += 1) {
     const a = k * 2.39996 + rand(seed, k) * 0.5;
     const y = 0.95 - (k / heads) * (umbrella ? 1.48 : 1.3);
+    const tier = umbrella ? Math.round(y * 2) * 0.46 : y;
     const out =
       Math.sqrt(Math.max(0.03, 1 - y * y)) * ((umbrella ? 0.52 : 0.62) + 0.34 * rand(seed, k, 6));
     const at = heart
       .clone()
-      .add(V(Math.sin(a) * out * wide, y * high * 0.68, Math.cos(a) * out * wide));
+      .add(
+        V(Math.sin(a) * out * wide, tier * high * 0.7, Math.cos(a) * out * wide + y * wide * 0.31),
+      );
     puff(
       leaves,
       at,
@@ -777,15 +770,12 @@ function farTree(leaves: Leaves, seed: number, heads: number, cards: number, fla
       cards,
       radius * (cards > 16 ? 0.85 : cards > 9 ? (umbrella ? 1 : 0.95) : cards > 5 ? 1.35 : 1.75),
       seed * 100 + k,
-      (o) => o.clone().sub(centre).normalize(),
-      (o, n) => [
-        n % 3 ? 0xf2e6ff : 0xe2dcc4,
-        (0.6 + 0.4 * Math.min(1, Math.max(0, (o.y - heart.y) / high + 0.35))) *
-          (0.82 + 0.3 * rand(seed, k, 8)),
-      ],
+      at.clone().sub(centre).normalize(),
+      0xeee6f0,
+      (0.57 + 0.31 * y) * (0.81 + 0.4 * rand(seed, k, 8)),
       1.2,
       // A rain tree spreads its leaves in pads, with its limbs in sight between them.
-      umbrella ? 0.38 : 1,
+      umbrella ? 0.3 : 1,
     );
   }
 }
@@ -812,11 +802,11 @@ export interface ITrees {
 /** How one street tree's green differs from the next. */
 const GREENS = [
   [1, 1, 1],
-  [0.86, 0.96, 1.05],
+  [0.95, 1.06, 1.55],
   [1.3, 1.24, 0.9],
   [0.78, 0.84, 0.86],
   [1.12, 1.1, 1.3],
-  [1.75, 1.6, 0.85],
+  [1.85, 1.56, 0.95],
   [1.2, 1.02, 0.95],
 ] as const;
 /** The surveyed and planted trees of the real streets and parks. */
@@ -895,19 +885,19 @@ function streetTrees(
       bank > 0
         ? lofty
           ? 1.75
-          : 0.86 + rand(x, z) * 0.1
+          : 0.79 + rand(x, z) * 0.24
         : giant *
           young *
           (([0.62, 0.75, 1][kind] as number) + rand(x, z) * ([0.72, 0.55, 0.65][kind] as number));
     const wide =
       tall *
-      (0.9 + rand(x, z, 2) * 0.25) *
+      (0.82 + rand(x, z, 2) * 0.4) *
       (bank > 0 ? (lofty ? 0.75 : 1.3) : kind === 2 ? 1.5 : 1.05);
     const foot = bank > 0 && !lofty ? bank - 1.3 : bank;
     const m = new Matrix4().compose(
       V(x, foot, z),
       new Quaternion().setFromAxisAngle(up, rand(x, z, 4) * TAU),
-      V(wide, tall, wide),
+      V(wide, tall, wide * (kind === 1 ? 1 : 0.77 + 0.43 * rand(x, z, 3))),
     );
     const key = `${Math.floor((x - LAND.x) / TILE)}:${Math.floor((z - LAND.z) / TILE)}`;
     const lists = tiles.get(key) ?? [[], [], []];
@@ -934,17 +924,22 @@ function streetTrees(
         // No two trees of a street are the same green: some are lime, some olive, some nearly blue.
         const luck = rand(m.elements[12] as number, m.elements[14] as number, 9);
         const hue = GREENS[Math.floor(luck * GREENS.length)] as readonly [number, number, number];
-        const light = rise(m.elements[12] as number, m.elements[14] as number) > 0 ? 1.9 : 1.5;
-        paint.setRGB(...hue).multiplyScalar(light);
+        const bank = rise(m.elements[12] as number, m.elements[14] as number) > 0;
+        paint.setRGB(...hue).multiplyScalar(bank ? 3.05 : 1.5);
+        if (bank) paint.r *= 1.42;
         if (umbrella) {
-          paint.r *= 1.68;
-          paint.g *= 1.18;
-          paint.b *= 6.2;
+          paint.r *= 1.48;
+          paint.g *= 0.98;
+          paint.b *= 3.55;
           // Older, taller rain trees have darker crowns.
           paint.multiplyScalar(Math.min(1, (1.38 / (m.elements[5] as number)) ** 2));
         }
-        // Along the south shore they are all of one dark, blue green.
-        if ((m.elements[14] as number) > 600) paint.setRGB(0.62, 0.78, 1.15);
+        // The south shore is a cooler blue-green.
+        if ((m.elements[14] as number) > 600) {
+          paint.r *= 0.41;
+          paint.g *= 0.86;
+          paint.b *= umbrella ? 1.25 : 2.6;
+        }
         mesh.setColorAt(n, paint);
       });
       mesh.computeBoundingSphere();
@@ -1005,32 +1000,38 @@ function woods(t: CityTextures): Mesh[] {
   for (let i = 0; i < at.count; i += 3) {
     const face = [0, 1, 2].map((k) => {
       p.fromBufferAttribute(at, i + k);
-      return p.clone().multiplyScalar(0.78 + 0.3 * rand(Math.round(p.x * 50), p.y, p.z));
+      return p.clone().multiplyScalar(0.72 + 0.46 * rand(Math.round(p.x * 50), p.y, p.z));
     });
     // Nobody looks at a crown from below out there; its foot stands on the ground.
     if (face.every((c) => c.y < -0.1)) continue;
-    for (const c of face) keep.push(c.x, Math.max(0, c.y * 0.7 + 0.35), c.z);
+    for (const c of face) keep.push(c.x + c.y * 0.21, Math.max(0, c.y * 0.54 + 0.36), c.z);
   }
   const g = new BufferGeometry();
   g.setAttribute("position", new BufferAttribute(new Float32Array(keep), 3));
-  // Round, not faceted: the normal is the way out from the middle.
-  const out = keep.map((_, i) => {
-    const o = i - (i % 3);
-    p.set(keep[o] as number, (keep[o + 1] as number) - 0.1, keep[o + 2] as number).normalize();
-    return p.getComponent(i % 3);
-  });
+  // Matching positions share a normal and a tint across the seams of the triangles.
+  const colors: number[] = [];
+  const out: number[] = [];
+  for (let i = 0; i < keep.length; i += 3) {
+    p.fromArray(keep, i);
+    const light = 0.32 + 1.45 * rand(p.x, p.y, p.z);
+    colors.push(light, light, light);
+    p.y += (light - 1) * 0.44 - 0.1;
+    p.normalize();
+    out.push(p.x, p.y, p.z);
+  }
   g.setAttribute("normal", new BufferAttribute(new Float32Array(out), 3));
-  const look = new MeshStandardNodeMaterial({ roughness: 1 });
+  g.setAttribute("color", new BufferAttribute(new Float32Array(colors), 3));
+  const look = new MeshStandardNodeMaterial({ roughness: 1, vertexColors: true });
   look.name = "Woods";
-  const spot = texture(t["grime.webp"], positionWorld.xz.add(positionWorld.y).div(23)).r;
+  const spot = texture(t["grime.webp"], positionWorld.xz.add(positionWorld.y).div(11)).r;
   const patch = texture(t["grime.webp"], positionWorld.xz.div(310)).r;
-  const leaf = texture(t["grime.webp"], positionWorld.xz.add(positionWorld.y.mul(1.7)).div(7)).r;
-  const green = mix(vec3(0.012, 0.025, 0.011), vec3(0.042, 0.066, 0.028), spot).mul(
-    mix(float(0.45), float(1.5), leaf),
+  const leaf = texture(t["grime.webp"], positionWorld.xz.add(positionWorld.y.mul(1.7)).div(3.8)).r;
+  const green = mix(vec3(0.021, 0.047, 0.066), vec3(0.064, 0.132, 0.17), spot).mul(
+    mix(float(0.08), float(2.05), leaf),
   );
   look.colorNode = green
     .mul(mix(vec3(0.8, 0.85, 0.9), vec3(1.35, 1.2, 0.9), patch))
-    .mul(smoothstep(-0.5, 0.9, normalWorld.y).mul(0.8).add(0.2));
+    .mul(smoothstep(-0.45, 0.85, normalWorld.y).mul(0.58).add(0.42));
   // Eight wedges round the bay, so that what lies behind the bird costs nothing.
   const wedges = Array.from({ length: 8 }, (): Matrix4[] => []);
   for (let i = 0; i < WOODS.length; i += 4) {
@@ -1039,15 +1040,19 @@ function woods(t: CityTextures): Mesh[] {
     // The nearest woods are seen tree by tree: there each lump is four, or it looks like a pebble.
     const near = Math.hypot(x, z) < 1900;
     for (let k = 0; k < (near ? 4 : 1); k += 1) {
-      const [a, s] = [rand(x, z) * 6 + k * 1.57, near ? 0.62 + 0.14 * rand(x, z, k) : 1];
+      const [a, s] = [rand(x, z) * 6 + k * 1.57, near ? 0.53 + 0.19 * rand(x, z, k) : 1];
       const wide = (h > 17 ? r * 1.35 : r) * s;
-      const off = near ? r * 0.62 : 0;
+      const off = near ? r * 0.69 : 0;
       wedges[Math.min(7, Math.floor((Math.atan2(z, x) / TAU + 0.5) * 8))]?.push(
         // What is more than a tree's height is the hill under it; there the crowns close.
         new Matrix4().compose(
           V(x + Math.sin(a) * off, Math.max(0, h - 15), z + Math.cos(a) * off),
           turn,
-          V(wide, Math.min(h, 15) * (near ? 0.72 + 0.28 * rand(z, x, k) : 1), wide),
+          V(
+            wide,
+            Math.min(h, 15) * (near ? 0.58 + 0.47 * rand(z, x, k) : 1),
+            wide * (0.73 + 0.44 * rand(z, k, x)),
+          ),
         ),
       );
     }

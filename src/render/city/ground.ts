@@ -152,10 +152,10 @@ function horizon(t: CityTextures): Mesh {
   });
   const ray = positionWorld.sub(cameraPosition);
   // The picture was taken at the water's edge; a lens high up looks down on the same houses.
-  const up = ray.y.div(vec2(ray.x, ray.z).length()).add(cameraPosition.y.div(5500)).div(0.05);
+  const up = ray.y.div(vec2(ray.x, ray.z).length()).add(cameraPosition.y.div(7000)).div(0.065);
   const seen = texture(t["horizon.webp"], vec2(uv().x, saturate(up)));
   const above = smoothstep(-0.02, 0.02, up).mul(float(1).sub(step(0.985, up)));
-  let colour: Node<"vec3"> = vec3(0.17, 0.225, 0.235);
+  let colour: Node<"vec3"> = vec3(0.17, 0.225, 0.28);
   let cover: Node<"float"> = seen.b.mul(0.7).mul(above);
   // A lens high up sees the woods and streets between the far blocks, wherever the map has land.
   const flat = vec2(ray.x, ray.z).length();
@@ -165,8 +165,8 @@ function horizon(t: CityTextures): Mesh {
     const at = vec2(p.x.sub(FAR.x).div(FAR.size), float(1).sub(p.z.sub(FAR.z).div(FAR.size)));
     return step(texture(t["farland.webp"], at).b, 128 / 255).mul(high);
   };
-  const woods = dry(3900).mul(step(ray.y.div(flat), cameraPosition.y.div(-5500)));
-  colour = mix(colour, vec3(0.13, 0.17, 0.165), woods);
+  const woods = dry(3900).mul(step(ray.y.div(flat), cameraPosition.y.div(-7000)));
+  colour = mix(colour, vec3(0.18, 0.225, 0.265), woods);
   cover = max(cover, woods.mul(0.85));
   material.colorNode = colour;
   material.opacityNode = cover;
@@ -208,13 +208,13 @@ function farTowns(): Mesh {
     .mul(0.42)
     .add(0.58);
   const lit = side
-    .mul(0.62)
-    .add(0.4)
+    .mul(0.49)
+    .add(0.41)
     .mul(mix(mix(gaps, rows, slab), float(0.95), step(0.5, normalWorld.y)));
   material.colorNode = mix(
     attribute<"vec3">("instanceTint", "vec3").mul(lit),
-    vec3(0.33, 0.368, 0.405),
-    air.mul(0.62).add(0.1),
+    vec3(0.22, 0.282, 0.36),
+    air.mul(0.53).add(0.34),
   );
   const real = TALL.length / 5;
   // The map knows the tall blocks only; between them lie lower houses, sheds and trees without number.
@@ -250,7 +250,7 @@ function farTowns(): Mesh {
       const green = k > 4;
       const drawn = px > FAR.x && px < FAR.x + FAR.size && pz > FAR.z && pz < FAR.z + FAR.size;
       const size = green ? 90 + rand(i, k, 3) * 150 : 26 + rand(i, k, 3) * 60;
-      const high = green ? 9 + rand(i, k, 4) * 8 : 12 + rand(i, k, 4) ** 2 * 42;
+      const high = green ? 9 + rand(i, k, 4) * 8 : 16 + rand(i, k, 4) ** 2 * 62;
       at.makeRotationY(rand(i, k, 5) * Math.PI)
         .scale(new Vector3(size, drawn ? 0 : high, green ? size * 0.7 : 14 + rand(i, k, 6) * 16))
         .setPosition(px, 0, pz);

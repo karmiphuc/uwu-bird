@@ -44,8 +44,6 @@ import { rand } from "./builder.js";
 import { waterGeometry } from "./ground.js";
 
 const MIRROR_LAYER = 3;
-/** How bright the water itself is, by eye against the sunlit quays. */
-const BODY = 0.5;
 type Look = ReturnType<WaterSurface3D["reflectionAt"]>;
 /** The statue's mouth, and how far out the jet falls into the bay. */
 const AHEAD = new Vector3(Math.sin(MERLION.yaw), 0, Math.cos(MERLION.yaw));
@@ -68,22 +66,22 @@ function spray(): Mesh {
   for (let i = 0; i < total; i += 1) {
     const r = [1, 2, 3, 4].map((k) => rand(i, k, 77)) as [number, number, number, number];
     // The water leaves in gulps: most drops fly with a clump and share its place in the stream.
-    if (i % 4 > 0) {
+    if (i % 8 > 0) {
       const clump = i % 260;
       r[0] = (rand(clump, 5) + r[0] ** 2 * 0.034) % 1;
       r[1] = rand(clump, 6) + (r[1] - 0.5) * 0.16;
       r[2] = 0.25 + rand(clump, 7) * 0.5 + (r[2] - 0.5) * 0.35;
-      r[3] = rand(clump, 8) * 0.8 + r[3] * 0.2;
+      r[3] = 0.64 + rand(clump, 8) * 0.2 + r[3] * 0.1;
     }
     // Half width, how much longer than wide, and how solid.
     const look =
       i < ROPE
-        ? [0.06, 5, 0.3]
+        ? [0.06, 4, 0.34]
         : i < ROPE + STRANDS
-          ? [0.0095, 4, 0.36]
+          ? [0.012, 2.8, 0.31]
           : i < ROPE + STRANDS + DROPS
-            ? [0.0036, 2.4, 0.42]
-            : [0.22, 1.7, 0.09];
+            ? [0.0036, 2.4, 0.28]
+            : [0.18, 1.6, 0.12];
     for (let c = 0; c < 4; c += 1) {
       seed.set(r, (i * 4 + c) * 4);
       kind.set(look, (i * 4 + c) * 3);
@@ -113,7 +111,7 @@ function spray(): Mesh {
     13,
   );
   const material = new MeshStandardNodeMaterial({
-    color: 0xb4b6b3,
+    color: 0xa1b9cb,
     roughness: 1,
     side: DoubleSide,
   });
@@ -133,9 +131,9 @@ function spray(): Mesh {
   const off = loose
     .mul(pow(s.z, 0.8))
     .mul(mix(mix(float(0.78), float(1.15), fine), float(0.35), rope));
-  // Small drops lose their speed to the air and hang behind.
+  // The main stream reaches the splash. Only the fine spray slows in flight.
   const mist = step(0.1, look.x);
-  const drag = float(1).sub(s.w.mul(s.w).mul(age).mul(max(fine, mist).mul(0.5).add(0.35)));
+  const drag = float(1).sub(s.w.mul(s.w).mul(mix(float(0.15), age.mul(0.46), max(fine, mist))));
   const speed = JET.reach / fall;
   const out = t.mul(speed).mul(drag);
   const aside = cos(around).mul(off);
@@ -146,7 +144,7 @@ function spray(): Mesh {
   );
   const flight = normalize(vec3(AHEAD.x * speed, t.mul(-9.8), AHEAD.z * speed));
   const across = normalize(cross(flight, cameraPosition.sub(centre)));
-  const wide = look.x.mul(s.w.mul(0.9).add(0.55)).mul(mix(age.mul(1.5).add(0.6), float(1), rope));
+  const wide = look.x.mul(s.w.mul(0.66).add(0.59)).mul(mix(age.mul(1.5).add(0.6), float(1), rope));
   const at = uv().sub(0.5).mul(2);
   material.positionNode = centre
     .add(across.mul(at.x.mul(wide)))
@@ -160,7 +158,7 @@ function spray(): Mesh {
       mix(
         float(1),
         smoothstep(0.3, 0.7, age).mul(
-          smoothstep(20, 120, centre.distance(cameraPosition)).mul(0.8).add(0.2),
+          smoothstep(20, 120, centre.distance(cameraPosition)).mul(0.73).add(0.27),
         ),
         mist,
       ),
@@ -189,7 +187,8 @@ export function createWater(
   const eye = cameraPosition.sub(positionWorld);
   const away = eye.length();
   // Ripples too small for a far pixel turn into roughness instead of glitter noise.
-  const near = float(1).sub(smoothstep(30, 260, away));
+  const far = smoothstep(30, 260, away);
+  const near = float(1).sub(far);
   const tilt = slope(p, 34, 0.011, 0.006)
     .mul(0.24)
     .add(slope(turned, 6.3, -0.021, 0.017).mul(near.mul(0.2).add(0.19)))
@@ -206,15 +205,14 @@ export function createWater(
   material.roughnessNode = mix(float(0.3), float(0.13), near);
   // Silt near the river mouth gives way to greener water out in the bay.
   const bay = smoothstep(-160, 20, p.x);
-  const body = mix(vec3(0.078, 0.08, 0.052), vec3(0.059, 0.1, 0.066), bay);
+  const body = mix(vec3(0.078, 0.08, 0.052), vec3(0.052, 0.088, 0.066), bay);
   // Light comes back out of water from below, evenly. Lit like a solid, each ripple under a low sun had a dark
   // side, and the bay seen from above looked like a lawn.
   material.colorNode = body.mul(0.3);
-  // At distance, unresolved ripples scatter sky light into the reflection; the still river has few.
+  // Less scattered light over the deep bay keeps the reflected towers dark.
   const glow = body
-    .mul(vec3(0.86, 0.87, 0.77))
-    .mul(BODY)
-    .add(vec3(0.094, 0.081, 0.102).mul(float(1).sub(near)).mul(bay.mul(0.65).add(0.35)));
+    .mul(vec3(0.43, 0.435, 0.385))
+    .add(vec3(0.094, 0.081, 0.102).mul(far.mul(bay.mul(-0.21).add(0.35))));
   const facing = saturate(dot(normal, eye.div(away)));
   // Ripples hide each other at a low angle, so broken water never becomes the full mirror still water is.
   const fresnel = pow(float(1).sub(facing), 5).mul(0.83).add(0.035);
@@ -237,7 +235,7 @@ export function createWater(
     const seen = (strip as [Look, Look, Look, Look]).reduce((a, b) => a.add(b) as Look).mul(0.25);
     material.emissiveNode = mix(
       seen
-        .mul(vec3(1, 0.99, 0.82))
+        .mul(mix(vec3(1, 0.99, 0.82), vec3(1.24, 1.14, 0.94), bay))
         .mul(fresnel)
         .add(glow),
       shine,

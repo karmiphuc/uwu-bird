@@ -43,14 +43,14 @@ const FRET = glaze(0.85, 1.25, 0.6, 0.56, 2, 0.28, 0, 0.05, 0x807d74);
 const PANES = glaze(1.7, 3.4, 0.9, 0.9, 1, 0.06, 0, 0.7, 0x5c6a72);
 const TILE = 0xbda4b1;
 /** The theatre's darker tiles, and its arched doors. */
-const ROOF = 0xa78770;
+const ROOF = 0x7c7468;
 const ARCHED = glaze(3.4, 6.4, 0.42, 0.7, 1, 0.12, 0, 0.1, 0x3c4040);
 const grow = (ring: Outline, d: number): Outline => inset(ring as P2[], -d);
 
 /** The lion with the fish's body on its wave, sculpted in Blender from photographs. */
 function merlion(b: City, model: (typeof lion)["large"], k: number): void {
   b.sculpture("marble", model.stone, k);
-  // The wave is packed as independent quads. Lay the eight-tile grid along
+  // The wave is packed as independent quads. Lay the matt paving grid along
   // each strip: projecting it onto the axes tears the grout around the curl.
   const digits = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
   const data = model.tiles.position + model.tiles.normal;
@@ -62,7 +62,7 @@ function merlion(b: City, model: (typeof lion)["large"], k: number): void {
   const mm = new Int16Array(bytes.buffer, 0, bytes.length / 3);
   const normals = new Int8Array(bytes.buffer, mm.byteLength);
   const point = (i: number) => V(0, 0, 0).fromArray(mm, i).multiplyScalar(0.001);
-  const bands = [0x342c8b, 0x1056b6, 0x0062b1, 0x819eb3, 0x0054a8, 0x7b97a9, 0x0c3985, 0x126fbc];
+  const bands = [0x00559a, 0x0071c4, 0x007fca, 0x99a9b0, 0x0066bc, 0x98a9ae, 0x3b3b8f, 0x008dc6];
   for (let i = 0; i < mm.length; i += 12) {
     const [a, c, d, e] = [point(i), point(i + 3), point(i + 6), point(i + 9)];
     // The strips turn round (3.2, 3.1), then undulate towards the tail.
@@ -73,10 +73,11 @@ function merlion(b: City, model: (typeof lion)["large"], k: number): void {
     const r = radius < 1 - bend ? radius / (1 - bend) : radius + bend;
     // Split each 42 cm band between tile rows, clear of the centre row.
     const color = bands[Math.floor((r + 0.02) / 0.21) % bands.length] as number;
-    const u = Math.max(1, Math.round(a.distanceTo(c) / 0.065)) / 8;
-    const v = Math.max(1, Math.round(a.distanceTo(e) / 0.065)) / 8;
+    // The paving texture has 2:1 blocks. Compress them to square tesserae.
+    const u = Math.max(1, Math.round(a.distanceTo(c) / 0.065)) * (136 / 512);
+    const v = Math.max(1, Math.round(a.distanceTo(e) / 0.065)) * (68 / 512);
     b.quad(
-      "floor",
+      "paving",
       [a.multiplyScalar(k), c.multiplyScalar(k), d.multiplyScalar(k), e.multiplyScalar(k)],
       [
         [0, 0],
@@ -84,7 +85,7 @@ function merlion(b: City, model: (typeof lion)["large"], k: number): void {
         [u, v],
         [0, v],
       ],
-      color + Math.floor(rand(i) * 28) * 0x010101,
+      color + Math.floor(rand(i) * 17) * 0x010101,
       [i, i + 3, i + 6, i + 9].map((j) => V(0, 0, 0).fromArray(normals, j).normalize()),
     );
   }
@@ -301,10 +302,10 @@ function fullertonHotel(b: City): void {
   const [base, top] = [7, 24.6];
   const [axis, north, pitch, radius] = [-138.1, 17.6, 6.53, 0.68];
   const face = axis + radius;
-  const ashlar = 0xa6aab0;
-  const column = 0xced0d8;
-  const shadow = 0x93979e;
-  const pale = 0xd6dbe3;
+  const ashlar = 0xadb0b3;
+  const column = 0xe6e7e9;
+  const shadow = 0x807f7d;
+  const pale = 0xe6e8ea;
   // Keep the surveyed river and rear walls. Only the plinth follows the carriage porch.
   const walled = survey.flatMap<P2>((p) => {
     if (p[0] === -143.4 && p[1] === 120.4)
@@ -354,7 +355,7 @@ function fullertonHotel(b: City): void {
       const depth = wall - x;
       // Bring the stone forward over the shallow north rooms, clear of their existing trim.
       const out = x === first.x ? 0.37 : 0;
-      const granite = 0xa0a3ad;
+      const granite = 0x9196a3;
       const openings = SLEEPER_WINDOWS.filter((w) => w.x === x && w.z >= from && w.z < to).map(
         (w) => ({ x: -w.z, y: w.y + 0.44, w: 2.7, h: 1.86, depth: depth + out }),
       );
@@ -420,7 +421,7 @@ function fullertonHotel(b: City): void {
         skip: "yY",
       });
   // Carry the cornice out over the projecting capitals.
-  b.box("concrete", axis + 1.23, 22.15, 66.55, 0.36, 0.41, 100, { color: pale, skip: "x" });
+  b.box("concrete", axis + 1.23, 22.15, 66.55, 0.36, 0.41, 100, { color: 0xaaaeb6, skip: "x" });
   for (let k = 0; k <= 15; k += 1) {
     const z = k === 15 ? 115.5 : north + k * pitch;
     const end = k === 0 || k === 15;
@@ -447,7 +448,7 @@ function fullertonHotel(b: City): void {
         "concrete",
         (u, v) => {
           const a = u * TAU;
-          const r = mix(0.81, 0.74, v) + 0.046 * Math.cos(18 * a);
+          const r = mix(0.81, 0.74, v) + 0.024 * Math.cos(18 * a);
           return V(shaft + Math.sin(a) * r, mix(base + 0.3, 21.05, v), z + Math.cos(a) * r);
         },
         72,
@@ -561,12 +562,12 @@ function fullertonHotel(b: City): void {
   });
   // The straight entablature covers the full width of the capitals.
   const beam: Outline = walled.map(([x, z]) => [x === face ? axis - 0.85 : x, z]);
-  const frieze = 0xc6cbd4;
+  const frieze = 0xc3c8d0;
   band(b, grow(beam, 1.9), 22.15, 24.24, frieze);
-  band(b, grow(beam, 2.21), 22.32, 22.59, pale, false);
-  band(b, grow(beam, 2.2), 23.92, 24.2, 0x4e5863, false);
-  band(b, grow(beam, 2.35), 24.24, 25.15, frieze);
-  band(b, grow(beam, 2.5), 25.15, 25.4, 0x474c55);
+  band(b, grow(beam, 2.21), 22.32, 22.59, frieze, false);
+  band(b, grow(beam, 2.2), 23.86, 24.2, 0x797876, false);
+  band(b, grow(beam, 2.35), 24.24, 25.15, pale);
+  band(b, grow(beam, 2.5), 25.15, 25.4, 0x85817e);
   for (const z of [11.3, 121.75])
     b.at(axis + 1.05, 0, z, HALF, () => casement(b, 22.88, 2.1, 0.8, 2, 1));
   const plan = outward([
@@ -581,8 +582,8 @@ function fullertonHotel(b: City): void {
     [-176, 130],
     [-199.5, 80],
   ]);
-  const snow = 0xfaffff;
-  fronts(b, plan, 25.4, 27, SLOTS, 2.6, 1.6, 0xbec6d1);
+  const snow = 0xfffdf9;
+  fronts(b, plan, 25.4, 27, SLOTS, 2.6, 1.6, 0xc8cacc);
   band(b, grow(plan, 0.15), 27, 28.15, snow);
   b.prism(plan, 25.4, 27);
   // Open balusters along the bay, with the existing fretwork on the other elevations.
@@ -659,7 +660,7 @@ function fullertonHotel(b: City): void {
       depth: 0.46,
     }));
     b.at(p[0], 0, p[1], Math.atan2(p[1] - q[1], q[0] - p[0]), () => {
-      b.wall("plain", 0, length, 28.15, 32.65, 0, holes, 0x828f9b);
+      b.wall("plain", 0, length, 28.15, 32.65, 0, holes, 0x8c9198);
       for (const h of holes) {
         b.at(h.x, h.y, -h.depth - 0.04, 0, () => {
           casement(b, -0.04, h.w + 0.08, h.h + 0.08, 3, 1, 0x38414a);
@@ -707,7 +708,7 @@ function fullertonHotel(b: City): void {
   // The corner towers and the lower, three-window blocks are mirrored about z = 66.55.
   for (const side of [-1, 1]) {
     const low = 66.55 + side * 52.75;
-    const granite = 0x909aaa;
+    const granite = 0x969ba3;
     b.box("concrete", -145.4, 26.9, low, 7.84, 5.7, 8.64, { color: SHADED, skip: "yY" });
     for (let k = 0; k < 10; k += 1)
       b.box("concrete", -145.4, 26.94 + k * 0.57, low, 8, 0.51, 8.8, { color: granite });
@@ -1669,7 +1670,7 @@ const HALLS: readonly P2[] = [
 function victoria(b: City): void {
   b.district = "hero-victoria";
   const plan = outward(outline("Victoria Theatre and Concert Hall"));
-  const [white, wall, glass, stone] = [0xe4ebf2, 0xc5cacf, 0x252d32, 0xa7b1bc];
+  const [white, wall, glass, stone] = [0xf9f6ee, 0xc3beb4, 0x252d32, 0xaaa499];
   const yaw = -0.607;
   // The street storey: grey stone in courses, tall arched doors, a white string course on top.
   plan.forEach((p, i) => {
@@ -1764,9 +1765,9 @@ function victoria(b: City): void {
     walls(b, "plaster", ring, 6.7, 15, wall);
     // The attic stands over the piers, forward of the recessed glazing.
     const attic = ring.map(([x, z]): P2 => [x, z === -20.4 ? -21.8 : z]);
-    band(b, grow(attic, 0.68), 14.2, 14.5, white, false);
+    band(b, grow(attic, 0.68), 14.2, 14.5, stone, false);
     band(b, grow(attic, 1.05), 14.7, 15.3, white, false);
-    fronts(b, grow(attic, 0.5), 15.3, 16.35, FRET, 0.85, 1.05, white);
+    fronts(b, grow(attic, 0.5), 15.3, 16.35, FRET, 0.85, 1.05, wall);
     band(b, grow(attic, 0.62), 16.35, 16.55, white, false);
     b.prism(ring, 6.7, 15.3);
     ring.forEach((p, i) => {
@@ -1794,9 +1795,9 @@ function victoria(b: City): void {
         }
         if (hall) {
           // Two blind arches to each banner bay, with a deep soffit.
-          b.face("plaster", V(0, 12.32, 1.4), V(long, 0, 0), V(0, 2.38, 0), wall);
+          b.face("plaster", V(0, 12.32, 1.4), V(long, 0, 0), V(0, 2.38, 0), 0x9c9da0);
           b.box("concrete", long / 2, 13.96, 1.68, long, 0.24, 0.72, {
-            color: white,
+            color: wall,
             skip: "xXzY",
           });
           const step = long / 14;
@@ -1810,7 +1811,7 @@ function victoria(b: City): void {
                   V(x + u * step, 13.96 - (1 - v) * (0.74 - 0.58 * Math.sin(Math.PI * u)), 1.85),
                 6,
                 1,
-                { color: white },
+                { color: wall },
               );
               skin(
                 b,
@@ -1832,7 +1833,7 @@ function victoria(b: City): void {
                 [0.26, 13.46],
               ],
               8,
-              white,
+              wall,
             );
             if (k % 2 === 0) {
               b.box("concrete", x, 15.3, 1.88, 0.44, 1.05, 0.52, { color: white, skip: "zyY" });
@@ -1856,7 +1857,7 @@ function victoria(b: City): void {
           // One blind niche between paired supports beneath the curved pediment.
           const mid = long / 2;
           for (const x of [1.1, long - 1.1]) pair(x, 7.02, 13.9, 0.26, 0.42);
-          b.face("plaster", V(mid - 2.3, 8.3, 0.05), V(4.6, 0, 0), V(0, 3.84, 0), 0x939ba5);
+          b.face("plaster", V(mid - 2.3, 8.3, 0.05), V(4.6, 0, 0), V(0, 3.84, 0), 0x968f85);
           arcade(b, [mid - 2.3, 0.46], [mid + 2.3, 0.46], 8.3, 12.3, 4.6, white);
           b.box("concrete", mid, 8.06, 0.32, 5.1, 0.24, 0.76, { color: white, skip: "z" });
           b.box("concrete", mid, 12.22, 0.32, 5.1, 0.25, 0.76, { color: white, skip: "z" });
@@ -1914,7 +1915,7 @@ function victoria(b: City): void {
             );
             if (k === 3) break;
             const mid = x + step / 2;
-            b.face("plaster", V(mid - 0.85, 7.2, 0.04), V(1.7, 0, 0), V(0, 6.4, 0), 0x89949f);
+            b.face("plaster", V(mid - 0.85, 7.2, 0.04), V(1.7, 0, 0), V(0, 6.4, 0), 0x938d86);
             b.bar("concrete", V(mid, 12.48, 0.08), V(mid, 12.48, 0.32), 0.51, wall, 12);
             b.tube(
               "concrete",
@@ -2236,8 +2237,8 @@ function victoria(b: City): void {
     gable(b, 21, 49, HALF, 7, 9, 15.3, 3.4, ROOF, white);
   });
   b.at(-307, 0, -153, yaw, () => {
-    const trim = 0xf6fbff;
-    const wall = 0xd9e3ec;
+    const trim = 0xfff9eb;
+    const wall = 0xb4b3b3;
     b.box("plaster", 0, 0, 0, 6.5, 38.4, 6.5, { color: wall });
     // Three tiers of narrow lights below the clock storey.
     for (const [y, w, h] of [
@@ -2254,7 +2255,7 @@ function victoria(b: City): void {
     for (const w of [0, HALF, Math.PI, -HALF])
       b.at(0, 0, 0, w, () => {
         for (let y = 16.6; y < 33.9; y += 0.6)
-          b.face("plain", V(-3.25, y, 3.29), V(6.5, 0, 0), V(0, 0.045, 0), 0x98a5b2);
+          b.face("plain", V(-3.25, y, 3.29), V(6.5, 0, 0), V(0, 0.045, 0), 0x8e8478);
         for (const y of [19, 25, 31])
           b.panel("windows", 0, y, 3.34, 0.48, 1.65, windowCell(3), { color: 0x596161 });
         clockFace(b, 0, 36.1, 3.3, 1.65, true);

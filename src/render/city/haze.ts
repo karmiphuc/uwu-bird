@@ -11,14 +11,14 @@ const RING = 3400;
 export function tropicalHaze(
   scene: Scene,
   sun: Vector3,
-  thickness = 0.06,
-  startDistance = 250,
+  thickness = 0.078,
+  startDistance = 300,
 ): () => void {
   const own = scene.fog;
   if (!(own instanceof FogExp2)) return () => undefined;
   const { r, g, b } = own.color;
   const light = 0.2126 * r + 0.7152 * g + 0.0722 * b;
-  const pale = new Color(light * 3.1, light * 2.95, light * 2.9);
+  const pale = new Color(light * 2.85, light * 3.25, light * 3.57);
   const before = scene.fogNode;
   const fog = new FogExp2(0xffffff, 0);
   fog.color.copy(pale);
@@ -28,7 +28,7 @@ export function tropicalHaze(
       ...HEIGHT_FOG,
       density: 0.00436 * Math.LN2 * thickness,
       fogHeight: -68.5,
-      heightFalloff: 0.02,
+      heightFalloff: 0.006,
       startDistance,
     },
     sun,
@@ -41,7 +41,7 @@ export function tropicalHaze(
   });
   const ray = positionWorld.sub(cameraPosition).normalize();
   material.colorNode = vec3(pale.r, pale.g, pale.b).mul(1.18);
-  material.opacityNode = smoothstep(-0.004, 0.05, ray.y).oneMinus();
+  material.opacityNode = smoothstep(-0.01, 0.085, ray.y).oneMinus();
   material.positionNode = positionLocal.add(vec3(cameraPosition.x, 0, cameraPosition.z));
   const ring = new Mesh(new CylinderGeometry(RING, RING, 900, 64, 1, true), material);
   ring.name = "horizon-haze";

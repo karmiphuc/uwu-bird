@@ -19,14 +19,14 @@ const balconies = glaze(4.4, 3.5, 0.97, 0.76, 3, 0.04, 0.7, 0.7, 0x2c5876, 0.05)
 const sail = glaze(1.6, 3.4, 0.91, 0.87, 1, 0.035, 0.75, 0.8, 0x60889a, 0.045);
 const sailHomes = glaze(1.8, 3.4, 0.94, 0.85, 1, 0.06, 0.7, 0.72, 0x426d79, 0.12);
 const greenGlass = glaze(1.6, 4.1, 0.95, 0.86, 1, 0.05, 1, 0.9, 0x587f84);
-const seaGlass = glaze(1.6, 4.1, 1, 0.82, 1, 0.04, 0.85, 0.72, 0x4f757c);
+const seaGlass = glaze(1.6, 4.1, 1, 0.82, 1, 0.04, 0.85, 0.6, 0x537a80);
 const paleGlass = glaze(1.6, 4.1, 0.95, 0.66, 1, 0.05, 1, 0.88, 0x6b8e98);
 const asia = glaze(1.5, 4.2, 0.96, 0.78, 1, 0.04, 1, 0.92, 0x3f6a94, 0.16);
-const ocean = glaze(1.5, 4.3, 1, 0.85, 1, 0.018, 0.52, 0.65, 0x547f77);
+const ocean = glaze(1.5, 4.3, 1, 0.85, 1, 0.018, 0.52, 0.65, 0x577b72);
 /** The tall dark glass of a hall between thin pale bars. */
 export const HALL = glaze(4, 1.25, 0.985, 0.94, 1, 0.02, 1, 0.85, 0x3c5a68);
 export const SMOKE = glaze(1.5, 4, 0.94, 0.74, 1, 0.06, 1, 0.8, 0x3a4248);
-export const uob = glaze(2.9, 4.05, 0.58, 0.51, 1, 0.04, 0, 0.24, 0x101d22);
+export const uob = glaze(2.9, 4.05, 0.61, 0.5, 1, 0.04, 0, 0.46, 0x171b1d);
 const facet = glaze(3, 4.2, 1, 0.66, 2, 0.03, 0.8, 0.9, 0x66757e);
 const republic = glaze(3.1, 4.2, 0.94, 0.8, 2, 0.05, 0.8, 0.88, 0x5e809f);
 export const FINS = glaze(1.6, 4.2, 0.83, 1, 1, 0, 0.58, 0.6, 0x45464b);
@@ -50,16 +50,16 @@ export const METAL_GRID = glaze(5.2, 4, 0.83, 0.55, 2, 0.18, 0.2, 0.6, 0x363e44)
 export const GRID = glaze(2.6, 4.1, 0.66, 0.52, 1, 0.06, 0, 0.75, 0x46525c);
 export const OFFICE = glaze(3, 5.5, 0.9, 0.7, 2, 0.05, 0.3, 0.8, 0x39464c);
 export const QUAY_GRID = glaze(1.4, 1.3, 1, 0.96, 1, 0.04, 0.45, 0.5, 0x233846);
-export const QUAY_DARK = glaze(1.4, 3.8, 1, 0.95, 1, 0.075, 0.95, 0.5, 0x293f49);
+export const QUAY_DARK = glaze(1.4, 3.8, 1, 0.95, 1, 0.075, 0.95, 0.34, 0x303f43);
 export const QUAY_BOW = glaze(1.4, 3.8, 1, 0.95, 1, 0.045, 0.95, 0.56, 0x435e68, 0);
 /** Bare wall. */
 export const BLANK = glaze(6, 4, 0.01, 0.01, 1, 0.01, 0, 0.1);
 export const SINGTEL = glaze(1.45, 3.9, 0.94, 0.16, 1, 0, 0.2, 0.1, 0x74736f);
-export const BANK = glaze(1.5, 3.9, 1, 0.54, 1, 0.045, 0.36, 0.42, 0x586e73);
+export const BANK = glaze(1.5, 3.9, 1, 0.54, 1, 0.045, 0.36, 0.42, 0x425954);
 const pinstripe = glaze(3.2, 4, 0.42, 0.98, 1, 0.04, 0, 0.8, 0x39485a);
 const granite = glaze(4.4, 3.95, 0.92, 0.46, 3, 0.05, 0, 0.6, 0x4a5750);
 const whiteBand = glaze(6, 4, 1, 0.42, 4, 0.035, 0, 0.85, 0x3d5266);
-const land = glaze(6, 4, 1, 0.46, 4, 0.015, 0, 0.32, 0x1d2832);
+const land = glaze(6, 4, 1, 0.48, 4, 0.015, 0, 0.65, 0x1d2832);
 export const LINES = glaze(3, 4.4, 1, 0.93, 2, 0.01, 0.55, 0.31, 0x332f36);
 export const STAMFORD = glaze(5, 3, 0.77, 0.63, 3, 0.045, 0, 0.65, 0x191819);
 const gold = glaze(3.4, 3.5, 0.9, 0.66, 2, 0.05, 0, 0.85, 0x9a8a60);
@@ -91,13 +91,13 @@ export const BLUE_BANDS = glaze(6, 4.62, 1, 0.57, 4, 0.015, 0.55, 0.6, 0x40617c)
 const battery = glaze(6, 3.9, 0.84, 0.38, 4, 0.04, 0, 0.62, 0x547462, 0.08);
 export const TRIPLES = glaze(4.2, 4.1, 0.68, 0.75, 3, 0.2, 0, 0.45, 0x30363b);
 export const sailWest = glaze(1.6, 3.4, 0.96, 0.83, 1, 0.025, 0.7, 0.8, 0x628282, 0.075);
-export const oceanSide = glaze(1.5, 4.3, 1, 0.79, 1, 0.018, 0.52, 0.58, 0x43615c);
+export const oceanSide = glaze(1.5, 4.3, 1, 0.79, 1, 0.018, 0.52, 0.58, 0x55756a);
 
 export const NOTCHES = glaze(2.2, 3.9, 1, 1.6 / 3.9, 1, 0, 0.2, 0.1, 0x2b2d30);
 export const BOC_TALL = glaze(3, 4.1, 1.3 / 3, 2.5 / 4.1, 1, 0, 0, 0.2, 0x22272b);
 export const BOC_SMALL = glaze(3, 4.1, 0.5, 1.9 / 4.1, 1, 0, 0, 0.2, 0x5d6266);
 export const BOC_SCREEN = glaze(2.4, 3, 0.6, 0.5, 3, 0.32, 0, 0.1, 0x535658);
-export const PLAZA = glaze(3.1, 4.2, 0.94, 0.8, 2, 0.05, 0.8, 0.8, 0x4f7a92);
+export const PLAZA = glaze(3.1, 4.2, 0.94, 0.8, 2, 0.05, 0.8, 0.8, 0x3c617a);
 /** One deep window at each storey of a stone bay. */
 export const COPPER = glaze(6.4, 4.2, 0.4, 0.5, 1, 0.04, 0, 0.3, 0x1f2a33);
 export const navy = glaze(4.4, 3.5, 1, 0.92, 3, 0.055, 0.9, 0.82, 0x205b83, 0.09);
@@ -161,11 +161,12 @@ export const LOOKS: Readonly<Record<string, Look>> = {
   "OUE Tower": false,
   "NTUC Centre": (h) => (h.t > 100 ? false : { c: 0x859692, s: upright }),
   // Raffles Place.
-  "UOB Plaza Tower 1": (h) => (h.b >= 260 ? false : { c: 0xa4b1bd, s: uob }),
-  "UOB Plaza Tower 2": (h) => (h.b >= 140 ? false : { c: 0xa9aea9, s: uob, t: Math.min(h.t, 148) }),
+  "UOB Plaza Tower 1": (h) =>
+    h.b >= 260 ? false : { c: h.t === 190 ? 0xa0a6aa : 0xadb3b7, s: uob },
+  "UOB Plaza Tower 2": (h) => (h.b >= 140 ? false : { c: 0xa5a5a2, s: uob, t: Math.min(h.t, 148) }),
   // Skyline.ts builds the low hall between the two towers.
   "UOB Plaza": false,
-  w335574380: { c: 0xa4b1bd, s: uob },
+  w335574380: { c: 0xa0a6aa, s: uob },
   "One Raffles Place Tower 1": false,
   "One Raffles Place Tower 2": false,
   "Republic Plaza": (h) =>
@@ -192,27 +193,27 @@ export const LOOKS: Readonly<Record<string, Look>> = {
     h.t < 20 ? { c: 0x4a433f, s: granite, t: 12 } : { c: 0x605b59, s: battery },
   // The striped facade before the 2024 recladding. The logo sits on the solid head.
   "Singapore Land Tower": (h) =>
-    h.t > 100 ? { c: 0xb3c2d2, s: land, t: 174, r: 1, rh: 0 } : { c: 0x8c98a2, s: officeGlass },
+    h.t > 100 ? { c: 0xaab8c6, s: land, t: 174, r: 1, rh: 0 } : { c: 0x8c98a2, s: officeGlass },
   "Chevron House": { c: 0xacb6bf, s: whiteBand },
   // Two flat-fronted blocks, the lower one to the river's side, with a white round corner and a drum on top.
   "Hitachi Tower": (h) =>
     h.t === 158
       ? { c: 0xabbecb, s: jointed, t: 147 }
       : h.t === 100
-        ? { c: 0x618aa1, s: cage, t: 147 }
+        ? { c: 0x578098, s: cage, t: 147 }
         : h.t === 70
-          ? { c: 0x618aa1, s: cage, t: 99.36 }
-          : { c: 0x618aa1, s: cage },
+          ? { c: 0x578098, s: cage, t: 99.36 }
+          : { c: 0x578098, s: cage },
   "CIMB Plaza": { c: 0xe6ebee, s: ribbon },
   // Three blocks of glass with open gardens between them; the gardens are in skyline.ts.
   "MYP Centre": (h) => {
-    const look = { c: 0x2d4052, s: seaGlass };
+    const look = { c: 0x384c56, s: seaGlass };
     if (h.t === 22) return look;
     if (h.t === 43) return { ...look, r: 1, rh: 0, t: 63.6 };
     if (h.t === 69) return { ...look, b: 72.6, r: 1, rh: 0, t: 104 };
     return h.t === 148 && { ...look, b: 113, r: 1, rc: 0x394f61, rd: 180, rh: 14, t: 158 };
   },
-  HSBC: (h) => h.b === 0 && { c: 0xb0c9cf, s: BANK },
+  HSBC: (h) => h.b === 0 && { c: 0xa3b1b0, s: BANK },
   // Its tower, and the one beside it that the map has lost, are in skyline.ts.
   "The Arcade": (h) => h.b === 0 && { c: 0xc4b49a, s: CREAM },
   "Tung Centre": false,
@@ -220,7 +221,7 @@ export const LOOKS: Readonly<Record<string, Look>> = {
   "Hong Leong Building": (h) => h.b !== 28 && { c: 0xe9e6de, s: granite },
   w463857986: false,
   "18 Robinson": { c: 0x5c7486, s: facet },
-  Samsung: { c: 0x39464a, s: SMOKE, t: 151 },
+  Samsung: { c: 0x5c6c75, s: SMOKE, t: 151 },
   "Prudential Tower": { c: 0xb9b3aa, s: republic },
   "AIA Tower": { c: 0xc8c4b8, s: pinstripe },
   // Shenton Way and Tanjong Pagar side.

@@ -553,7 +553,7 @@ function glassCorner(b: City): void {
   ];
   const curve = Array.from({ length: 6 }, (_, i) => arc(i / 5));
   const rounded = [...ring.slice(0, 3), ...curve, north];
-  const pale = 0xb0c9cf;
+  const pale = 0xa3b1b0;
   walls(b, "plain", rounded, 12, 14, pale);
   walls(b, "gloss", rounded, 14, 19, 0x1c2932);
   for (const [p, q, l] of edges(rounded)) {
@@ -1106,7 +1106,7 @@ function collyerQuay(b: City): void {
     if (i === 2 || i === 3) {
       b.face("gloss", V(p[0], 24, p[1]), V(q[0] - p[0], 0, q[1] - p[1]), V(0, 71, 0), 0x13242c);
     } else if (i < 2 || i === tower.length - 1)
-      front(b, p, q, 24, 95, QUAY_DARK, 1.4, 3.8, 0x182530);
+      front(b, p, q, 24, 95, QUAY_DARK, 1.4, 3.8, 0x213138);
     else if (i === 7) front(b, p, q, 24, 95, QUAY_GRID, 1.4, 3.8, 0x344a53);
     else front(b, p, q, 24, 95, QUAY_BOW, 1.4, 3.8, 0x2e4756);
   }
@@ -1144,7 +1144,7 @@ function collyerQuay(b: City): void {
 
 /** White slabs over ribbons of glass, with extra piers at the double storeys. */
 function framedTower(b: City): void {
-  const white = 0xadb9c4;
+  const white = 0x9eb2c1;
   const [drum, tall, low] = [158, 100, 70].map((t) => part("Hitachi Tower", (h) => h.t === t)) as [
     Outline,
     Outline,
@@ -1438,7 +1438,7 @@ function rafflesPlace(b: City): void {
 /** The hall between the UOB towers: open glass under a pale deck on square piers, a terrace on top. */
 function uobHall(b: City): void {
   const ring = part("UOB Plaza", (h) => h.t === 33);
-  const [pale, stone] = [0xb9b7af, 0xa4b1bd];
+  const [pale, stone] = [0xb9b7af, 0xa5abb0];
   fronts(b, inset(ring as P2[], 1.2), 0, 14, SMOKE, 1.5, 7, 0x4e5a58);
   fronts(b, ring, 14, 17.5, BLANK, 6, 4, pale);
   lid(b, "concrete", ring, 14, 0x8a8880, true);
@@ -1527,8 +1527,8 @@ function creamTowers(b: City): void {
   const sw: P2 = [-282.3, 364.2];
   const nw: P2 = [-277.4, 346.4];
   const seam: P2 = [se[0] + (ne[0] - se[0]) * 0.64, se[1] + (ne[1] - se[1]) * 0.64];
-  front(b, se, seam, 7, 78, SMOKE, 1.5, 4, 0x10141b);
-  front(b, sw, se, 7, 78, SMOKE, 1.5, 4, 0x10141b);
+  front(b, se, seam, 7, 78, SMOKE, 1.5, 4, 0x29323b);
+  front(b, sw, se, 7, 78, SMOKE, 1.5, 4, 0x29323b);
   front(b, seam, ne, 7, 78, BLANK, 6, 4, stone);
   front(b, ne, nw, 7, 78, BLANK, 6, 4, stone);
   front(b, nw, sw, 7, 78, CREAM, 6, 3.6, stone);
@@ -1545,7 +1545,7 @@ function creamTowers(b: City): void {
 
 /** The square stone rims over the open crowns of the two UOB towers, and the glass strips below. */
 function uobCrowns(b: City): void {
-  const stone = 0xa4b1bd;
+  const stone = 0xa5abb0;
   const [mx, mz] = middle(part("UOB Plaza Tower 1", (h) => h.b === 0 && h.t === 226));
   for (const h of BUILDINGS.filter((a) => a.o === "UOB Plaza Tower 1" && a.b === 0 && a.t === 190))
     for (const [p, q, l] of edges(ringOf(h))) {
@@ -1553,7 +1553,7 @@ function uobCrowns(b: City): void {
       const along: P2 = [(q[0] - p[0]) / l, (q[1] - p[1]) / l];
       const out: P2 = [-along[1], along[0]];
       if (l < 4 && out[0] * (m[0] - mx) + out[1] * (m[1] - mz) > 0)
-        pilaster(b, m, along, out, 8, 152, l * 0.34, 0.12, 0x8d989e, "metal");
+        pilaster(b, m, along, out, 8, 152, l * 0.34, 0.12, 0x868887, "metal");
     }
   for (const [low, top, ring] of [
     [
@@ -1637,7 +1637,7 @@ function uobCrowns(b: City): void {
             [peak + 3, 2.2],
           ] as const) {
             const lift = V(0, y, 0);
-            b.face("plain", m.clone().add(lift), run, V(0, tall, 0), 0x9aa7b1);
+            b.face("plain", m.clone().add(lift), run, V(0, tall, 0), 0x989ea3);
             // Seen from the street: the underside, back to the glass.
             b.quad(
               "plain",
@@ -2754,7 +2754,7 @@ function haunches(b: City, way: IBridge): void {
   };
   // The underside and both returns share the same arch through map seams.
   const n = 4 * (way.p.length / 3 - 1);
-  const color = foot ? 0x82887a : 0x696d60;
+  const color = foot ? 0x82948c : 0x696d60;
   skin(b, "concrete", (u, v) => at(u, (2 * v - 1) * (half - 0.36), -depth(u)), n, 1, {
     color: foot ? color : 0x494b43,
   });
@@ -2773,7 +2773,7 @@ function haunches(b: City, way: IBridge): void {
       const width = 0.2 + 0.3 * rand(d, s);
       const end = 0.08 + 0.45 * rand(d, from);
       skin(b, "concrete", (u, v) => edge((d + u * width) / long, mix(end, 1, v), 0.035), 1, 4, {
-        color: 0x707669,
+        color: foot ? 0x74867e : 0x707669,
         flip: s < 0,
       });
     }
@@ -2819,7 +2819,7 @@ function haunches(b: City, way: IBridge): void {
     const top = c.y - (foot ? 1.8 : 3);
     b.at(c.x, 0, c.z, yaw, () => {
       b.box("concrete", 0, -4, 0, width, top + 4, length, {
-        color: foot ? 0x85827a : 0x68655d,
+        color: foot ? 0xb7c8cc : 0x68655d,
         skip: "Yy",
       });
       // Dark with weed as high as the tide goes.
