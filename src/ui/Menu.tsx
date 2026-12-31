@@ -18,6 +18,15 @@ const KEYS: readonly (readonly [string, string])[] = [
   ["T", "the whole to-do list"],
   ["Esc", "pause"],
 ];
+/** What Singapore calls a bird with so many points in three minutes. */
+const RANKS: readonly (readonly [number, string])[] = [
+  [0, "Polite mynah"],
+  [1500, "Light sleeper's enemy"],
+  [4000, "Neighbourhood nuisance"],
+  [7000, "Subject of a town council letter"],
+  [11000, "National alarm clock"],
+  [16000, "The Uwu Bird"],
+];
 const lock = (): void => void document.querySelector("canvas")?.requestPointerLock?.();
 const BEST = "uwu-bird.best";
 /** The best rampage on this computer; 0 where the browser keeps nothing. */
@@ -140,16 +149,22 @@ export function Menu() {
       {label}
     </button>
   );
+  const reached = RANKS.filter(([from]) => s.score >= from).length;
+  const next = RANKS[reached];
   if (s.phase === "ending" && s.round === "rampage")
     return (
       <div className={side}>
         <div>
           <h1 className="text-8xl font-black leading-none tabular-nums">{s.score} points</h1>
+          <p className="mt-4 text-4xl font-extrabold text-dawn">{RANKS[reached - 1]?.[1]}</p>
           <p className="mt-4 text-xl font-semibold">
             {s.score > before && before > 0
               ? `A new record. The old one was ${before}.`
               : `Your best: ${best}.`}{" "}
             Longest chain: ×{s.chainBest}.
+            {next === undefined
+              ? null
+              : ` ${next[0] - s.score} more points and they call you “${next[1]}”.`}
           </p>
         </div>
         <div className="flex gap-3">

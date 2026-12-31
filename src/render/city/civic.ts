@@ -1461,19 +1461,19 @@ function courts(b: City): void {
   ] as const) {
     b.district = `hero-${name.split(" ")[1]?.toLowerCase()}`;
     const ring = outward(outline(name));
-    fronts(b, ring, 0, 5.4, 12, 4.4, 5.4, 0xc6c2b6);
-    fronts(b, ring, 5.4, top, 12, 4.4, 4.5, 0xd2cec2);
-    band(b, grow(ring, 0.7), 5, 5.5, 0xdcd8cd, false);
+    fronts(b, ring, 0, 5.4, 12, 4.4, 5.4, 0xa29f95);
+    fronts(b, ring, 5.4, top, 12, 4.4, 4.5, 0xaca89f);
+    band(b, grow(ring, 0.7), 5, 5.5, 0xb4b1a8, false);
     ring.forEach((p, i) => {
       const q = ring[(i + 1) % ring.length] as P2;
       const long = Math.hypot(q[0] - p[0], q[1] - p[1]);
       const east = (-(q[1] - p[1]) * 0.87 + (q[0] - p[0]) * 0.49) / long;
-      if (long > 8 && east > 0.8) colonnade(b, p, q, 5.5, top, 1.3, 4.6, 0.62, 0xdad6ca);
+      if (long > 8 && east > 0.8) colonnade(b, p, q, 5.5, top, 1.3, 4.6, 0.62, 0xb2afa5);
     });
-    band(b, grow(ring, 2), top, top + 2.2, 0xd8d4c8, false);
-    band(b, grow(ring, 2.6), top + 2.2, top + 2.8, 0xe0dcd1, false);
+    band(b, grow(ring, 2), top, top + 2.2, 0xb1ada4, false);
+    band(b, grow(ring, 2.6), top + 2.2, top + 2.8, 0xb7b4ab, false);
     const attic = inset(ring as P2[], 1.5);
-    fronts(b, attic, top + 2.8, top + 6, 12, 4.4, 3.2, 0xd2cec2);
+    fronts(b, attic, top + 2.8, top + 6, 12, 4.4, 3.2, 0xaca89f);
     lid(b, "concrete", attic, top + 6, 0xb9b5ac);
     b.prism(ring, 0, top + 2.8);
     b.prism(attic, top + 2.8, top + 6);

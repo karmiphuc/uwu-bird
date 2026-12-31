@@ -346,7 +346,17 @@ export class Play extends Scene<GameState, IPhysicsContext> {
     };
     const say = (text: string, points: number, tone: INews["tone"]): void => {
       score = Math.max(0, score + points);
-      news = [{ id: (newsId += 1), text, points, tone, left: 4.5 }, ...news].slice(0, 4);
+      // The same again adds up in one line.
+      const bare = (line: string): string => line.replace(/ ×\d+$/, "");
+      const again = news.find((n) => bare(n.text) === bare(text));
+      const line = {
+        id: (newsId += 1),
+        text,
+        points: points + (again?.points ?? 0),
+        tone,
+        left: 4.5,
+      };
+      news = [line, ...news.filter((n) => n !== again)].slice(0, 4);
     };
     const prank = (kind: Prank, text: string, points: number, tone: INews["tone"]): void => {
       const worth = chain.add(kind, points);
@@ -358,7 +368,9 @@ export class Play extends Scene<GameState, IPhysicsContext> {
     const job = (id: TaskId, key?: string): void => {
       if (round !== "list" || !tasks.add(id, key)) return;
       sounds.play("done", 0.6);
-      say(tasks.finished ? "SINGAPORE IS AWAKE" : "Task done", tasks.finished ? 2000 : 300, "good");
+      const what = tasks.list.find((t) => t.id === id)?.text ?? "";
+      if (tasks.finished) say("SINGAPORE IS AWAKE", 2000, "good");
+      else say(`Job done: ${what}`, 300, "good");
     };
     const me: IBirdPoint = { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, still: true };
     const head = new Vector3();
@@ -541,6 +553,7 @@ export class Play extends Scene<GameState, IPhysicsContext> {
       if (still && flight.distance < 3)
         return "Space to take off, then hold W and steer with the mouse";
       const nestAt = Math.hypot(CROW_NEST.x - me.x, CROW_NEST.y - me.y, CROW_NEST.z - me.z);
+      if (crows.laying > 0) return "";
       if (crows.hunting && !knows.has("egg"))
         return "Dive, or climb high and far, to lose the crows";
       if (crows.egg === "bill" && nestAt < 60)
