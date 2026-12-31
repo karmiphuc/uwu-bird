@@ -57,10 +57,11 @@ game.ui.onIntent((intent) => {
   if (intent === "restart") {
     // A new morning in the same city: the scene sees the title and starts its rules afresh. Loading it again
     // took 15 seconds, and the third time the engine was out of memory.
-    const { controls, muted } = game.state.getState();
+    const { calm, controls, muted } = game.state.getState();
     game.resume();
-    game.state.set({ ...INITIAL_STATE, controls, loaded: true, muted });
+    game.state.set({ ...INITIAL_STATE, calm, controls, loaded: true, muted });
   }
+  if (intent === "calm") game.state.set({ calm: true });
   if (intent === "pause") game.pause();
   if (intent === "resume") game.resume();
   if (intent === "start") game.state.set({ phase: "play", round: "list" });

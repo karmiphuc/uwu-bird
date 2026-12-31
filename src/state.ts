@@ -90,6 +90,8 @@ export type GameState = {
   captured: boolean;
   clock: string;
   muted: boolean;
+  /** The player's system asks for less motion: no swoops of the lens, no slow motion. */
+  calm: boolean;
   controls: IInputBindingDescription[];
 };
 export const INITIAL_STATE: GameState = {
@@ -140,5 +142,6 @@ export const INITIAL_STATE: GameState = {
   captured: false,
   clock: "5:58",
   muted: false,
+  calm: false,
   controls: [],
 };

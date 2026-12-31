@@ -132,6 +132,7 @@ export class Play extends Scene<GameState, IPhysicsContext> {
     let slowed = 0;
     let lean = 0;
     const slow = (pace: number, seconds: number, zoom = 0): void => {
+      if (ctx.state.getState().calm) return;
       ctx.timeScale = pace;
       slowed = seconds;
       lean = zoom;
@@ -176,7 +177,6 @@ export class Play extends Scene<GameState, IPhysicsContext> {
     let beside = 0;
     /** 1 over the bay, 0 behind the bird. */
     let away = 1;
-    const calm = globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches === true;
     const sky = new Vector3();
     const gaze = new Vector3();
     const close = new Vector3();
@@ -232,7 +232,8 @@ export class Play extends Scene<GameState, IPhysicsContext> {
       camera.position.copy(eye).addScaledVector(back, room);
       camera.lookAt(eye.x - back.x, eye.y - back.y, eye.z - back.z);
       camera.rotateX((0.3 - above) * 0.55);
-      const playing = ctx.state.getState().phase === "play";
+      const { calm, phase } = ctx.state.getState();
+      const playing = phase === "play";
       away = calm ? Number(!playing) : clamp(away + (playing ? -dt : dt) / AERIAL.swoop, 0, 1);
       if (away > 0) {
         const far = MathUtils.smootherstep(away, 0, 1);

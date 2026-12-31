@@ -70,6 +70,9 @@ export function Menu() {
     document.addEventListener("pointerlockchange", changed);
     return () => document.removeEventListener("pointerlockchange", changed);
   }, [send]);
+  useEffect(() => {
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) send("calm");
+  }, [send]);
   const ending = s?.phase === "ending";
   const [best, setBest] = useState(readBest);
   // The record this rampage had to beat: `best` itself moves as soon as it falls.

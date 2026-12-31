@@ -23,6 +23,7 @@ import {
 import {
   attribute,
   dot,
+  float,
   mix,
   normalView,
   positionViewDirection,
@@ -714,7 +715,7 @@ export function birdMaterials(look: IBirdLook): {
     vertexColors: true,
     roughness: look.roughness,
     metalness: 0,
-    specularIntensity: 0.3 + (look.sheen ?? 0) * 0.35,
+    specularIntensity: 0.2,
     side: 2,
     normalMap: barbTexture(),
     normalScale: new Vector2(0.55, 0.55),
@@ -723,8 +724,13 @@ export function birdMaterials(look: IBirdLook): {
   if (look.sheen !== undefined && look.sheen > 0) {
     // Oil on black: teal where a feather faces the lens, violet as it turns away.
     const facing = saturate(dot(normalView, positionViewDirection));
-    const oil = mix(vec3(0.05, 0.022, 0.075), vec3(0.004, 0.04, 0.045), pow(facing, 1.6));
-    feathers.colorNode = attribute("color", "vec3").add(oil.mul(look.sheen * 0.7));
+    const oil = mix(vec3(0.02, 0.015, 0.045), vec3(0.004, 0.04, 0.045), pow(facing, 1.6));
+    // The vertex colour would be multiplied in once more on top of the node.
+    feathers.vertexColors = false;
+    feathers.colorNode = attribute("color", "vec3").add(oil.mul(look.sheen * 0.55));
+    // Against the low sun every edge mirrors it: a black bird turned white. Only the plain `specularIntensity`
+    // above tames that; the engine leaves a node for it out at the edges.
+    feathers.roughnessNode = mix(float(0.95), float(look.roughness), facing);
   }
   const hard = new MeshStandardMaterial({ vertexColors: true, roughness: 0.42, side: 2 });
   hard.name = "bill-and-legs";

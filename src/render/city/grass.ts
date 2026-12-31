@@ -73,10 +73,10 @@ export const GRASS = {
   gustHighlight: 0.45,
   /** How far a pusher lays the blades over. */
   pushStrength: 1,
-  baseColor: 0x2f4718,
-  tipColor: 0x86a03c,
+  baseColor: 0x24441a,
+  tipColor: 0x5f8f38,
   /** Broad patches drift toward this colour. */
-  dryColor: 0xb7a868,
+  dryColor: 0x8f9a55,
   dryAmount: 0.35,
   patchScale: 9,
   /** Per-tuft brightness spread. */
