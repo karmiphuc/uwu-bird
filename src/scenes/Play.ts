@@ -518,6 +518,8 @@ export class Play extends Scene<GameState, IPhysicsContext> {
         `${tasks.list.filter((t) => t.done).length} of ${tasks.list.length} jobs done`,
       );
     };
+    /** Hit from above this very moment: they shout about that, not about the song. */
+    const soiled = new Set<string>();
     const me: IBirdPoint = { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, still: true };
     const head = new Vector3();
     /** A slipper or a beak: a feather gone, the chain broken, and a tumble along (dx, dz). */
@@ -545,7 +547,8 @@ export class Play extends Scene<GameState, IPhysicsContext> {
       for (const e of residents.events.splice(0)) {
         if (e.type === "snap") {
           const { target: t } = e;
-          shout(t.id, SHOUTS[t.kind], (out) => crowd.head(t, out));
+          const lines = soiled.delete(t.id) ? SPLAT : SHOUTS[t.kind];
+          shout(t.id, lines, (out) => crowd.head(t, out));
           const spot = inView(crowd.head(t, head), 0);
           const seenNow = spot !== undefined && Math.abs(spot.x - 0.5) < 0.42;
           if (me.still && !seenNow && !ctx.state.getState().calm && inSight(t))
@@ -1012,6 +1015,7 @@ export class Play extends Scene<GameState, IPhysicsContext> {
             return true;
           }
           prank("poop", `Direct hit: ${victim.name}`, 120, "joke");
+          soiled.add(victim.id);
           residents.offend(victim.id);
           if (victim.id === "phone-man") job("phone");
           return true;

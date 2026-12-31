@@ -220,8 +220,11 @@ export function Menu() {
           ) : null}
         </div>
       </div>
-      <Keys wide />
-      <div className="absolute bottom-14 right-14 rounded-2xl bg-night/60 p-5">
+      {/* Too low a window for all of it: the start button stays, the keys are in the pause as well. */}
+      <div className="[@media(max-height:480px)]:hidden">
+        <Keys wide />
+      </div>
+      <div className="absolute bottom-14 right-14 rounded-2xl bg-night/60 p-5 [@media(max-height:480px)]:hidden">
         <Stickers stats={s.stats} />
       </div>
       <p className="text-xs font-semibold">

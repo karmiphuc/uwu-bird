@@ -95,9 +95,9 @@
   --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
-/* Words grow with the screen: 16 px up to 840 lines, 20 px at full HD. */
+/* Words grow with the screen: 20 px at full HD, 16 px at 840 lines, and no less than 11 px in a small window. */
 html {
-  font-size: max(16px, 1.9vh);
+  font-size: max(11px, min(max(16px, 1.9vh), 2.2vh, 1.4vw));
 }
 
 @media (prefers-reduced-motion: reduce) {

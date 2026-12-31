@@ -106,7 +106,7 @@ try {
     await page.evaluate(() => window.take.start?.());
     // The shadows, the light meter and the leaves settle in real time first.
     await page.waitForTimeout(2500);
-    await page.evaluate((w) => (reel.hold(), (window.filmed = -w), window.take.start?.()), warm);
+    await page.evaluate((w) => (reel.hold(), (window.filmed = -w), window.take.start?.(true)), warm);
     const keys = [...(shot.keys ?? [])];
     const total = Math.round(shot.seconds * FPS);
     let saved = 0;

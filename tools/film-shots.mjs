@@ -33,6 +33,9 @@ export const stagehand = () => {
     uwu.flight.pitch = pitch;
     uwu.view.set(yaw, pitch);
   };
+  // Which of their lines somebody shouts is left to chance; on film it is always the second one.
+  const chance = Math.random;
+  Math.random = () => (/\bshout\b/.test(new Error().stack) ? 0.3 : chance());
   /** The stage is set twice, in real time and on the film's clock; what happens only once waits for the second. */
   const did = new Set();
   const once = (what, when, act) => {
@@ -93,10 +96,9 @@ export const stagehand = () => {
     },
     awake: {
       start: () => uwu.visit("sleep-1"),
-      frame: (t) => once("snap", t >= 0, () => uwu.residents.offend("sleep-1")),
       lens: (c, t) => {
         const s = target("sleep-1");
-        look(c, [s.x + mix(2, 1.75, ease(t, 0, 2)), s.y + 0.5, s.z + 0.6], [s.x - 0.2, s.y + 0.15, s.z], 46);
+        look(c, [s.x + mix(1.75, 1.5, ease(t, 0, 2)), s.y + 0.35, s.z - 0.85], [s.x - 0.1, s.y + 0.12, s.z + 0.05], 46);
       },
     },
     kiss: {
@@ -112,7 +114,7 @@ export const stagehand = () => {
     },
     // From the air on the phone man's head.
     poop: {
-      start: () => fly(-552.95, 6.4, -36, -Math.PI / 2, 0, 9),
+      start: () => fly(-554.75, 6.4, -36, -Math.PI / 2, 0, 9),
       lens: (c, t) => {
         const s = target("phone-man");
         const p = bird();
@@ -122,9 +124,19 @@ export const stagehand = () => {
       },
     },
     steal: {
-      start: () => {
+      start: (live) => {
         const f = uwu.pigeons.foods[6];
-        fly(f.x + 6, 1.7, f.z - 5, Math.atan2(-6, 5), -0.14, 11);
+        // Too near for long, and they are gone before the film runs.
+        if (!live) return uwu.flight.place(f.x - 14, 5, f.z + 6, 0, "perch");
+        // From the side where nobody stands in the way.
+        const inWay = (a) => {
+          let n = 0;
+          for (let d = -3; d < 12; d += 0.5) if (uwu.crowd.under(f.x - Math.sin(a) * d, 1.7, f.z - Math.cos(a) * d, 0.8)) n += 1;
+          return n;
+        };
+        const ways = Array.from({ length: 24 }, (_, i) => 1.18 + ((i % 2 ? 1 : -1) * Math.ceil(i / 2) * Math.PI) / 12);
+        const a = ways.reduce((best, w) => (inWay(w) < inWay(best) ? w : best));
+        fly(f.x - Math.sin(a) * 9.7, 1.9, f.z - Math.cos(a) * 9.7, a, -0.16, 11);
       },
       lens: (c) => chase(c, { back: 1.2, side: 0.45, up: 0.3, ahead: 2, fov: 58 }),
     },
@@ -144,31 +156,30 @@ export const stagehand = () => {
       },
     },
     crows: {
-      start: () => fly(-149, 17, -206, 1.75, 0, 10),
+      start: () => fly(-140, 27, -190, 1.75, 0, 10),
       frame: (t) => {
         // Both already on his tail; from here on the rules fly them.
         once("tail", t > -0.6, () => {
           const f = uwu.flight;
           uwu.crows.birds.forEach((c, i) => {
             const side = i * 2 - 1;
-            Object.assign(c, { lost: 0, mode: "chase", tired: 0, vx: f.vx, vy: f.vy, vz: f.vz, x: f.x - Math.sin(f.yaw) * (3 + i) + side * 0.7, y: f.y + 0.9 - i * 0.3, z: f.z - Math.cos(f.yaw) * (3 + i) - side * 0.9, left: 0.9 + i * 0.9 });
+            Object.assign(c, { lost: 0, mode: "chase", tired: 0, vx: f.vx, vy: f.vy, vz: f.vz, x: f.x - Math.sin(f.yaw) * (1.7 + i * 0.9) + side * 0.6, y: f.y + 0.5 - i * 0.3, z: f.z - Math.cos(f.yaw) * (1.7 + i * 0.9) - side * 0.9, left: 0.9 + i * 0.9 });
           });
         });
         uwu.view.set(1.75 + Math.sin(t * 2.4) * 0.35, t > 1.3 ? -0.55 : 0.06);
       },
       // Ahead of him, looking back at who follows.
-      lens: (c, t) => chase(c, { back: -1.5, side: mix(1.5, 1, ease(t, 0, 2)), up: 0.25, ahead: -1.5, lift: 0.25, fov: 50, roll: uwu.flight.roll * -0.25 }),
+      lens: (c, t) => chase(c, { back: -1.5, side: mix(1.5, 1, ease(t, 0, 2)), up: -0.15, ahead: -1.2, lift: 0.22, fov: 46, roll: uwu.flight.roll * -0.25 }),
     },
     // Seven calls at the Merlion: everybody films him.
     full: {
       start: () => {
-        uwu.flight.place(21.6, 1.12, -14, 1.3, "perch");
-        uwu.view.set(1.3, -0.1);
+        fly(23.4, 2.15, -14.6, 1.3, 0, 0);
       },
       lens: (c, t) => {
         const p = bird();
         // From over the water: the crowd at his back, the town in the first sun.
-        look(c, [p.x + mix(1.35, 1.05, ease(t, -0.5, 2)), p.y + 0.12, p.z - 0.45], [p.x, p.y + 0.16, p.z], 48);
+        look(c, [p.x + mix(1.7, 1.3, ease(t, -0.5, 2)), p.y - 0.2, p.z - 0.7], [p.x, p.y + 0.02, p.z + 0.15], 50);
       },
     },
     // Away into the sun, room for the name.
@@ -192,13 +203,13 @@ export const SHOTS = {
   takeoff: { seconds: 1.5, keys: [[0.35, "down", "Space"], [0.4, "up", "Space"], [0.45, "down", "KeyW"]] },
   bay: { seconds: 3, warm: 0.8, keys: [W] },
   hotel: { seconds: 1.5, warm: 0.8, keys: [W] },
-  sing: { seconds: 2, keys: [[0.1, "down", "click"], [0.15, "up", "click"], [0.84, "down", "click"], [0.9, "up", "click"], [1.58, "down", "click"], [1.63, "up", "click"]] },
-  awake: { seconds: 2 },
-  kiss: { seconds: 2.5, keys: [[0.9, "down", "click"], [0.95, "up", "click"]] },
+  sing: { seconds: 2, keys: [0.52, 1.26].flatMap((t) => [[t, "down", "click"], [t + 0.05, "up", "click"]]) },
+  awake: { seconds: 2, warm: 1.8, keys: [-1.48, -0.74, 0].flatMap((t) => [[t, "down", "click"], [t + 0.05, "up", "click"]]) },
+  kiss: { seconds: 2, keys: [[0.5, "down", "click"], [0.55, "up", "click"]] },
   poop: { seconds: 2, warm: 0.5, keys: [[-0.1, "down", "KeyX"], [0, "up", "KeyX"]] },
-  steal: { seconds: 1.5, warm: 0.3, keys: [[-0.3, "down", "KeyW"], [0.3, "down", "KeyF"], [0.35, "up", "KeyF"]] },
+  steal: { seconds: 1.5, warm: 0.3, keys: [[-0.3, "down", "KeyW"], ...[0.5, 0.58, 0.66, 0.74, 0.82, 0.9].flatMap((t) => [[t, "down", "KeyF"], [t + 0.04, "up", "KeyF"]])] },
   slipper: { seconds: 1.5, warm: 2, keys: [[0.75, "down", "Space"], [0.8, "up", "Space"], [0.85, "down", "KeyW"]] },
   crows: { seconds: 2, show: "#none", warm: 2.7, keys: [[-2.6, "down", "KeyW"], [1.2, "down", "ShiftLeft"]] },
-  full: { seconds: 2, warm: 5, keys: Array.from({ length: 7 }, (_, i) => [[-4.4 + i * 0.74, "down", "click"], [-4.35 + i * 0.74, "up", "click"]]).flat() },
-  sunrise: { seconds: 2.5, warm: 0.6, keys: [W] },
+  full: { seconds: 2, warm: 5, keys: [[-4.9, "down", "KeyS"], ...Array.from({ length: 7 }, (_, i) => [[-4.4 + i * 0.74, "down", "click"], [-4.35 + i * 0.74, "up", "click"]]).flat()] },
+  sunrise: { seconds: 3, warm: 0.6, keys: [W] },
 };
