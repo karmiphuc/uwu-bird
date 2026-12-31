@@ -150,6 +150,8 @@ export class Play extends Scene<GameState, IPhysicsContext> {
     ctx.add(nest.root);
     const effects = new Effects(() => ctx.random());
     ctx.add(effects.root);
+    /** The trailer's own camera, for `tools/film.mjs`. */
+    const film: { lens?: (camera: PerspectiveCamera) => void } = {};
     /** A held breath: the world runs slow for some real seconds, and the lens leans in. */
     let slowed = 0;
     let lean = 0;
@@ -315,6 +317,7 @@ export class Play extends Scene<GameState, IPhysicsContext> {
       const fov = 58 + clamp(flight.speed - 9, 0, 14) * 1.3 - lean;
       camera.fov = MathUtils.damp(camera.fov, fov, lean > 0 ? 12 : 5, dt);
       camera.updateProjectionMatrix();
+      film.lens?.(camera);
       stage.focus(at);
       droppings.aim(
         at,
@@ -572,7 +575,7 @@ export class Play extends Scene<GameState, IPhysicsContext> {
         }
       }
     };
-    // main.html?test=1 lets tools/visit.mjs put the bird in front of somebody.
+    // main.html?test=1 lets tools/film.mjs take the lens, and tools/visit.mjs put the bird in front of somebody.
     if (debugValue("test") !== undefined)
       Object.assign(globalThis, {
         uwu: {
@@ -591,6 +594,8 @@ export class Play extends Scene<GameState, IPhysicsContext> {
           stage,
           renderer: ctx.renderer.raw,
           aerial: AERIAL,
+          film,
+          sounds,
           view: { set: (y: number, p: number): void => void ([yaw, pitch] = [y, p]) },
           visit: (id: string): void => {
             const t = residents.targets.find((other) => other.id === id);
