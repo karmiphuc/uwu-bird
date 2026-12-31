@@ -209,11 +209,16 @@ export class Play extends Scene<GameState, IPhysicsContext> {
     const gaze = new Vector3();
     const close = new Vector3();
     let elapsed = 0;
+    let glided = 0;
     this.#stopFrame = ctx.beforeRender(() => {
       const now = performance.now();
       const dt = clamp((now - drawn) / 1000, 0, 0.1);
       drawn = now;
       elapsed += dt;
+      // Behind the curtain the lens waits by the bird: it lifts when every shadow map is drawn, and the maps
+      // round him are not drawn for a lens that looks elsewhere. It took ten seconds longer.
+      const open = ctx.startup.phase === "ready";
+      if (open) glided += dt;
       if (slowed > 0 && (slowed -= dt) <= 0) {
         ctx.timeScale = 1;
         lean = 0;
@@ -283,9 +288,9 @@ export class Play extends Scene<GameState, IPhysicsContext> {
       const { calm, phase } = ctx.state.getState();
       const playing = phase === "play";
       away = calm ? Number(!playing) : clamp(away + (playing ? -dt : dt) / AERIAL.swoop, 0, 1);
-      if (away > 0) {
+      if (away > 0 && open) {
         const far = MathUtils.smootherstep(away, 0, 1);
-        const wave = calm ? 0.5 : 0.5 - Math.cos((elapsed / AERIAL.glide) * Math.PI * 2) * 0.5;
+        const wave = calm ? 0.5 : 0.5 - Math.cos((glided / AERIAL.glide) * Math.PI * 2) * 0.5;
         sky.lerpVectors(AERIAL.from, AERIAL.to, wave);
         close.copy(camera.position);
         gaze

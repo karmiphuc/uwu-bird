@@ -71,6 +71,8 @@ Since 31 December: gameplay counts as much as the look.
 - **Water gives light back evenly** (`BODY` in `src/render/city/water.ts`). Lit like a solid it looked like a lawn from above.
 - **The lens** (`ASIDE` in `src/scenes/Play.ts`): sitting with a wall at his back, it goes to the nearest free place round him. When somebody
   out of the picture is annoyed, it looks round at them for a moment, unless less motion is asked for or the mouse moves.
+- **The title's lens waits by the bird until `ctx.startup.phase` is "ready".** Elsewhere the shadow maps round him are never drawn, and the
+  loading screen stays up ten seconds longer (`TN_STARTUP_LATE`; `tools/real.mjs` fails on it).
 - Couples are adults only. A test guards it.
 - `CanvasTexture` draws black here: use `DataTexture` or files. Some `three/tsl` imports are refused. Move bones and
   particles in `ctx.beforeRender`. New files in `assets/` need some seconds of cooking before the page starts cleanly.

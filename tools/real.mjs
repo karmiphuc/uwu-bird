@@ -6,6 +6,7 @@ export default async ({ page, shot, log }) => {
   const text = () => page.evaluate(() => document.body.innerText.replace(/\s+/g, " "));
   await page.getByRole("button", { name: "Wake them up" }).waitFor({ timeout: 60000 });
   console.log(`title after ${((Date.now() - t0) / 1000).toFixed(1)} s`);
+  must(!log.some((l) => l.includes("TN_STARTUP_LATE")), "the curtain lifted because all was ready, not because time ran out");
   await page.waitForTimeout(800);
   await shot("title");
   await page.getByRole("button", { name: "Wake them up" }).click();
