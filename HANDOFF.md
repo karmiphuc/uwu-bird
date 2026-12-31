@@ -101,8 +101,8 @@ Since 31 December: gameplay counts as much as the look.
 ## Known faults
 - **The likeness is not at 95 yet.** Strict judges with eight photographs beside the game's own pictures gave 55 to 71 in 100,
   each by their own yardstick; compare two states with one judge, never two judges' numbers. The last rounds, each pair by one judge:
-  57.4 to 61.4, then 62.6 to 66.0. Shapes and places are right; what still tells the game from a photograph is mirror pictures in the
-  glass, trees, too little haze and a sparse far city, and stone that is too clean.
+  57.4 to 61.4, 62.6 to 66.0, 60.8 to 63.6. Shapes and places are right; what still tells the game from a photograph is glass (flat, drawn
+  grids where real panes differ), trees made of leaf cards, Victoria Theatre's front wing, quay steps like planks, and a thin far city.
 - Clifford Centre and the Float stand as they were before their rebuilding; two towers still being built are shown finished.
   Singapore Land Tower wears its new blue glass, older photographs show it with white bands. Signs come from photographs of different years.
 - Behind the famous towers, buildings have the right outline and height, but a facade picked from patterns, not their own.
