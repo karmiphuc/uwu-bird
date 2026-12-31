@@ -270,8 +270,8 @@ function capitaGreen(b: City): void {
 function capitaSpring(b: City): void {
   const ring = part("CapitaSpring", (h) => h.t > 200);
   const [low, high] = [86, 108];
-  block(b, ring, 32, low, FINS, 0xacb9bc);
-  block(b, ring, high, 276, FINS, 0xacb9bc);
+  block(b, ring, 32, low, FINS, 0x96938f);
+  block(b, ring, high, 276, FINS, 0x96938f);
   const core = inset(ring, 6);
   fronts(b, core, low, high, OFFICE, 3, 5.5, 0x44494d);
   b.prism(core, low, high);
@@ -425,7 +425,7 @@ function sheet(
   b.quad("facade", [p, q, r, s], [on(p), on(q), on(r), on(s)], color, [n, n, n, n]);
 }
 
-/** The blue ribbons fold outwards beneath Maybank's dark sign storey. */
+/** The steel-blue windows and beige bands fold outwards beneath Maybank's dark sign storey. */
 function maybank(b: City): void {
   const [a, w, n, d] = [
     [-214.3, 119.2],
@@ -442,14 +442,15 @@ function maybank(b: City): void {
     return V(mix(p[0], q[0], t), y, mix(p[1], q[1], t));
   };
   const flip = outward(foot) !== foot;
-  for (let i = 0; i < 6; i += 1)
+  for (let i = 0; i < 6; i += 1) {
     for (const [low, high, look, color] of [
-      [y0, 157.6, i === 3 ? BLANK : BLUE_BANDS, i === 3 ? 0xd6e0ea : 0x8996a5],
-      [157.6, y1, PANELS, 0x68727e],
+      [y0, 157.6, i === 3 ? BLANK : BLUE_BANDS, i === 3 ? 0xd6e0ea : 0xa2a4a3],
+      [157.6, y1, PANELS, 0x7b8086],
     ] as const) {
       const [m, k] = flip ? [i + 1, i] : [i, i + 1];
       sheet(b, [at(m, low), at(k, low), at(k, high), at(m, high)], look, color);
     }
+  }
   lid(b, "concrete", outward([a, w, n, d]), y1 - 0.8, 0x9d9a94);
   b.prism(outward(foot), y0, y1);
   for (const i of [1, 4, 5]) {
@@ -1360,7 +1361,7 @@ function rafflesPlace(b: City): void {
       [20, -20],
       [-20, -20],
     ];
-    const silver = 0x565e60;
+    const silver = 0x72746b;
     front(b, [20, 20], [20, -20], 0, 152, RAFFLES, 8, 4, silver);
     front(b, [20, -20], [-20, -20], 0, 152, RAFFLES, 8, 4, silver);
     b.prism(base, 0, 152);
@@ -1376,11 +1377,11 @@ function rafflesPlace(b: City): void {
     const ridge = V(-20, 148, 21.2);
     const eave = V(20, 152, 20);
     sheet(b, [V(-20, 0, 20), V(20, 0, 20), left, left], RAFFLES, silver);
-    sheet(b, [left, V(20, 0, 20), right, right], RAFFLES, 0x51595b);
-    sheet(b, [left, right, mid, mid], RAFFLES, 0x596061);
+    sheet(b, [left, V(20, 0, 20), right, right], RAFFLES, 0x6d7068);
+    sheet(b, [left, right, mid, mid], RAFFLES, 0x74766d);
     sheet(b, [mid, right, high, high], RAFFLES, silver);
-    sheet(b, [mid, high, ridge, ridge], RAFFLES, 0x545b5e);
-    sheet(b, [ridge, high, eave, eave], RAFFLES, 0x5b6264);
+    sheet(b, [mid, high, ridge, ridge], RAFFLES, 0x6f726a);
+    sheet(b, [ridge, high, eave, eave], RAFFLES, 0x777971);
     sheet(b, [ridge, eave, a, a], RAFFLES, silver);
     // Dark return with projecting horizontal blades and a corner post closing the folded edge.
     b.face("plain", V(-20, 0, -20), V(0, 0, 40), V(0, 152, 0), 0x172533);
@@ -1392,7 +1393,7 @@ function rafflesPlace(b: City): void {
     sheet(b, [eave, V(20, 152, -20), c, eave], RAFFLES, silver);
     sheet(b, [V(20, 152, -20), V(-20, 152, -20), d, c], RAFFLES, silver);
     sheet(b, [V(-20, 152, -20), a, tip, d], RAFFLES, 0x4f5456);
-    sheet(b, [a, c, c, tip], RAFFLES_CROWN, 0x697074);
+    sheet(b, [a, c, c, tip], RAFFLES_CROWN, 0x6c6d62);
     // Horizontal slices follow both pitches without blocking flight over the low roof.
     for (let y = 152; y < 214; y += 2) {
       const z = y < 175 ? mix(20, -20, (y + 1 - 152) / 23) : mix(-20, 20, (y + 1 - 175) / 39);
@@ -1413,10 +1414,10 @@ function rafflesPlace(b: City): void {
       const [p, q] = prev.x < v.x ? [prev, v] : [v, prev];
       b.face(
         "plain",
-        V(p.x, p.y - 0.6, p.z + (i % 2 ? 0.24 : 0.16)),
+        V(p.x, p.y - 0.35, p.z + (i % 2 ? 0.24 : 0.16)),
         q.clone().sub(p),
-        V(0, 1.2, 0),
-        0x62696b,
+        V(0, 0.7, 0),
+        0x484e4e,
       );
     });
   });
@@ -1820,7 +1821,7 @@ function oueBayfront(b: City): void {
     /** Wall from `t0` to `t1`, counted from the north end. */
     const wall = (t0: number, t1: number, y0: number, y1: number): void => {
       const [a, c] = p[1] < q[1] ? [t0, t1] : [1 - t1, 1 - t0];
-      front(b, at(a), at(c), y0, y1, LINES, 3, 4.8, 0x83909d);
+      front(b, at(a), at(c), y0, y1, LINES, 3, 4.8, 0xc2c1bf);
     };
     const posts = (t0: number, t1: number, y0: number, y1: number, n: number): void => {
       for (let k = 0; k < n; k += 1) {
@@ -2029,7 +2030,7 @@ function rafflesQuay(b: City): void {
   });
 }
 
-const ntucGlass = glaze(1.5, 4.2, 0.98, 0.985, 1, 0.01, 0.7, 0.18, 0x2f4a50);
+const ntucGlass = glaze(1.5, 4.2, 0.94, 0.985, 1, 0.01, 0.7, 0.24, 0x344e4b);
 /** Two green slabs linked by a recessed bronze niche facing north. */
 function ntuc(b: City): void {
   // The ocean corner is in the same waterfront tile.
@@ -2058,7 +2059,7 @@ function ntuc(b: City): void {
     const link = i === ring.length;
     const top = link || (i >= 1 && i < 12) ? roof : terrace;
     const base = link ? terrace : i <= 2 ? 30.4 : 0;
-    front(b, p, q, base, top, ntucGlass, 1.5, 4.2, 0x6c857f, base === 0);
+    front(b, p, q, base, top, ntucGlass, 1.5, 4.2, 0x798e85, base === 0);
     const [dx, dz] = [q[0] - p[0], q[1] - p[1]];
     for (let y = 4.2; y < top; y += 4.2) {
       if (y <= base) continue;
@@ -2067,7 +2068,7 @@ function ntuc(b: City): void {
         V(p[0] - (0.06 * dz) / l, y, p[1] + (0.06 * dx) / l),
         V(dx, 0, dz),
         V(0, 0.25, 0),
-        0x7d958b,
+        0x536961,
       );
     }
     if (i !== 4 && i !== 11 && i !== 13) continue;
@@ -3201,7 +3202,7 @@ export function buildSkyline(b: City): void {
   place(-245, 345, creamTowers);
   place(-310, 128, batteryFoot);
   const battery = part("Six Battery Road", (h) => h.t === 174);
-  fronts(b, inset(battery, -0.08), 162, 174, BLANK, 4, 3.9, 0x695c52);
+  fronts(b, inset(battery, -0.08), 162, 174, BLANK, 4, 3.9, 0x686160);
   place(-740, 110, georgeStreet);
   place(-705, 184, singtelTower);
   place(-20, -120, esplanadeBridge);

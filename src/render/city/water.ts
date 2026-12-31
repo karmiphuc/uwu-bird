@@ -1,4 +1,4 @@
-// The bay. Two octaves of ripples bend the light; the far shore, the palms and the statue stand
+// The bay. Three octaves of ripples bend the light; the far shore, the palms and the statue stand
 // mirrored in it (their own layer, so the mirror never redraws the whole city); the sky's
 // reflection comes from the same mirror. The fountain's jet lives here too.
 import { WaterSurface3D } from "@threenative/core";
@@ -190,10 +190,10 @@ export function createWater(
   const away = eye.length();
   // Ripples too small for a far pixel turn into roughness instead of glitter noise.
   const near = float(1).sub(smoothstep(30, 260, away));
-  const tilt = slope(p, 19, 0.011, 0.006)
-    .mul(0.13)
-    .add(slope(turned, 6.3, -0.021, 0.017).mul(near.mul(0.2).add(0.12)))
-    .add(slope(p, 1.9, 0.05, 0.036).mul(near.mul(0.2)))
+  const tilt = slope(p, 34, 0.011, 0.006)
+    .mul(0.24)
+    .add(slope(turned, 6.3, -0.021, 0.017).mul(near.mul(0.2).add(0.19)))
+    .add(slope(p, 2.7, 0.05, 0.036).mul(near.mul(0.2)))
     // The river lies stiller than the bay.
     .mul(smoothstep(-430, -300, p.x).mul(0.55).add(0.45));
   const normal = normalize(vec3(tilt.x, 1, tilt.y));
@@ -204,33 +204,32 @@ export function createWater(
   if (mirror !== undefined) material.envNode = vec3(0);
   material.normalNode = transformNormalToView(normal);
   material.roughnessNode = mix(float(0.3), float(0.13), near);
-  const drift = texture(grime, p.div(61).add(time.mul(0.002))).r;
-  // The river carries silt; the bay is deep and green.
-  const river = float(1).sub(smoothstep(-160, 20, p.x));
-  const body = mix(
-    mix(vec3(0.034, 0.088, 0.105), vec3(0.046, 0.108, 0.125), drift),
-    mix(vec3(0.034, 0.055, 0.05), vec3(0.045, 0.07, 0.062), drift),
-    river,
-  );
+  // Silt near the river mouth gives way to greener water out in the bay.
+  const bay = smoothstep(-160, 20, p.x);
+  const body = mix(vec3(0.078, 0.08, 0.052), vec3(0.059, 0.1, 0.066), bay);
   // Light comes back out of water from below, evenly. Lit like a solid, each ripple under a low sun had a dark
   // side, and the bay seen from above looked like a lawn.
   material.colorNode = body.mul(0.3);
-  const glow = body.mul(vec3(0.78, 0.66, 0.56)).mul(BODY);
+  // At distance, unresolved ripples scatter sky light into the reflection; the still river has few.
+  const glow = body
+    .mul(vec3(0.86, 0.87, 0.77))
+    .mul(BODY)
+    .add(vec3(0.094, 0.081, 0.102).mul(float(1).sub(near)).mul(bay.mul(0.65).add(0.35)));
   const facing = saturate(dot(normal, eye.div(away)));
   // Ripples hide each other at a low angle, so broken water never becomes the full mirror still water is.
-  const fresnel = pow(float(1).sub(facing), 5).mul(0.72).add(0.035);
+  const fresnel = pow(float(1).sub(facing), 5).mul(0.83).add(0.035);
   // Out in the straits the haze lies bright on the sea; the mirror only knows the blue above it.
   const straits = smoothstep(900, 2100, away).mul(0.75);
   const shine = vec3(0.3, 0.32, 0.325);
   if (mirror !== undefined) {
-    // The strip is an angle, so a longer lens sees it taller.
+    // Limit the strip on long lenses so the taps do not all clamp to the bottom row.
     const lens = cameraProjectionMatrix as unknown as { element(i: number): Node<"vec4"> };
-    const zoom = lens.element(1).y.div(2.6);
+    const zoom = lens.element(1).y.div(2.6).min(1.5);
     // One point of rough water mirrors a tall strip of the view, not a spot: so four looks up that strip.
-    const strip = [0.0, 0.05, 0.12, 0.22].map((up, i) =>
+    const strip = [0, 0.042, 0.09, 0.16].map((up, i) =>
       mirror.reflectionAt(
         tilt
-          .mul(vec2(0.16 + i * 0.06, 0.3 + i * 0.16))
+          .mul(vec2(0.1 + i * 0.045, 0.52 + i * 0.23))
           .add(vec2(0, up))
           .mul(zoom),
       ),
@@ -238,7 +237,7 @@ export function createWater(
     const seen = (strip as [Look, Look, Look, Look]).reduce((a, b) => a.add(b) as Look).mul(0.25);
     material.emissiveNode = mix(
       seen
-        .mul(vec3(1.02, 1.02, 1))
+        .mul(vec3(1, 0.99, 0.82))
         .mul(fresnel)
         .add(glow),
       shine,

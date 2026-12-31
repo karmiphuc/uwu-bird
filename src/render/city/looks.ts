@@ -29,7 +29,7 @@ export const SMOKE = glaze(1.5, 4, 0.94, 0.74, 1, 0.06, 1, 0.8, 0x3a4248);
 export const uob = glaze(2.9, 4.05, 0.58, 0.51, 1, 0.04, 0, 0.24, 0x101d22);
 const facet = glaze(3, 4.2, 1, 0.66, 2, 0.03, 0.8, 0.9, 0x66757e);
 const republic = glaze(3.1, 4.2, 0.94, 0.8, 2, 0.05, 0.8, 0.88, 0x5e809f);
-export const FINS = glaze(1.6, 4.2, 0.72, 1, 1, 0, 0.56, 0.51, 0x525c5c);
+export const FINS = glaze(1.6, 4.2, 0.83, 1, 1, 0, 0.58, 0.6, 0x45464b);
 /** Continuous pale slabs between ribbons of dark glass. */
 export const verdant = glaze(1.5, 4.4, 0.96, 0.96, 1, 0.025, 0.62, 0.5, 0x324949);
 /** Dark green glass between slender upright ribs. */
@@ -60,11 +60,11 @@ const pinstripe = glaze(3.2, 4, 0.42, 0.98, 1, 0.04, 0, 0.8, 0x39485a);
 const granite = glaze(4.4, 3.95, 0.92, 0.46, 3, 0.05, 0, 0.6, 0x4a5750);
 const whiteBand = glaze(6, 4, 1, 0.42, 4, 0.035, 0, 0.85, 0x3d5266);
 const land = glaze(6, 4, 1, 0.46, 4, 0.015, 0, 0.32, 0x1d2832);
-export const LINES = glaze(3, 4.4, 1, 0.94, 2, 0.018, 0.55, 0.24, 0x252a34);
-export const STAMFORD = glaze(5, 3, 0.7, 0.55, 3, 0.055, 0, 0.25, 0x27353d);
+export const LINES = glaze(3, 4.4, 1, 0.93, 2, 0.01, 0.55, 0.31, 0x332f36);
+export const STAMFORD = glaze(5, 3, 0.77, 0.63, 3, 0.045, 0, 0.65, 0x191819);
 const gold = glaze(3.4, 3.5, 0.9, 0.66, 2, 0.05, 0, 0.85, 0x9a8a60);
 const silver = glaze(1.5, 4.1, 0.9, 0.76, 1, 0.05, 1, 0.9, 0x7d97a4);
-export const FAIRMONT = glaze(5.5, 3, 0.7, 0.55, 3, 0.055, 0, 0.25, 0x27353d);
+export const FAIRMONT = glaze(5.5, 3, 0.77, 0.63, 3, 0.045, 0, 0.56, 0x201e1c);
 export const PAIRS = glaze(3.2, 3.8, 0.56, 0.4, 2, 0.2, 0, 0.45, 0x30363b);
 export const PIER = glaze(2.4, 4.2, 0.62, 0.54, 1, 0.05, 0, 0.3, 0x23292d);
 const slab = glaze(6, 3.9, 1, 0.4, 4, 0.03, 0, 0.8, 0x363f46);
@@ -84,11 +84,11 @@ const classic = glaze(3.2, 4.4, 0.42, 0.58, 2, 0.08, 0, 0.5, 0x3a444a);
 const mullions = glaze(1.6, 4.4, 0.82, 0.94, 1, 0.05, 0.4, 0.8, 0x46545a);
 const officeGlass = glaze(1.5, 4, 0.94, 0.7, 1, 0.05, 1, 0.88, 0x5b7484);
 // Only the fine horizontal joints use the pane pattern. The silver coating spans each facet.
-export const RAFFLES = glaze(8, 4, 1, 0.59, 4, 0.035, 1, 0.18, 0x42484a);
-export const RAFFLES_CROWN = glaze(8, 4, 1, 0.3, 1, 0, 1, 0.1, 0x596062);
+export const RAFFLES = glaze(8, 4, 1, 0.89, 4, 0.018, 1, 0.51, 0x4d5147);
+export const RAFFLES_CROWN = glaze(8, 4, 1, 0.19, 1, 0, 1, 0.4, 0x595b52);
 export const LOUNGE = glaze(5, 4, 1, 0.99, 3, 0.09, 0.52, 0.26, 0x464d5b);
-export const BLUE_BANDS = glaze(6, 4.62, 1, 0.57, 4, 0.015, 0.55, 0.56, 0x345e7c);
-const battery = glaze(6, 3.9, 0.84, 0.4, 4, 0.04, 0, 0.66, 0x55706c);
+export const BLUE_BANDS = glaze(6, 4.62, 1, 0.57, 4, 0.015, 0.55, 0.6, 0x40617c);
+const battery = glaze(6, 3.9, 0.84, 0.38, 4, 0.04, 0, 0.62, 0x547462, 0.08);
 export const TRIPLES = glaze(4.2, 4.1, 0.68, 0.75, 3, 0.2, 0, 0.45, 0x30363b);
 export const sailWest = glaze(1.6, 3.4, 0.96, 0.83, 1, 0.025, 0.7, 0.8, 0x628282, 0.075);
 export const oceanSide = glaze(1.5, 4.3, 1, 0.79, 1, 0.018, 0.52, 0.58, 0x43615c);
@@ -189,7 +189,7 @@ export const LOOKS: Readonly<Record<string, Look>> = {
   BOC: (h) => ({ c: 0xe1e7e9, s: BLANK, t: h.t === 22.8 ? 39 : Math.min(h.t, 168) }),
   "Monti I-Pavilion": false,
   "Six Battery Road": (h) =>
-    h.t < 20 ? { c: 0x4a433f, s: granite, t: 12 } : { c: 0x5f544c, s: battery },
+    h.t < 20 ? { c: 0x4a433f, s: granite, t: 12 } : { c: 0x605b59, s: battery },
   // The striped facade before the 2024 recladding. The logo sits on the solid head.
   "Singapore Land Tower": (h) =>
     h.t > 100 ? { c: 0xb3c2d2, s: land, t: 174, r: 1, rh: 0 } : { c: 0x8c98a2, s: officeGlass },

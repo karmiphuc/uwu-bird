@@ -62,7 +62,7 @@ class Leaves {
     color: number,
     shade: number,
     stiff: number,
-    along = false,
+    spray = false,
   ): void {
     paint.set(color).multiplyScalar(shade);
     // Shade under a crown is green light, not grey.
@@ -83,7 +83,8 @@ class Leaves {
       );
       const n = normals[u] as Vector3;
       this.normal.push(n.x, n.y, n.z);
-      if (along) this.uv.push(u, s + 0.5);
+      // Repeat the fine sprays, ending in the leafy part below the empty tip.
+      if (spray) this.uv.push(s * 1.9 + phase, u * 1.62);
       else this.uv.push(s + 0.5, u);
       this.color.push(paint.r, paint.g, paint.b);
       this.sway.push(phase, 0.25 + 0.75 * u, stiff);
@@ -160,7 +161,7 @@ function puff(
       .normalize();
     const [color, shade] = look(o, k);
     o.addScaledVector(up, -0.5);
-    leaves.card(o, side, up, [n, n], color, shade * (0.7 + 0.3 * Math.max(0, se)), stiff);
+    leaves.card(o, side, up, [n, n], color, shade * (0.7 + 0.3 * Math.max(0, se)), stiff, true);
   }
 }
 
@@ -335,6 +336,7 @@ function broadTree(b: City, leaves: Leaves, t: ITree, look: ICrown, seed: number
   // A slim young tree has fewer limbs, shorter twigs and smaller sprays: with a full set it was a ball.
   const slim = look.leader ? Math.min(1, t.crown / 4) : 1;
   const spray = look.size * Math.sqrt(slim);
+  const light = (look.glow ?? 1.35) * (look.leader ? 0.68 + r(8) * 0.62 : 1);
   const heart = V(t.x, t.height * (look.leader ? 0.5 : look.under), t.z);
   const crest = V(t.x + (r(6) - 0.5) * 1.6, t.height * 0.93, t.z + (r(7) - 0.5) * 1.6);
   /** Round a leader: a crown fullest at two fifths of its height, thin at the top. */
@@ -383,7 +385,7 @@ function broadTree(b: City, leaves: Leaves, t: ITree, look: ICrown, seed: number
         );
         return [
           look.colors[Math.floor(r(seedling, k + 60) * look.colors.length)] ?? 0xffffff,
-          (look.glow ?? 1.35) *
+          light *
             (look.leader ? 0.62 + 0.38 * deep : 0.5 + 0.5 * deep ** 1.6) *
             (0.74 + 0.26 * Math.min(1, Math.max(0, (o.y - heart.y) / (t.height * 0.22)))),
         ];
@@ -755,14 +757,16 @@ function frangipani(b: City, leaves: Leaves, t: ITree, seed: number): void {
 function farTree(leaves: Leaves, seed: number, heads: number, cards: number, flat: number): void {
   const h = 10;
   const umbrella = flat > 0.4;
-  const heart = V(0, h * (umbrella ? 0.6 : 0.56), 0);
-  const [wide, high] = [h * flat, h * (umbrella ? 0.46 : 0.4)];
-  // Heads of leaves with sky between them, not one ball.
+  const heart = V(0, h * 0.56, 0);
+  const centre = V(0, heart.y - (umbrella ? 2 : 0), 0);
+  const [wide, high] = [h * flat, h * (umbrella ? 0.36 : 0.4)];
+  // The inner pads overlap above the fork of a rain tree.
   const radius = wide * (umbrella ? (heads > 8 ? 0.31 : 0.46) : heads > 8 ? 0.36 : 0.5);
   for (let k = 0; k < heads; k += 1) {
     const a = k * 2.39996 + rand(seed, k) * 0.5;
-    const y = 0.95 - (k / heads) * (umbrella ? 1.35 : 1.3);
-    const out = Math.sqrt(Math.max(0.03, 1 - y * y)) * (0.62 + 0.34 * rand(seed, k, 6));
+    const y = 0.95 - (k / heads) * (umbrella ? 1.48 : 1.3);
+    const out =
+      Math.sqrt(Math.max(0.03, 1 - y * y)) * ((umbrella ? 0.52 : 0.62) + 0.34 * rand(seed, k, 6));
     const at = heart
       .clone()
       .add(V(Math.sin(a) * out * wide, y * high * 0.68, Math.cos(a) * out * wide));
@@ -771,9 +775,9 @@ function farTree(leaves: Leaves, seed: number, heads: number, cards: number, fla
       at,
       radius,
       cards,
-      radius * (cards > 16 ? 0.85 : cards > 9 ? 0.95 : cards > 5 ? 1.35 : 1.75),
+      radius * (cards > 16 ? 0.85 : cards > 9 ? (umbrella ? 1 : 0.95) : cards > 5 ? 1.35 : 1.75),
       seed * 100 + k,
-      (o) => o.clone().sub(heart).normalize(),
+      (o) => o.clone().sub(centre).normalize(),
       (o, n) => [
         n % 3 ? 0xf2e6ff : 0xe2dcc4,
         (0.6 + 0.4 * Math.min(1, Math.max(0, (o.y - heart.y) / high + 0.35))) *
@@ -781,7 +785,7 @@ function farTree(leaves: Leaves, seed: number, heads: number, cards: number, fla
       ],
       1.2,
       // A rain tree spreads its leaves in pads, with its limbs in sight between them.
-      umbrella ? 0.55 : 1,
+      umbrella ? 0.38 : 1,
     );
   }
 }
@@ -921,7 +925,7 @@ function streetTrees(
       look: Material,
       list: Matrix4[],
       name: string,
-      dim = 1,
+      umbrella = false,
     ): InstancedMesh => {
       const mesh = new InstancedMesh(g, look, list.length);
       list.forEach((m, n) => {
@@ -931,8 +935,14 @@ function streetTrees(
         const luck = rand(m.elements[12] as number, m.elements[14] as number, 9);
         const hue = GREENS[Math.floor(luck * GREENS.length)] as readonly [number, number, number];
         const light = rise(m.elements[12] as number, m.elements[14] as number) > 0 ? 1.9 : 1.5;
-        paint.setRGB(...hue).multiplyScalar(light * dim);
-        if (light < 1.5) paint.b *= 1.8;
+        paint.setRGB(...hue).multiplyScalar(light);
+        if (umbrella) {
+          paint.r *= 1.68;
+          paint.g *= 1.18;
+          paint.b *= 6.2;
+          // Older, taller rain trees have darker crowns.
+          paint.multiplyScalar(Math.min(1, (1.38 / (m.elements[5] as number)) ** 2));
+        }
         // Along the south shore they are all of one dark, blue green.
         if ((m.elements[14] as number) > 600) paint.setRGB(0.62, 0.78, 1.15);
         mesh.setColorAt(n, paint);
@@ -948,13 +958,7 @@ function streetTrees(
       const look = looks[kind] as { leaf: Material; still: Material };
       DETAIL.forEach((_, d) =>
         levels[d]?.push(
-          put(
-            shapes[kind]?.[d] as BufferGeometry,
-            look.leaf,
-            list,
-            "leaves:far",
-            kind === 2 ? 0.62 : 1,
-          ),
+          put(shapes[kind]?.[d] as BufferGeometry, look.leaf, list, "leaves:far", kind === 2),
         ),
       );
       const stem = put(trunks[kind] as BufferGeometry, bark[kind] as Material, list, "trunks");
@@ -1099,8 +1103,9 @@ function smallPalm(to: Leaves, step: number): void {
 }
 
 export function buildTrees(b: City, t: CityTextures): ITrees {
-  const rain = windy(leafMaterial(t["leaf-rain.png"], 0x7f8c4c, 0.35));
+  const rain = windy(leafMaterial(t["leaf-rain.png"], 0x7f8c4c, 0.29));
   const broad = windy(leafMaterial(t["leaf-broad.png"], 0x6c7c48, 0.35));
+  broad.color.set(0x8e9896);
   const frondLook = windy(leafMaterial(t["leaf-palm.png"], 0x8fa43a, 0.3));
   const flowerLook = windy(leafMaterial(t["leaf-frangipani.png"], 0x7f9a34, 0.4));
   const meshes: Mesh[] = [];
@@ -1168,7 +1173,7 @@ export function buildTrees(b: City, t: CityTextures): ITrees {
     broad: leafMaterial(t["leaf-broad.png"], 0, 0.35),
     flower: leafMaterial(t["leaf-frangipani.png"], 0, 0.4),
     frond: leafMaterial(t["leaf-palm.png"], 0, 0.3),
-    rain: leafMaterial(t["leaf-rain.png"], 0, 0.35),
+    rain: leafMaterial(t["leaf-rain.png"], 0, 0.29),
   };
   const pairs = [
     [rain, still.rain],

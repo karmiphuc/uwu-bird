@@ -50,7 +50,44 @@ const grow = (ring: Outline, d: number): Outline => inset(ring as P2[], -d);
 /** The lion with the fish's body on its wave, sculpted in Blender from photographs. */
 function merlion(b: City, model: (typeof lion)["large"], k: number): void {
   b.sculpture("marble", model.stone, k);
-  b.sculpture("plain", model.tiles, k);
+  // The wave is packed as independent quads. Lay the eight-tile grid along
+  // each strip: projecting it onto the axes tears the grout around the curl.
+  const digits = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+  const data = model.tiles.position + model.tiles.normal;
+  const bytes = new Uint8Array((data.length * 3) / 4);
+  for (let i = 0, bits = 0, j = 0; i < data.length; i += 1) {
+    bits = (bits << 6) | digits.indexOf(data.charAt(i));
+    if (i % 4) bytes[j++] = bits >> (6 - 2 * (i % 4));
+  }
+  const mm = new Int16Array(bytes.buffer, 0, bytes.length / 3);
+  const normals = new Int8Array(bytes.buffer, mm.byteLength);
+  const point = (i: number) => V(0, 0, 0).fromArray(mm, i).multiplyScalar(0.001);
+  const bands = [0x342c8b, 0x1056b6, 0x0062b1, 0x819eb3, 0x0054a8, 0x7b97a9, 0x0c3985, 0x126fbc];
+  for (let i = 0; i < mm.length; i += 12) {
+    const [a, c, d, e] = [point(i), point(i + 3), point(i + 6), point(i + 9)];
+    // The strips turn round (3.2, 3.1), then undulate towards the tail.
+    const p = a.clone().lerp(d, 0.5);
+    const run = Math.max(0, 3.1 - p.z);
+    const radius = Math.hypot(3.2 - p.x, Math.max(0, p.z - 3.1));
+    const bend = 0.16 * Math.sin(1.9 * run);
+    const r = radius < 1 - bend ? radius / (1 - bend) : radius + bend;
+    // Split each 42 cm band between tile rows, clear of the centre row.
+    const color = bands[Math.floor((r + 0.02) / 0.21) % bands.length] as number;
+    const u = Math.max(1, Math.round(a.distanceTo(c) / 0.065)) / 8;
+    const v = Math.max(1, Math.round(a.distanceTo(e) / 0.065)) / 8;
+    b.quad(
+      "floor",
+      [a.multiplyScalar(k), c.multiplyScalar(k), d.multiplyScalar(k), e.multiplyScalar(k)],
+      [
+        [0, 0],
+        [u, 0],
+        [u, v],
+        [0, v],
+      ],
+      color + Math.floor(rand(i) * 28) * 0x010101,
+      [i, i + 3, i + 6, i + 9].map((j) => V(0, 0, 0).fromArray(normals, j).normalize()),
+    );
+  }
 }
 function merlionPark(b: City): void {
   b.district = "hero-merlion";
@@ -264,10 +301,10 @@ function fullertonHotel(b: City): void {
   const [base, top] = [7, 24.6];
   const [axis, north, pitch, radius] = [-138.1, 17.6, 6.53, 0.68];
   const face = axis + radius;
-  const ashlar = 0x8290a2;
-  const column = 0x9ca2ac;
-  const shadow = 0x727e8e;
-  const pale = 0xb1c1d3;
+  const ashlar = 0xa6aab0;
+  const column = 0xced0d8;
+  const shadow = 0x93979e;
+  const pale = 0xd6dbe3;
   // Keep the surveyed river and rear walls. Only the plinth follows the carriage porch.
   const walled = survey.flatMap<P2>((p) => {
     if (p[0] === -143.4 && p[1] === 120.4)
@@ -317,7 +354,7 @@ function fullertonHotel(b: City): void {
       const depth = wall - x;
       // Bring the stone forward over the shallow north rooms, clear of their existing trim.
       const out = x === first.x ? 0.37 : 0;
-      const granite = 0x7f8a98;
+      const granite = 0xa0a3ad;
       const openings = SLEEPER_WINDOWS.filter((w) => w.x === x && w.z >= from && w.z < to).map(
         (w) => ({ x: -w.z, y: w.y + 0.44, w: 2.7, h: 1.86, depth: depth + out }),
       );
@@ -365,7 +402,7 @@ function fullertonHotel(b: City): void {
             });
             if (h === 6)
               b.box("concrete", 0, h + 0.22, reveal + 0.17, 2.36, 1.2, 0.5, {
-                color: 0x919fb3,
+                color: ashlar,
                 skip: "z",
               });
           });
@@ -524,7 +561,7 @@ function fullertonHotel(b: City): void {
   });
   // The straight entablature covers the full width of the capitals.
   const beam: Outline = walled.map(([x, z]) => [x === face ? axis - 0.85 : x, z]);
-  const frieze = 0xa7b3c3;
+  const frieze = 0xc6cbd4;
   band(b, grow(beam, 1.9), 22.15, 24.24, frieze);
   band(b, grow(beam, 2.21), 22.32, 22.59, pale, false);
   band(b, grow(beam, 2.2), 23.92, 24.2, 0x4e5863, false);
@@ -622,7 +659,7 @@ function fullertonHotel(b: City): void {
       depth: 0.46,
     }));
     b.at(p[0], 0, p[1], Math.atan2(p[1] - q[1], q[0] - p[0]), () => {
-      b.wall("plain", 0, length, 28.15, 32.65, 0, holes, 0x717b85);
+      b.wall("plain", 0, length, 28.15, 32.65, 0, holes, 0x828f9b);
       for (const h of holes) {
         b.at(h.x, h.y, -h.depth - 0.04, 0, () => {
           casement(b, -0.04, h.w + 0.08, h.h + 0.08, 3, 1, 0x38414a);
