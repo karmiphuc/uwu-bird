@@ -1,6 +1,9 @@
 # Where the uwu bird stands, and what comes next
 
-Milestone 6, 31 December 2026: polish. Golden morning light, rooms behind the glass, a title that swoops to the bird, a new
+Milestone 7, 31 December 2026: a koel one can look at, controls one can read, a bird log to show around, and a trailer. S hovers on the
+spot, A and D turn, crows can be outflown; ranks and eighteen stickers are kept between visits; "Dare a friend" makes a card and a link
+with the score to beat; phones that open such a link get the trailer and a plain word instead of a game they cannot steer.
+Milestone 6: polish. Golden morning light, rooms behind the glass, a title that swoops to the bird, a new
 interface, and the repairs a first playtester asked for. From milestone 5: pranks chain up, woken guests wake their neighbours, crowds film the bird, flying has tricks,
 a three-minute rampage keeps a record, and an egg has to go into the nest of two angry crows. The game plays in the real Marina Bay and business
 district, from OpenStreetMap and at true scale. It can be played from title to ending. If there is a `HANDOFF.local.md` beside this
@@ -26,7 +29,9 @@ Since 31 December: gameplay counts as much as the look.
 | Title, flying, singing, pause, "Start again" | `tools/real.mjs` on the start page of the finished web build |
 | Speed at 1920x1080 on an M4, "high" quality | Standing: 10 to 12 ms a picture (`tools/cost.mjs`). Flying the whole map at 94 km/h: 95 in 100 pictures shown on time; the graphics chip itself finishes 86 in 100 on time (`tools/route.mjs`) |
 | Every resting place and seat against the drawing | `tools/textures/check.mjs` on `src/stage/city.html`: PASS |
-| Rules | `node --test tests/*.test.mjs`: 36 tests |
+| Bird log, stickers, card and dare link | `tools/log.mjs` |
+| A dare link on a phone; the title in small windows | `tools/phone.mjs` |
+| Rules | `node --test tests/*.test.mjs`: 42 tests |
 | Type check, lint, format, web build | clean; the build is 65 MB |
 
 ## Decisions a newcomer cannot guess
@@ -73,6 +78,11 @@ Since 31 December: gameplay counts as much as the look.
   out of the picture is annoyed, it looks round at them for a moment, unless less motion is asked for or the mouse moves.
 - **The title's lens waits by the bird until `ctx.startup.phase` is "ready".** Elsewhere the shadow maps round him are never drawn, and the
   loading screen stays up ten seconds longer (`TN_STARTUP_LATE`; `tools/real.mjs` fails on it).
+- **The trailer is filmed, not recorded** (`tools/film.mjs`, shots in `tools/film-shots.mjs`, cut and sound by `tools/film-cut.mjs`): the game
+  runs on the film's own clock, 60 steps a second, however long a picture takes. Real rules and keys, only the lens is placed. What
+  happens once in a shot must go through `once()`, since the stage is set twice. The music is not in git. `public/trailer.mp4` is what phones see.
+- **Helpers in worktrees under `.wt/` look at stale pictures** if their dev server uses this `vite.config.ts`: its watcher ignores `.wt`.
+  Give them a config with a watcher of its own.
 - Couples are adults only. A test guards it.
 - `CanvasTexture` draws black here: use `DataTexture` or files. Some `three/tsl` imports are refused. Move bones and
   particles in `ctx.beforeRender`. New files in `assets/` need some seconds of cooking before the page starts cleanly.
@@ -90,14 +100,15 @@ Since 31 December: gameplay counts as much as the look.
 
 ## Known faults
 - **The likeness is not at 95 yet.** Strict judges with eight photographs beside the game's own pictures gave 55 to 71 in 100,
-  each by their own yardstick; compare two states with one judge, never two judges' numbers. The last two rounds went from
-  60.4 to 63.5 and from 63.3 to 64.5. Worst now: Victoria Theatre's gables and side fronts, the towers of the financial centre
-  too bright in evening light, Fullerton Bay Hotel's flat panels, trees with bare trunks where the photographs show dense crowns.
+  each by their own yardstick; compare two states with one judge, never two judges' numbers. The last rounds, each pair by one judge:
+  57.4 to 61.4, then 62.6 to 66.0. Shapes and places are right; what still tells the game from a photograph is mirror pictures in the
+  glass, trees, too little haze and a sparse far city, and stone that is too clean.
 - Clifford Centre and the Float stand as they were before their rebuilding; two towers still being built are shown finished.
   Singapore Land Tower wears its new blue glass, older photographs show it with white bands. Signs come from photographs of different years.
 - Behind the famous towers, buildings have the right outline and height, but a facade picked from patterns, not their own.
 - Some small park buildings and kiosks look like little white offices.
 - A bridge's deck climbs by rule, since the map holds no heights for it.
+- It needs a mouse and a keyboard: there are no touch controls.
 - At 94 km/h about 5 in 100 pictures are shown late, most of them where over 1,000 things are drawn (Boat Quay, the gardens). Shadows
   are half of that: the maps are drawn again as the bird moves.
 - Bird: wing edges stand a little proud from straight ahead.

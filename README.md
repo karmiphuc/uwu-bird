@@ -25,7 +25,12 @@ whose renderer and post-processing are C++ compiled to WebAssembly.
 
 All pictures are taken in the game.
 
+Everything you do goes into a bird log: ranks from polite mynah upwards, eighteen stickers, and a card with your score to dare a friend with.
+
 ## Play
+Online, on a computer with a mouse and a keyboard: <https://karmiphuc.github.io/uwu-bird/>
+([the trailer, 30 seconds](https://karmiphuc.github.io/uwu-bird/trailer.mp4)). Or on your own:
+
 ```
 pnpm install
 pnpm dev --port 5199     # then open http://127.0.0.1:5199/
@@ -35,7 +40,9 @@ pnpm dev --port 5199     # then open http://127.0.0.1:5199/
 |---|---|
 | Mouse | steer |
 | Click | sing; again on the beat to get louder |
-| W / S | faster / brake and land |
+| W | faster |
+| A / D | turn |
+| S | hover on the spot; look down to land |
 | Shift | dive |
 | Space | take off, flap up |
 | E | sit down on the ringed perch |
