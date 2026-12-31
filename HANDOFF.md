@@ -114,6 +114,7 @@ Since 31 December: gameplay counts as much as the look.
 pnpm dev --port 5199
 pnpm test                               # everything below plus the build, played in the Mac's Chrome (about a minute)
 pnpm check                              # types, lint, format
+sh tools/pages.sh push                  # builds the game and puts it online: branch gh-pages, GitHub Pages
 node --test tests/*.test.mjs
 U="http://127.0.0.1:5199/main.html?test=1"
 node tools/play.mjs --size 1920x1080 --url "$U" --script tools/all-jobs.mjs --out all    # pictures and log in shots/

@@ -36,3 +36,4 @@ dist.build-report.json
 
 # notes for one computer only
 *.local.md
+.pages/
