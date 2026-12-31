@@ -296,7 +296,7 @@ export function createSurfaces(t: CityTextures) {
     gloss: surface(gloss, 1),
     grassGround: surface(
       stained(t["tex-grass.webp"], grime, {
-        color: 0xcdd0b2,
+        color: 0x93c090,
         macro: true,
         gloss: 0.12,
         roughness: 0.95,

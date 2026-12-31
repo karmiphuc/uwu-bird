@@ -24,7 +24,7 @@ Since 31 December: gameplay counts as much as the look.
 | The egg and the crows | `tools/egg.mjs`: taken, chased, crows shaken off and egg laid, by real flight with a scripted mouse, 18 s |
 | Lens off the wall at a window, E from the air, mark for droppings, G, right mouse | `tools/assist.mjs` |
 | Title, flying, singing, pause, "Start again" | `tools/real.mjs` on the start page of the finished web build |
-| Speed at 1920x1080 on an M4, "high" quality | Standing: 10 to 12 ms a picture (`tools/cost.mjs`). Flying the whole map at 94 km/h: 96 in 100 pictures shown on time; the graphics chip itself finishes 88 in 100 on time (`tools/route.mjs`) |
+| Speed at 1920x1080 on an M4, "high" quality | Standing: 10 to 12 ms a picture (`tools/cost.mjs`). Flying the whole map at 94 km/h: 95 in 100 pictures shown on time; the graphics chip itself finishes 86 in 100 on time (`tools/route.mjs`) |
 | Every resting place and seat against the drawing | `tools/textures/check.mjs` on `src/stage/city.html`: PASS |
 | Rules | `node --test tests/*.test.mjs`: 36 tests |
 | Type check, lint, format, web build | clean; the build is 65 MB |
@@ -96,7 +96,7 @@ Since 31 December: gameplay counts as much as the look.
 - Behind the famous towers, buildings have the right outline and height, but a facade picked from patterns, not their own.
 - Some small park buildings and kiosks look like little white offices.
 - A bridge's deck climbs by rule, since the map holds no heights for it.
-- At 94 km/h about 4 in 100 pictures are shown late, most of them where over 1,000 things are drawn (Boat Quay, the gardens). Shadows
+- At 94 km/h about 5 in 100 pictures are shown late, most of them where over 1,000 things are drawn (Boat Quay, the gardens). Shadows
   are half of that: the maps are drawn again as the bird moves.
 - Bird: wing edges stand a little proud from straight ahead.
 - People: smooth skin close up. The kiss misses by a few centimetres for the older couples.

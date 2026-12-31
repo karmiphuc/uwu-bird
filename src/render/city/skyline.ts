@@ -2776,10 +2776,16 @@ function haunches(b: City, way: IBridge): void {
     const yaw = Math.atan2(-(q.z - c.z), q.x - c.x);
     const top = c.y - (foot ? 1.8 : 3);
     b.at(c.x, 0, c.z, yaw, () => {
-      b.box(foot ? "plaster" : "concrete", 0, -4, 0, width, top + 4, length, {
-        color: foot ? 0xbcb8b0 : 0x68655d,
+      b.box("concrete", 0, -4, 0, width, top + 4, length, {
+        color: foot ? 0x85827a : 0x68655d,
         skip: "Yy",
       });
+      // Dark with weed as high as the tide goes.
+      if (foot)
+        b.box("concrete", 0, -4, 0, width + 0.1, WATER.level + 4.55, length + 0.1, {
+          color: 0x35362c,
+          skip: "y",
+        });
       b.solid(0, -4, 0, width, top + 4, length);
       if (!foot) {
         const y = WATER.level - 0.15;

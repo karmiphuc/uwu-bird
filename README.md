@@ -1,5 +1,7 @@
 # Uwu Bird
 
+![The title: the business district, the Fullerton and the Merlion in the morning sun](docs/title.jpg)
+
 It is 6.50 am in Singapore. You are a koel, the bird behind the "uwu" that wakes the whole block, and far too many
 people are still asleep, in love, or enjoying the quiet.
 
@@ -16,6 +18,12 @@ the way. The three-minute rampage is for records.
 
 It runs in a browser with WebGPU and is built with [ThreeNative](https://github.com/ThreeNativeHQ/threenative-engine),
 whose renderer and post-processing are C++ compiled to WebAssembly.
+
+| | | |
+|---|---|---|
+| ![Flying over the bay toward Marina Bay Sands](docs/mbs.jpg) | ![Low over the crowd at the Merlion](docs/crowd.jpg) | ![A couple on a bench, and the bird beside them](docs/lovers.jpg) |
+
+All pictures are taken in the game.
 
 ## Play
 ```
@@ -42,6 +50,6 @@ pnpm dev --port 5199     # then open http://127.0.0.1:5199/
 
 ## State
 Playable from title to ending. At 1920x1080 on an Apple M4 it aims at 60 pictures a second: in fast flight
-over the whole map 96 in 100 come on time.
+over the whole map 95 in 100 come on time.
 What works, what doesn't and what comes next is in [HANDOFF.md](HANDOFF.md). Where everything in it comes from is in
 [CREDITS.md](CREDITS.md). Map data © OpenStreetMap contributors, ODbL. No licence has been chosen yet.
