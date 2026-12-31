@@ -132,7 +132,8 @@ export function facadeMaterial(grime: Texture): MeshPhysicalNodeMaterial {
   const row = (k: number) => texture(look, vec2(kind.add(0.5).div(STYLES.length), (k + 0.5) / 3));
   const a = row(0);
   const c = row(1);
-  const root = row(2).rgb;
+  const size = row(2);
+  const root = size.rgb;
   // Real glass is greyer than its brochure: a fifth of the tint gives way to its own brightness.
   const pure = root.mul(root);
   const tinted = mix(vec3(pure.dot(vec3(0.24, 0.66, 0.1))), pure, 0.72).mul(1.18);
@@ -276,13 +277,79 @@ export function facadeMaterial(grime: Texture): MeshPhysicalNodeMaterial {
   const slant = float(1)
     .sub(smoothstep(0.05, 0.6, facing))
     .mul(max(gloss, glass));
-  material.colorNode = mix(
-    between.mul(mix(float(1), sky.mul(0.6).add(0.4), gloss)),
-    pane,
-    open,
-  ).mul(slant.mul(0.7).add(1));
+  // Behind clear glass lies a room, found by following the look through the pane to its back, side,
+  // floor or ceiling: shops, lobbies and offices with their lamps on, and a row of furniture.
+  const clear = glass
+    .mul(float(1).sub(blind))
+    .mul(float(1).sub(far))
+    .mul(max(lobby, float(1).sub(step(0.5, gloss))))
+    .toVar();
+  const look3 = positionWorld.sub(cameraPosition).normalize();
+  const flat = normalWorld.xz.normalize();
+  const go = vec3(
+    look3.x.mul(flat.y).sub(look3.z.mul(flat.x)),
+    look3.y,
+    max(look3.x.mul(flat.x).add(look3.z.mul(flat.y)).negate(), 0.05),
+  ).toVar();
+  // Measured in the world and not in bays: a wall's bays are stretched to fit, and that bends a room.
+  const wide = mix(float(3.4), float(8.5), lobby);
+  const tall = mix(size.a.mul(10), float(4.4), lobby);
+  const run = positionWorld.x.mul(flat.y).sub(positionWorld.z.mul(flat.x)).div(wide);
+  const deep = mix(float(3.4), float(5.5), lobby);
+  const from = vec2(
+    fract(run).mul(wide),
+    mix(fract(v).mul(tall), min(positionWorld.y, 4.3), lobby),
+  ).toVar();
+  const side = mix(from.x, wide.sub(from.x), step(0, go.x)).div(max(abs(go.x), 0.001));
+  const level = mix(from.y, tall.sub(from.y), step(0, go.y)).div(max(abs(go.y), 0.001));
+  const back = deep.div(go.z);
+  const way = min(side, min(level, back)).toVar();
+  const hit = vec3(from, 0).add(go.mul(way)).toVar();
+  const [room, storey] = [floor(run).add(flat.x.mul(9).round().mul(17)), floor(v)];
+  const taste = hash(room, storey, 21.7).toVar();
+  const paper = mix(vec3(0.4, 0.24, 0.13), vec3(0.24, 0.29, 0.28), taste);
+  // Shelves, bottles and frames on the back wall, over a dark counter.
+  const goods = hash(floor(hit.x.mul(4.6)), floor(hit.y.mul(2.6)).add(room), 4.4);
+  const shelf = mix(
+    paper.mul(0.45),
+    mix(vec3(0.75, 0.4, 0.2), vec3(0.5, 0.62, 0.6), goods),
+    goods.mul(goods),
+  )
+    .mul(mix(float(0.35), float(1), step(0.14, fract(hit.y.mul(2.6)))))
+    .mul(step(1.05, hit.y).mul(0.8).add(0.2));
+  const lamp = smoothstep(
+    0.2,
+    0.08,
+    vec2(fract(hit.x.div(1.4)).sub(0.5), fract(hit.z.div(1.5)).sub(0.5)).length(),
+  );
+  const above = step(0, go.y);
+  const onLevel = step(level, min(side, back));
+  const onBack = step(back, min(side, level));
+  const seen = mix(
+    mix(paper.mul(hit.y.div(tall).mul(0.7).add(0.4)), shelf, onBack),
+    mix(vec3(0.2, 0.13, 0.08), vec3(0.34, 0.3, 0.26).add(vec3(7, 5.6, 3.9).mul(lamp)), above),
+    onLevel,
+  );
+  // Tables and chairs a little way in, dark against the light behind them.
+  const row2 = from.add(go.xy.mul(float(1.5).div(go.z)));
+  const seat = hash(floor(row2.x.mul(1.7)), room, 9.1);
+  const stuff = step(row2.y, seat.mul(0.75).add(0.35))
+    .mul(step(0.3, seat))
+    .mul(step(float(1.5).div(go.z), way));
+  const lampsOn = max(lobby, step(0.62, hash(room, storey, 15.3)));
+  const glow = seen
+    .mul(mix(float(1), float(0.14), stuff))
+    .mul(vec3(1, 0.8, 0.56))
+    .mul(float(1).div(hit.z.mul(hit.z).mul(0.035).add(1)))
+    .mul(mix(float(0.04), taste.mul(0.1).add(0.17), lampsOn))
+    // Seen aslant the pane shows the street, not the room.
+    .mul(smoothstep(0.04, 0.5, go.z));
+  material.emissiveNode = glow.mul(clear);
+  material.colorNode = mix(between.mul(mix(float(1), sky.mul(0.6).add(0.4), gloss)), pane, open)
+    .mul(slant.mul(0.7).add(1))
+    .mul(float(1).sub(clear.mul(0.75)));
   material.roughnessNode = mix(mix(float(0.8), float(0.2), gloss), float(0.06), glass);
-  material.metalnessNode = mix(gloss.mul(0.55), c.g, glass);
+  material.metalnessNode = mix(gloss.mul(0.55), c.g, glass).mul(float(1).sub(clear.mul(0.85)));
   // Stone and dusty paint mirror little of the sky.
   material.specularIntensityNode = mix(float(0.25), float(1), max(gloss, glass));
   material.aoNode = float(1).sub(slant.mul(0.84));
