@@ -310,9 +310,10 @@ function dress(source: MeshStandardMaterial, tint: number): Material {
   if (source.map !== null && source.roughnessMap !== null) {
     const colour = uniform(new Color(tint));
     // The red of the roughness picture marks the shirt. As dark as the crowd: see `visitors.ts`.
-    m.colorNode = texture(source.map)
-      .rgb.mul(0.62)
-      .mul(mix(vec3(1, 1, 1), colour, texture(source.roughnessMap).r));
+    // Pale skin keeps its warmth in the low sun, where it would burn out to white.
+    const bare = texture(source.map).rgb;
+    const kept = mix(vec3(1), vec3(0.8, 0.7, 0.62), bare.g.sub(0.2).mul(3).clamp());
+    m.colorNode = bare.mul(0.62).mul(mix(kept, colour, texture(source.roughnessMap).r));
   }
   return m;
 }

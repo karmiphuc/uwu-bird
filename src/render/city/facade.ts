@@ -134,9 +134,7 @@ export function facadeMaterial(grime: Texture): MeshPhysicalNodeMaterial {
   const c = row(1);
   const size = row(2);
   const root = size.rgb;
-  // Real glass is greyer than its brochure: a fifth of the tint gives way to its own brightness.
   const pure = root.mul(root);
-  const tinted = mix(vec3(pure.dot(vec3(0.24, 0.66, 0.1))), pure, 0.72).mul(1.18);
   const du = max(fwidth(at.x), 0.002);
   const dv = max(fwidth(v), 0.002);
   // The street storey is a tall lobby behind clear glass.
@@ -144,6 +142,9 @@ export function facadeMaterial(grime: Texture): MeshPhysicalNodeMaterial {
   const w = mix(a.r, float(0.9), lobby);
   const h = mix(a.g, float(0.86), lobby);
   const gloss = c.r;
+  const tinted = mix(vec3(pure.dot(vec3(0.24, 0.66, 0.1))), pure, 0.76)
+    .mul(c.g.mul(0.5).add(0.65))
+    .add(vec3(0.043, 0.056, 0.072).mul(float(1).sub(c.g)));
   const x = u.sub(float(1).sub(w).mul(0.5));
   const y = v.sub(float(1).sub(h).mul(0.42));
   const panes = max(a.b.mul(8), 1);
@@ -195,12 +196,14 @@ export function facadeMaterial(grime: Texture): MeshPhysicalNodeMaterial {
   ).toVar();
   // Glass is a tinted mirror; behind clear panes some rooms are lighter than others.
   // Looking down, it gives back the streets and not the sky: a real city is dark there.
-  const falling = positionWorld.sub(cameraPosition).normalize().y;
-  const streets = mix(float(0.34), float(1), smoothstep(-0.2, 0, falling));
+  const look3 = positionWorld.sub(cameraPosition).normalize();
+  const falling = look3.y;
+  const streets = mix(float(0.72), float(1.85), smoothstep(-0.04, 0.14, falling));
   // At eye level a mirror wall gives back the towers across the street: darker shapes with a skyline
   // of their own, broken by panes that hang askew. Above them it is all sky.
-  const mirrored = smoothstep(0.62, 0.82, c.g).mul(float(1).sub(lobby));
-  const askew = hash(roomU, roomV, 3.1).sub(0.5).mul(float(1).sub(far));
+  const mirrored = saturate(c.g.mul(1.25)).mul(float(1).sub(lobby));
+  const lean = hash(roomU, roomV, 3.1);
+  const askew = lean.sub(0.5).mul(float(1).sub(far));
   // Whole storeys of glass hang askew together, so the picture in them is ragged from afar too.
   const bent = hash(floor(y), kind, 4.7).sub(0.5).mul(float(1).sub(far));
   // The picture in the glass runs on over the whole wall; every pane shifts its own bit of it a little.
@@ -229,9 +232,9 @@ export function facadeMaterial(grime: Texture): MeshPhysicalNodeMaterial {
   // The edge of the picture runs like water: long drips and islands, not a clean cut.
   const drip = texture(grime, vec2(along.div(11), high.div(47))).r.sub(0.5);
   const over = high.add(drip.mul(15)).sub(rooftop);
-  // The towers in the mirror differ too, and here and there a window shines in them.
-  const block = mix(float(0.44), float(0.64), hash(tower.mul(5).add(wing), kind, 7.9)).mul(
-    mix(float(1), float(1.18), step(0.88, hash(roomU, roomV, 12.3)).mul(float(1).sub(far))),
+  // Break up the reflected towers even below the skyline, where the whole pane faces a neighbour.
+  const block = mix(float(0.43), float(0.68), hash(tower.mul(5).add(wing), kind, 7.9)).mul(
+    mix(float(0.75), float(1.25), smoothstep(0.25, 0.75, swim.r)),
   );
   const drift = texture(
     grime,
@@ -243,13 +246,12 @@ export function facadeMaterial(grime: Texture): MeshPhysicalNodeMaterial {
     .mul(mix(float(0.55), float(1), smoothstep(-0.95, -0.35, normalWorld.x)))
     // So does what looks north, where the sky is deepest.
     .mul(mix(float(0.82), float(1), smoothstep(-0.98, -0.6, normalWorld.z)));
-  const sky = mix(float(1), mix(block, heaven, smoothstep(-1.6, 1.6, over)), mirrored);
-  // Dark glass is the deeper in colour: only its tint is left.
-  const lit = min(streets, sky);
+  const sky = mix(float(1), mix(block, heaven, smoothstep(-7, 7, over)), mirrored);
+  // From the water the panes catch more sky. Strong mirrors already reflect the sky directly.
+  const lit = sky.mul(mix(streets, float(1), c.g.mul(c.g)));
   const hue = tinted.div(max(max(tinted.r, tinted.g), max(tinted.b, 0.001)));
   const inside = tinted
     .mul(lit)
-    .mul(mix(hue, vec3(1), saturate(lit.mul(0.7).add(0.45))))
     .mul(
       luck
         .sub(0.5)
@@ -273,7 +275,7 @@ export function facadeMaterial(grime: Texture): MeshPhysicalNodeMaterial {
   const glass = open.mul(float(1).sub(bars));
   // Seen along the wall, a tower's glass gives back its neighbours and not the bright sky: there it
   // keeps its own colour and its storeys instead of paling to one grey sheet.
-  const facing = positionWorld.sub(cameraPosition).normalize().dot(normalWorld).abs();
+  const facing = look3.dot(normalWorld).abs();
   const slant = float(1)
     .sub(smoothstep(0.05, 0.6, facing))
     .mul(max(gloss, glass));
@@ -284,7 +286,6 @@ export function facadeMaterial(grime: Texture): MeshPhysicalNodeMaterial {
     .mul(float(1).sub(far))
     .mul(max(lobby, float(1).sub(step(0.5, gloss))))
     .toVar();
-  const look3 = positionWorld.sub(cameraPosition).normalize();
   const flat = normalWorld.xz.normalize();
   const go = vec3(
     look3.x.mul(flat.y).sub(look3.z.mul(flat.x)),
@@ -344,17 +345,20 @@ export function facadeMaterial(grime: Texture): MeshPhysicalNodeMaterial {
     .mul(mix(float(0.04), taste.mul(0.1).add(0.17), lampsOn))
     // Seen aslant the pane shows the street, not the room.
     .mul(smoothstep(0.04, 0.5, go.z));
-  material.emissiveNode = glow.mul(clear);
+  // A faint blue-grey reflection on the outer pane fills in where the mirror is weak.
+  const haze = glass.mul(float(1).sub(lobby)).mul(float(1).sub(mirrored)).mul(sky);
+  material.emissiveNode = glow.mul(clear).add(vec3(0.028, 0.046, 0.065).mul(haze));
   material.colorNode = mix(between.mul(mix(float(1), sky.mul(0.6).add(0.4), gloss)), pane, open)
     .mul(slant.mul(0.7).add(1))
-    .mul(float(1).sub(clear.mul(0.75)));
+    .mul(float(1).sub(clear.mul(mix(float(0.18), float(0.75), lobby))));
   material.roughnessNode = mix(mix(float(0.8), float(0.2), gloss), float(0.06), glass);
-  material.metalnessNode = mix(gloss.mul(0.55), c.g, glass).mul(float(1).sub(clear.mul(0.85)));
-  // Stone and dusty paint mirror little of the sky.
-  material.specularIntensityNode = mix(float(0.25), float(1), max(gloss, glass));
+  // Mirror strength colours the reflection. Even dark glass scatters almost no sunlight.
+  material.metalnessNode = mix(gloss, float(1), glass).mul(
+    float(1).sub(clear.mul(lobby).mul(0.85)),
+  );
   material.aoNode = float(1).sub(slant.mul(0.84));
   // No two panes hang quite true: each gives back its own bit of sky.
-  const tilt = vec3(hash(roomU, roomV, 3.1), hash(roomU, roomV, 5.3), hash(roomU, roomV, 9.7))
+  const tilt = vec3(lean, hash(roomU, roomV, 5.3), hash(roomU, roomV, 9.7))
     .sub(0.5)
     .mul(0.028)
     .mul(float(1).sub(far));

@@ -207,7 +207,7 @@ function tallHouse(b: City): void {
         V(-w, 0, 0),
         V(long, 0, 0),
         V(0, top, 0),
-        broad ? 0x5c4a46 : 0xbcbcb8,
+        broad ? 0x61595c : 0x93a4b6,
       );
       if (long < 4) return;
       if (broad) {
@@ -278,7 +278,7 @@ function boatQuay(b: City): void {
   // Brick facing and stair cheek on the river side of the landing built in sheds.
   b.district = tileOf("near", -585, -209, 128);
   b.at(-587, 0, -208.7, Math.atan2(0.971, -0.238), () => {
-    const brick = 0x5e4e42;
+    const brick = 0x8a959f;
     b.face("stone", V(-5, 0, 1.84), V(10, 0, 0), V(0, 3.1, 0), brick);
     b.face("stone", V(-2.19, 0, 3.2), V(0, 0, -1.36), V(0, 3.1, 0), brick);
     for (let k = 0; k < 12; k += 1) {
@@ -372,19 +372,19 @@ function boatQuay(b: City): void {
       const upstream = river && mz < -176;
       const paint = upstream
         ? low
-          ? 0x999c8c
+          ? 0x8e9f9f
           : bend
-            ? 0x89928c
+            ? 0x90a2b5
             : 0x75786f
         : river
-          ? ([0xb4b4ae, 0xa9adb0, 0xc2b9a4][Math.abs(plot) % 3] as number)
+          ? ([0xaeb5c1, 0x88969c, 0xbbb198, 0xb69b91, 0x90a39d][Math.abs(plot) % 5] as number)
           : housePaint(h);
       const cross = river && plot > 5 && h.t < 8 && i % 5 === 0;
       const height = mz < -191.1 ? Math.min(h.t + 0.5, 8.65) : [10.4, 8.25, 9.8, 13, 12][plot];
       const ordinary = cross ? 12.7 : h.t + 0.5 + Math.abs(plot % 3) * 0.5;
       const eaves = bend ? (low ? 5.8 : 8.95) : river ? (height ?? ordinary) : h.t;
       const yaw = Math.atan2(nx, nz);
-      const tile = bend ? 0xa77960 : 0xb4603c;
+      const tile = bend ? 0xa47a6c : 0x96604d;
       if (bend) {
         // Local x follows the river upstream. The taller row runs to the stair.
         if (h.t < eaves) b.prism(ring, h.t, eaves);
@@ -412,11 +412,11 @@ function boatQuay(b: City): void {
           if (low) {
             // One recessed shop per plot, under a single fascia and balcony.
             const back = front - 0.85;
-            b.face("plain", V(0, 0, back), V(span, 0, 0), V(0, 3, 0), 0x392d25);
+            b.face("plain", V(0, 0, back), V(span, 0, 0), V(0, 3, 0), 0x171a20);
             b.solid(span / 2, 0, back / 2, span, 3, back);
             for (const centre of [0.38, 4.7, split, 15.45, 21.9, span - 0.38]) {
               b.box("plaster", centre, 0, front - 0.425, 0.76, 3, 0.85, {
-                color: 0x938d80,
+                color: 0x78808a,
                 skip: "yYz",
               });
               b.solid(centre, 0, front - 0.425, 0.76, 3, 0.85);
@@ -474,7 +474,7 @@ function boatQuay(b: City): void {
           const half = low ? 0.5 : 0.68;
           const wh = low ? 1.24 : 1.6;
           for (const y of low ? [4.66] : [4.88, 7.52]) {
-            const color = low ? 0x708d68 : y > 7 ? 0x849466 : 0x579c90;
+            const color = low ? 0x708d68 : y > 7 ? 0x61775d : 0x579c90;
             for (let k = 0; k < windows; k += 1) {
               const x = left + ((k + 0.5) * width) / windows;
               const closed = k === (low ? 1 : 3) && y < 7;
@@ -497,11 +497,11 @@ function boatQuay(b: City): void {
                 V(x - half, bottom, front + 0.04),
                 V(2 * half, 0, 0),
                 V(0, wh, 0),
-                0x191e1c,
+                0x0c1314,
               );
               for (const side of [-1, 1]) {
                 const hinge = x + side * half;
-                const angle = 0.18 + 0.36 * rand(i, k + side, y);
+                const angle = 0.5 + 0.8 * rand(i, k + side, y);
                 b.at(hinge, y, front + 0.12, side * angle, () => {
                   b.box("plain", (-side * half) / 2, -wh / 2, 0, half, wh, 0.08, {
                     color: TRIM,
@@ -518,7 +518,7 @@ function boatQuay(b: City): void {
                     { color: 0x303633 },
                   );
                 });
-                const fold = k === 1 && y > 7 ? 1.05 : angle;
+                const fold = k === 1 && y > 7 ? 1.05 : 0.24;
                 const leaf = low ? 0.4 : 0.48;
                 b.panel(
                   "shutters",
@@ -753,10 +753,23 @@ function sheds(b: City): void {
       b.district = tileOf("near", px, pz, 128);
       b.at(px, 0, pz, Math.atan2(-dz, dx), () => {
         const lift = HIGH + (i % 2) * 0.16;
-        const cloth = i === 9 || i === 11 ? 0x702930 : 0x2b2826;
+        const cloth = i === 9 || i === 11 ? 0x632933 : 0x27292f;
         b.box("plain", 0, lift, 0, 5.6, 0.12, 4.4, { color: cloth });
         b.solid(0, lift, 0, 5.6, 0.12, 4.4);
-        b.box("metal", 0, lift - 0.14, -2.08, 5.56, 0.14, 0.12, { color: cloth, skip: "Y" });
+        // Short, sloping blinds leave a clear view under the riverside edge.
+        const drop = i % 4 === 1 ? 0.52 : 0.25;
+        b.face("plain", V(2.78, lift - drop, -2.58), V(-5.56, 0, 0), V(0, drop + 0.06, 0.5), cloth);
+        b.face(
+          "plain",
+          V(-2.78, lift - drop - 0.05, -2.58),
+          V(5.56, 0, 0),
+          V(0, drop + 0.06, 0.5),
+          cloth,
+        );
+        b.box("metal", 0, lift - drop - 0.12, -2.56, 5.56, 0.12, 0.08, {
+          color: 0x949fa9,
+          skip: "Y",
+        });
         // Leave the street and the bars visible between the posts.
         if (i % 6 === 0) b.box("plaster", -1.4, 0.12, 1.62, 1.8, 2.05, 0.06, { color: 0xb4ada1 });
         for (const x of [-1.5, 1.2]) {
@@ -764,15 +777,15 @@ function sheds(b: City): void {
           b.box("gloss", x, lift - 0.8, -0.8, 0.18, 0.18, 0.18, { color: 0xc2af95 });
         }
         const board = i % 2 ? 0.6 : -0.6;
-        b.box("wood", board, 0, -1.64, 0.84, 1.4, 0.1, { color: 0x5d4433 });
+        b.box("wood", board, 0, -1.64, 0.84, 1.4, 0.1, { color: 0x5d4433, skip: "y" });
         b.panel("signs", board, 1.02, -1.74, 0.76, 0.57, menu(i), { yaw: Math.PI });
-        b.box("wood", 1.4, 0, 1.72, 1.9, 1.1, 0.44, { color: 0x4a332a });
+        b.box("wood", 1.4, 0, 1.72, 1.9, 1.1, 0.44, { color: 0x4a332a, skip: "y" });
         for (const sx of [-2.66, 2.66])
           for (const sz of [-1.7, 1.7])
             b.box("metal", sx, 0, sz, 0.09, lift, 0.09, { color: 0xbcb8b0, skip: "yY" });
         // Two short chain runs per bay, interrupted by yellow barriers near the stair.
         const barrier = i === 3 || i === 4 || i === 7;
-        const rail = barrier ? 0xd9a224 : 0x272421;
+        const rail = barrier ? 0xb39152 : 0x272421;
         for (const sx of [-2.72, 0, 2.72])
           b.box("metal", sx, 0.05, -1.96, 0.1, barrier ? 0.96 : 0.69, 0.1, {
             color: rail,
@@ -809,7 +822,7 @@ function sheds(b: City): void {
           }
           const color =
             k < 3 && i % 3 !== 0
-              ? 0x9c2a2c
+              ? 0x70232e
               : ([0x90232a, 0x302827, 0x4a2a22, 0xb08530][(i * 3 + k) % 4] as number);
           for (const side of [-1, 1])
             for (const offset of [-0.33, 0.33]) {
@@ -842,7 +855,7 @@ function sheds(b: City): void {
   // Upstream they end at an old wall that carries the way up to the bridge, with a white stair to it.
   b.district = tileOf("near", -585, -209, 128);
   b.at(-587, 0, -208.7, Math.atan2(0.971, -0.238), () => {
-    b.box("stone", 0, 0, 0, 10, 3.1, 3.6, { color: 0x77706a });
+    b.box("stone", 0, 0, 0, 10, 3.1, 3.6, { color: 0x8a959f });
     b.solid(0, 0, 0, 10, 3.1, 3.6);
     // The stair: down along the wall's face, on the side of the sheds.
     for (let k = 0; k < 12; k += 1)
@@ -1414,25 +1427,33 @@ function landings(b: City): void {
   b.district = "near-landing";
   b.at(3.9, 0, 42.6, Math.atan2(-0.94, -0.34), () => {
     // White louvred walls under a deep flat edge, a door in the narrow end.
-    b.box("plaster", 0, 0, 0, 13, 3.1, 3, { color: 0xe6e5de });
-    b.box("metal", 0, 2.95, 0, 14.4, 0.12, 4.4, { color: 0xd6d8d6 });
-    b.box("metal", 0, 3.07, 0, 13.6, 0.5, 3.6, { color: 0xeceeec });
-    b.box("plain", 4.6, 3.62, -1.2, 3.4, 0.5, 0.16, { color: 0xb02a2e });
-    const slat = { color: 0xdfe1dd };
+    b.box("plaster", 0, 0, 0, 13, 3.1, 3, { color: 0xbec3bf });
+    b.box("metal", 0, 2.95, 0, 14.4, 0.12, 4.4, { color: 0x767f85 });
+    b.box("metal", 0, 3.07, 0, 13.6, 0.5, 3.6, { color: 0xeaf0ed });
+    b.box("plain", 4.6, 3.54, -1.2, 3.4, 0.58, 0.16, { color: 0xb02a2e });
+    // The red blind shades the counter between the two landward doors.
+    b.face("plain", V(-1.9, 2.63, 3.35), V(3.8, 0, 0), V(0, 0.37, -1.9), 0xa4342a);
+    b.face("plain", V(1.9, 2.58, 3.35), V(-3.8, 0, 0), V(0, 0.37, -1.9), 0x7d3026);
+    b.box("plain", 0, 2.5, 3.35, 3.8, 0.13, 0.08, { color: 0xd6a353 });
     for (const s of [-1, 1]) {
+      const slat = { color: 0xdfe1dd, skip: s > 0 ? "z" : "Z" };
       for (let k = 0; k < 9; k += 1) {
         const x = -5.6 + k * 1.4;
         if (k % 4 === 2) {
           b.box("metal", x, 0.1, s * 1.52, 1.1, 2.3, 0.05, { color: 0x3b464b });
           continue;
         }
-        b.box("metal", x, 0.3, s * 1.51, 1.16, 2.3, 0.03, { color: 0x8d918f });
+        b.box("metal", x, 0.3, s * 1.52, 1.16, 2.3, 0.04, { color: 0x737977, skip: slat.skip });
         for (let y = 0.34; y < 2.5; y += 0.17)
-          b.box("metal", x, y, s * 1.54, 1.16, 0.1, 0.07, slat);
+          b.box("metal", x, y, s * 1.58, 1.16, 0.11, 0.1, slat);
       }
       b.box("metal", s * 6.51, 0.05, -0.2, 0.05, 2.2, 0.95, { color: 0x4a5355 });
       for (const z of [-1.08, 0.86])
-        for (let y = 0.34; y < 2.5; y += 0.17) b.box("metal", s * 6.54, y, z, 0.07, 0.1, 0.7, slat);
+        for (let y = 0.34; y < 2.5; y += 0.17)
+          b.box("metal", s * 6.56, y, z, 0.12, 0.1, 0.7, {
+            color: slat.color,
+            skip: s > 0 ? "x" : "X",
+          });
     }
     b.solid(0, 0, 0, 13.2, 3.55, 3.2);
     b.perch("kiosk", 0, 3.64, 0.4, 0);
