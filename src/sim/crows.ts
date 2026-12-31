@@ -1,7 +1,8 @@
 // Two house crows and the egg they must not see coming. Pure numbers, no Three.js.
 //
 // One crow sits on the nest, the other circles over it. Whoever comes close, or sings loudly nearby, is chased.
-// They are faster than a cruising koel, but not than one who climbs into the wind or dives, and they give up.
+// They are a little faster than a cruising koel, but not than one who climbs into the wind or dives, and they
+// tire: whoever keeps moving gets away.
 // Mechanics seen elsewhere, numbers our own: the telegraphed lunge with a leash (Skyward Sword decomp,
 // d_a_e_ks.cpp:2323), giving up on distance or on time (jak-project, babak.gc:168).
 import { CROW_NEST } from "../world/layout.js";
@@ -13,16 +14,18 @@ export const CROWS = {
   hear: 30,
   /** On the way home they only mind what is right beside them. */
   beside: 8,
-  alarm: 0.7,
-  chase: 13.5,
-  turn: 2.8,
-  lunge: { from: 7, speed: 17, turn: 2, time: 0.9 },
-  recover: 1.4,
+  alarm: 1,
+  chase: 13.4,
+  turn: 2.5,
+  lunge: { from: 6.5, speed: 16.5, turn: 1.8, time: 0.9 },
+  recover: 2.2,
   peck: 0.45,
   dodge: 1.6,
   /** Too far behind for this long, or this far from the nest: not worth it. */
   lost: { gap: 20, time: 2 },
-  leash: 80,
+  leash: 70,
+  /** Seconds of chasing until they have had enough. */
+  patience: 18,
   /** Seconds they circle where they lost him before they turn for home. */
   search: 5,
   home: 8,
@@ -42,6 +45,8 @@ export interface ICrow {
   /** Seconds left in this mode. */
   left: number;
   lost: number;
+  /** Seconds he has been at it. */
+  tired: number;
   closest: number;
   /** Runs with the wingbeats. */
   phase: number;
@@ -58,6 +63,7 @@ export class Crows {
     lost: 0,
     mode: "home",
     phase: 0,
+    tired: 0,
     vx: 0,
     vy: 0,
     vz: 0,
@@ -113,7 +119,8 @@ export class Crows {
   }
   #alarm(): void {
     if (this.hunting) return;
-    for (const c of this.birds) Object.assign(c, { left: CROWS.alarm, lost: 0, mode: "alarm" });
+    for (const c of this.birds)
+      Object.assign(c, { left: CROWS.alarm, lost: 0, mode: "alarm", tired: 0 });
     this.events.push({ type: "alarm" });
   }
 
@@ -154,7 +161,7 @@ export class Crows {
 
   #goHome(c: ICrow, i: number, d: number, dt: number): void {
     if (c.mode === "return" && d < CROWS.beside) {
-      Object.assign(c, { left: 0.5, lost: 0, mode: "chase" });
+      Object.assign(c, { left: 0.5, lost: 0, mode: "chase", tired: CROWS.patience / 2 });
       return;
     }
     if (c.mode === "return" && c.left > 0) {
@@ -175,7 +182,12 @@ export class Crows {
 
   #hunt(c: ICrow, i: number, d: number, bird: IBirdPoint, dt: number): void {
     c.lost = d > CROWS.lost.gap ? c.lost + dt : 0;
-    if (c.lost > CROWS.lost.time || this.#off(c) > CROWS.leash) {
+    c.tired += dt;
+    if (
+      c.lost > CROWS.lost.time ||
+      this.#off(c) > CROWS.leash ||
+      (c.tired > CROWS.patience && !bird.still)
+    ) {
       Object.assign(c, { left: CROWS.search + i, mode: "return" });
       return;
     }

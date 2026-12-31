@@ -1,7 +1,8 @@
 // How the bird moves. Pure numbers: no Three.js, no DOM, so it can be tested on its own.
 //
 // Arcade flight with real manners: height is speed, speed is height. Folding the wings trades
-// one for the other, flapping buys more of either, and spreading everything stops in the air.
+// one for the other, flapping buys more of either, and spreading everything stops in the air: he hovers
+// where he is, and drifts only where the player looks up or down.
 import type { ISolids } from "../world/contracts.js";
 import { BOUNDS, WATER } from "../world/layout.js";
 import { inRing, onRing, overBox, solidsNear } from "../world/solids.js";
@@ -144,11 +145,11 @@ export class Flight {
     const wanted = c.dive
       ? FLIGHT.dive
       : slow
-        ? FLIGHT.slow
+        ? FLIGHT.slow * clamp(Math.abs(this.pitch) * 1.8 - 0.25, 0, 1)
         : c.thrust > 0.1
           ? FLIGHT.cruise + wind
           : FLIGHT.glide + wind * 0.4;
-    const yawGoal = c.yaw + c.bank * -0.9;
+    const yawGoal = c.yaw + c.bank * -0.3;
     const before = this.yaw;
     const agility = FLIGHT.turn * (slow ? 1.5 : c.dive ? 0.62 : 1);
     this.yaw += angleTo(this.yaw, yawGoal) * Math.min(1, agility * dt);
@@ -160,14 +161,14 @@ export class Flight {
     this.speed -= Math.sin(this.pitch) * FLIGHT.gravity * (c.dive ? 1.25 : 0.55) * dt;
     const ease = c.dive ? 0.9 : slow ? 5 : this.speed > wanted ? 0.55 : 1.6;
     this.speed += (wanted - this.speed) * Math.min(1, ease * dt);
-    this.speed = clamp(this.speed, 1.8, 42);
+    this.speed = clamp(this.speed, slow ? 0 : 1.8, 42);
     if (c.flap) {
       this.lift = Math.min(6, this.lift + FLIGHT.flapLift);
       this.speed = Math.min(this.speed + 0.8, Math.max(this.speed, FLIGHT.cruise + 2));
     }
     this.lift *= Math.exp(-1.9 * dt);
     // A glide sinks a little; working wings hold the line.
-    const sink = c.dive ? 0.2 : c.thrust > 0.1 ? 0 : slow ? 0.35 : 0.75;
+    const sink = c.dive ? 0.2 : c.thrust > 0.1 || slow ? 0 : 0.75;
     const along = Math.cos(this.pitch) * this.speed;
     this.vx = Math.sin(this.yaw) * along;
     this.vz = Math.cos(this.yaw) * along;

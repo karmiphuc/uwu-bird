@@ -21,14 +21,19 @@ import {
   Vector3,
 } from "three";
 import {
+  abs,
   attribute,
   dot,
   float,
+  fwidth,
   mix,
   normalView,
+  normalWorld,
   positionViewDirection,
   pow,
   saturate,
+  smoothstep,
+  uv,
   vec3,
 } from "three/tsl";
 import { MeshPhysicalNodeMaterial } from "three/webgpu";
@@ -357,7 +362,8 @@ function plumage(look: IBirdLook, fine: boolean): Builder {
     const length = lerp(0.034, 0.008, smooth(-0.07, 0.112, z)) * (fine ? 1 : 1.5);
     const rx = shape.rx(z);
     const ry = shape.ry(z);
-    const width = length * 0.4;
+    const hair = smooth(0.06, 0.1, z);
+    const width = length * lerp(0.46, 0.34, hair);
     const count = Math.max(6, Math.round((Math.PI * (rx + ry)) / (width * 1.35)));
     for (let i = 0; i < count; i += 1) {
       const a = ((i + (row % 2) * 0.5 + (rnd() - 0.5) * 0.25) / count) * Math.PI * 2;
@@ -366,7 +372,7 @@ function plumage(look: IBirdLook, fine: boolean): Builder {
         new Vector3(Math.cos(a) * shape.rx(zz), shape.cy(zz) + Math.sin(a) * shape.ry(zz), zz);
       p.copy(at(z));
       // No feathers on the bill's base or over the eye.
-      if (z > 0.117 && Math.abs(p.y - 0.0235) < 0.0062 && Math.abs(p.x) > 0.012) continue;
+      if (Math.hypot(z - 0.1222, p.y - 0.0236) < 0.0056 && Math.abs(p.x) > 0.01) continue;
       along
         .copy(at(z - e))
         .sub(p)
@@ -376,8 +382,8 @@ function plumage(look: IBirdLook, fine: boolean): Builder {
       const seed = rnd();
       const len = length * (0.85 + seed * 0.3);
       along
-        .addScaledVector(ground, 0.085 + rnd() * 0.07)
-        .addScaledVector(X, (rnd() - 0.5) * 0.14)
+        .addScaledVector(ground, lerp(0.05, 0.03, hair) + rnd() * 0.045)
+        .addScaledVector(X, (rnd() - 0.5) * lerp(0.08, 0.2, hair))
         .normalize();
       const up = ground.clone().addScaledVector(along, -ground.dot(along)).normalize();
       const [b1, b2, w] = trunk(z);
@@ -391,15 +397,15 @@ function plumage(look: IBirdLook, fine: boolean): Builder {
         width,
         rows: fine ? 5 : 3,
         columns: 3,
-        droop: 0.16,
-        cup: 0.32,
+        droop: 0.1,
+        cup: 0.22,
         lead: 0,
         round: 0.5,
         bone: b1,
         bone2: b2,
         w2: w,
         ground: ground.clone(),
-        blend: 0.62,
+        blend: lerp(0.72, 0.9, hair),
         colour: (t, u) => look.paint("contour", zz, sideOf, t, u, seed),
       });
     }
@@ -549,13 +555,24 @@ function hardParts(look: IBirdLook, fine: boolean): Builder {
         const zz = 0.1345 + t * L * (lower ? 0.9 : 1);
         const drop = hook * 0.0052 * t ** 2.4;
         return {
-          p: new Vector3(0, 0.0165 - drop + (lower ? -0.0028 : 0.0014) * depth, zz),
+          p: new Vector3(
+            0,
+            0.0165 - drop + (lower ? -0.0028 : 0.0014) * depth * (0.12 + 0.88 * taper),
+            zz,
+          ),
           right: X,
           up: Y,
           rx: Math.max(0.0003, 0.0062 * depth * taper),
           ry: Math.max(0.0003, (lower ? 0.0027 : 0.0047) * depth * taper),
           bones: [lower ? B.jaw : B.head, 0, 0] as [number, number, number],
-          c: t < 0.12 ? dark : colour,
+          c:
+            look.bill.base === undefined
+              ? t < 0.12
+                ? dark
+                : colour
+              : (colour.map((v, k) =>
+                  lerp(look.bill.base?.[k] ?? v, v, smooth(0.1, 0.75, t)),
+                ) as unknown as Rgb),
         };
       }),
       sides,
@@ -636,17 +653,24 @@ function hardParts(look: IBirdLook, fine: boolean): Builder {
 }
 function eyes(look: IBirdLook, fine: boolean): Builder {
   const out = new Builder();
-  const n = fine ? 14 : 7;
+  const n = fine ? 28 : 7;
   const k = look.head;
   for (const s of [1, -1]) {
     // Iris, then a pupil bulging a little further out along the same axis, then a dark lid ring.
     const axis = new Vector3(s * 0.93, 0.16, 0.33).normalize();
-    const centre = new Vector3(s * 0.0143 * k, 0.0236, 0.1222);
+    const centre = new Vector3(s * 0.0139 * k, 0.0236, 0.1222);
     const up = new Vector3().crossVectors(axis, Z).normalize().multiplyScalar(-s);
     const right = new Vector3().crossVectors(up, axis);
-    const cap = (radius: number, from: number, to: number, push: number, c: Rgb): void => {
+    const cap = (
+      radius: number,
+      from: number,
+      to: number,
+      push: number,
+      c: Rgb,
+      shade = (_r: number, _j: number): number => 1,
+    ): void => {
       const first = out.count;
-      const rows = 6;
+      const rows = 7;
       for (let r = 0; r < rows; r += 1)
         for (let j = 0; j <= n; j += 1) {
           const a = lerp(from, to, r / (rows - 1));
@@ -660,15 +684,23 @@ function eyes(look: IBirdLook, fine: boolean): Builder {
             d,
             0,
             0,
-            c,
+            c.map((v) => v * shade(r / (rows - 1), j)) as unknown as Rgb,
             B.head,
           );
         }
       out.grid(first, rows, n + 1, true);
     };
-    cap(0.0056, 1.25, 1.75, 0.0004, [0.012, 0.012, 0.014]);
-    cap(0.0051, 0, 1.5, 0.0006, look.eye);
-    cap(0.0051, 0, 0.5, 0.0009, [0.002, 0.002, 0.002]);
+    // The lid lies a little over the ball; the iris is streaked, and darkest where it goes under the lid.
+    cap(0.0055, 1.08, 1.75, 0.0003, [0.02, 0.021, 0.023]);
+    cap(
+      0.0051,
+      0,
+      1.3,
+      0.0006,
+      look.eye,
+      (r, j) => (r > 0.8 ? 0.25 : 1.15 - r * 0.6) * (j % 2 ? 0.8 : 1.1),
+    );
+    cap(0.0051, 0, 0.42, 0.0007, [0.002, 0.002, 0.002]);
   }
   return out;
 }
@@ -677,13 +709,13 @@ function eyes(look: IBirdLook, fine: boolean): Builder {
 let barbs: DataTexture | undefined;
 function barbTexture(): DataTexture {
   if (barbs !== undefined) return barbs;
-  const size = 128;
+  const size = 256;
   const data = new Uint8Array(size * size * 4);
   for (let y = 0; y < size; y += 1)
     for (let x = 0; x < size; x += 1) {
       const u = (x / size) * 2 - 1;
       const v = y / size;
-      const slope = Math.sin((v * 16 - Math.abs(u) * 5) * Math.PI * 2) * 0.34;
+      const slope = Math.sin((v * 44 - Math.abs(u) * 12) * Math.PI * 2) * 0.24;
       const shaft = Math.abs(u) < 0.07 ? u * -9 : 0;
       const n = new Vector3(slope * -0.45 * Math.sign(u) + shaft, slope, 1).normalize();
       data.set(
@@ -722,12 +754,22 @@ export function birdMaterials(look: IBirdLook): {
   });
   feathers.name = "feathers";
   if (look.sheen !== undefined && look.sheen > 0) {
-    // Oil on black: teal where a feather faces the lens, violet as it turns away.
+    // The colour of a glossy feather is in its build: bright blue to the lens and the open sky, violet as
+    // it turns away. A dark hem round each one keeps them apart, until they are too small to see.
     const facing = saturate(dot(normalView, positionViewDirection));
-    const oil = mix(vec3(0.02, 0.015, 0.045), vec3(0.004, 0.04, 0.045), pow(facing, 1.6));
+    const sky = normalWorld.y.mul(0.5).add(0.5);
+    const oil = mix(vec3(1.35, 1.1, 1.4), vec3(0.95, 1.4, 1.6), pow(facing, 1.6)).mul(
+      sky.mul(sky).mul(1.5).add(0.5),
+    );
+    const across = uv().x;
+    const hem = smoothstep(0.62, 0.95, abs(across.mul(2).sub(1))).mul(
+      saturate(float(1).sub(fwidth(across).mul(3))),
+    );
     // The vertex colour would be multiplied in once more on top of the node.
     feathers.vertexColors = false;
-    feathers.colorNode = attribute("color", "vec3").add(oil.mul(look.sheen * 0.55));
+    feathers.colorNode = attribute("color", "vec3")
+      .mul(mix(vec3(1), oil, look.sheen))
+      .mul(float(1).sub(hem.mul(0.55)));
     // Against the low sun every edge mirrors it: a black bird turned white. Only the plain `specularIntensity`
     // above tames that; the engine leaves a node for it out at the edges.
     feathers.roughnessNode = mix(float(0.95), float(look.roughness), facing);
@@ -827,7 +869,7 @@ export class BirdRig {
     const flap = p.flap * (1 - f);
     const bend = [flap, flap + p.bend * 0.55 * (1 - f), flap + p.bend * (1 - f)];
     const x0 = 0.024 * look.plump + f * 0.0085;
-    const at = new Vector3(x0, lerp(0.017, 0.014, f), lerp(0.048, 0.034, f));
+    const at = new Vector3(x0, lerp(0.017, 0.014, f), lerp(0.048, 0.02, f));
     const quat = (
       angle: number,
       k: number,
@@ -908,7 +950,8 @@ export class BirdRig {
       // Tucked quills draw in toward the tail; spread ones carry the twist to the tip.
       quat(angle, k, p.twist * (k === 2 ? 1.2 : 0.5) * (1 - f), q, lerp(0, lean, smooth(0, 1, f)));
       if (f > 0) {
-        hug(pos, 0.0015);
+        // The wrist slips in under the feathers of the breast.
+        hug(pos, 0.0015 - 0.0115 * smooth(-0.022, 0.018, pos.z));
         const reach = quillLength(i) * w * 0.8;
         const inward = Math.atan2(flank(pos.z, pos.y) - flank(pos.z - reach, pos.y + 0.004), reach);
         q.premultiply(this.#q2.setFromAxisAngle(Y, clamp(inward, 0, 0.35) * f));

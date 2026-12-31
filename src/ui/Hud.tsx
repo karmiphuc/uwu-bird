@@ -148,6 +148,25 @@ function Mood({ s }: { s: GameState }) {
     </div>
   );
 }
+/** From which side a crow comes: a red beak on a ring round the bird, bigger when he strikes. */
+function Threat({ s }: { s: GameState }) {
+  if (s.threat < -4) return null;
+  return (
+    <div
+      className="absolute left-1/2 top-1/2 size-[60vh]"
+      style={{ transform: `translate(-50%, -50%) rotate(${s.threat}rad)` }}
+    >
+      <svg
+        aria-label="Crow"
+        className={`absolute left-1/2 top-0 -translate-x-1/2 text-hurt drop-shadow-[0_1px_3px_#000] transition-[width,height] duration-150 ${s.threatHot ? "size-16" : "size-9"}`}
+        role="img"
+        viewBox="0 0 24 24"
+      >
+        <path d="M12 2 L21 20 Q12 14 3 20 Z" fill="currentColor" />
+      </svg>
+    </div>
+  );
+}
 /** Seven calls. The bar is one beat, its green end the moment for the next call. */
 function Song({ s }: { s: GameState }) {
   if (s.songStep === 0) return null;
@@ -191,6 +210,7 @@ export function Hud() {
       <div className="absolute inset-x-0 top-0 h-44 bg-linear-to-b from-black/45 to-transparent" />
       <Guide s={s} />
       <Mood s={s} />
+      <Threat s={s} />
       {s.perchX < 0 ? null : (
         <i
           className="absolute size-9 -translate-x-1/2 -translate-y-1/2 rounded-full border-3 border-dawn shadow-[0_0_5px_#000]"

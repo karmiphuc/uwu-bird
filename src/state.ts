@@ -50,6 +50,10 @@ export type GameState = {
   hint: string;
   /** What E, F would do right now. */
   prompt: string;
+  /** Where the nearest hunting crow is, radians from the view, right positive; -9 without one. */
+  threat: number;
+  /** He is on his way in right now. */
+  threatHot: boolean;
   /** Where in the picture the perch is that E would take, 0..1; -1 without one. */
   perchX: number;
   perchY: number;
@@ -114,6 +118,8 @@ export const INITIAL_STATE: GameState = {
   bubbles: [],
   hint: "",
   prompt: "",
+  threat: -9,
+  threatHot: false,
   perchX: -1,
   perchY: -1,
   songStep: 0,

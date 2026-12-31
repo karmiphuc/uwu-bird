@@ -25,6 +25,10 @@ import { createCity } from "../render/city/index.js";
 import { type GameCtx, type IStage, createStage, loadStage } from "./stage.js";
 
 const LOOK_SPEED = 0.0023;
+/** A and D turn the view, and the bird with it, this many radians a second. */
+const TURN = 1.7;
+/** Share of the bird's lean that the picture takes on. */
+const BANK = 0.16;
 const SNAP = 1.6;
 /** From the air E reaches a perch this far away. */
 const SNAP_AIR = 3.4;
@@ -201,6 +205,7 @@ export class Play extends Scene<GameState, IPhysicsContext> {
     let beside = 0;
     let turn = 0;
     let tip = 0;
+    let bank = 0;
     /** Somebody shouts behind him: the lens looks round at them for a moment. The mouse takes it back. */
     let glance: { at: Vector3; left: number } | undefined;
     /** A perch jumped to: what is left of the way there, for the eye only. */
@@ -232,11 +237,11 @@ export class Play extends Scene<GameState, IPhysicsContext> {
       koel.update(flight, dt);
       const flying = flight.mode === "fly" || flight.mode === "tumble";
       // In a dive the lens goes in close: the lens angle opens with the speed and would shrink the bird to a dot.
-      const wish = flying ? 1.4 + flight.speed * 0.022 - flight.tuck * 1.7 : 1.2;
+      const wish = flying ? 1.14 + flight.speed * 0.013 - flight.tuck * 1.1 : 1.1;
       distance = MathUtils.damp(distance, wish, 4, dt);
       eye.copy(at);
       // Seen a little from above in the air: from straight behind, wings are two thin lines.
-      above = MathUtils.damp(above, flying ? 0.52 : 0.3, 4, dt);
+      above = MathUtils.damp(above, flying ? 0.4 : 0.3, 4, dt);
       eye.y += above;
       const aim = (side: number, up: number): void => {
         const [a, b] = [yaw + side, clamp(pitch + up, -1.25, 1.1)];
@@ -288,6 +293,9 @@ export class Play extends Scene<GameState, IPhysicsContext> {
       camera.lookAt(eye.x - back.x, eye.y - back.y, eye.z - back.z);
       camera.rotateX((0.3 - above) * 0.55);
       const { calm, phase } = ctx.state.getState();
+      // The horizon leans into the turn with him.
+      bank = MathUtils.damp(bank, flying && !calm ? flight.roll * BANK : 0, 5, dt);
+      camera.rotateZ(bank);
       const playing = phase === "play";
       away = calm ? Number(!playing) : clamp(away + (playing ? -dt : dt) / AERIAL.swoop, 0, 1);
       if (away > 0 && open) {
@@ -649,20 +657,30 @@ export class Play extends Scene<GameState, IPhysicsContext> {
       }
       round = next;
     };
+    /** Seconds these two lessons are still shown; whoever holds the key has soon learnt it. */
+    const drill = { dive: 10, hover: 14 };
     /** One lesson at a time, only where it can be tried at once. */
     const lesson = (focus: ITarget | undefined, still: boolean): string => {
       if (still && flight.distance < 3)
         return "Space to take off, then hold W and steer with the mouse";
       const nestAt = Math.hypot(CROW_NEST.x - me.x, CROW_NEST.y - me.y, CROW_NEST.z - me.z);
       if (crows.laying > 0) return "";
-      if (crows.hunting && !knows.has("egg"))
-        return "Dive, or climb high and far, to lose the crows";
+      if (crows.hunting)
+        return still ? "Crows! Space to get away" : "Keep moving! Shift to dive and lose the crows";
       if (crows.egg === "bill" && nestAt < 60)
         return crows.birds[0]?.mode === "home"
           ? "The crows guard their nest. Go close to lure them out, then lose them"
           : "The nest is empty! Land on it and sit still";
       if (chain.times === 2 && knows.size < 4)
         return "Different pranks in a row multiply your points";
+      if (!still && flight.distance > 60 && drill.hover > 0) {
+        drill.hover -= 1 / 60;
+        return "Hold S to hover on the spot. Look down to sink";
+      }
+      if (!still && flight.distance > 200 && me.y > 22 && drill.dive > 0) {
+        drill.dive -= 1 / 60;
+        return "Hold Shift to dive, W to carry the speed on";
+      }
       // The crowd round the Merlion is right under his tree.
       const crowded = Math.hypot(me.x - MERLION.x, me.z - MERLION.z) < 45 && me.y < 16;
       if (!still && crowded && !knows.has("poop")) return "X to poop on somebody's head";
@@ -684,7 +702,10 @@ export class Play extends Scene<GameState, IPhysicsContext> {
           : "Wait for the romance to fill up, then sing";
       }
       if (knows.has("wake") || knows.has("peace")) return "";
-      return song.step === 0 ? "Click to sing" : "Click again when the bar is in the green";
+      if (song.step > 0) return "Click again when the bar is in the green";
+      return !still && flight.speed > 5
+        ? "Hold S to hover here, then Click to sing"
+        : "Click to sing";
     };
     const controls: IControls = { yaw, pitch, thrust: 0, bank: 0, dive: false, flap: false };
     return (frame, dt) => {
@@ -728,6 +749,7 @@ export class Play extends Scene<GameState, IPhysicsContext> {
       yaw -= look.x * LOOK_SPEED;
       pitch = clamp(pitch - look.y * LOOK_SPEED, -1.25, 1.1);
       const move = input.vector("move");
+      if (flight.mode === "fly" && held === undefined) yaw -= move.x * TURN * dt;
       Object.assign(controls, {
         yaw: held?.yaw ?? yaw,
         pitch: held?.pitch ?? pitch,
@@ -736,6 +758,10 @@ export class Play extends Scene<GameState, IPhysicsContext> {
         dive: input.pressed("dive"),
         flap: input.justPressed("flap"),
       });
+      if (flight.mode === "fly") {
+        if (move.y < -0.1) drill.hover -= dt * 12;
+        if (controls.dive) drill.dive -= dt * 12;
+      }
       if (input.justPressed("home")) home();
       if (input.justPressed("list")) listed = !listed;
       if (input.justPressed("job")) {
@@ -1032,6 +1058,11 @@ export class Play extends Scene<GameState, IPhysicsContext> {
       const over = won || (round === "rampage" && timeLeft === 0);
       const focus = residents.nearest(me.x, me.y, me.z, yaw);
       const hint = lesson(focus, still);
+      const [crow] = crows.hunting
+        ? crows.birds
+            .filter((c) => c.mode !== "home" && c.mode !== "return")
+            .sort((a, b) => Math.hypot(a.x - me.x, a.z - me.z) - Math.hypot(b.x - me.x, b.z - me.z))
+        : [];
       // While they shout, the bubble has that place.
       const mood =
         focus === undefined || bubbles.some((b) => b.id === focus.id)
@@ -1068,6 +1099,8 @@ export class Play extends Scene<GameState, IPhysicsContext> {
         z: flight.z,
         distance: flight.distance,
         prompt,
+        threat: crow === undefined ? -9 : -angleTo(yaw, Math.atan2(crow.x - me.x, crow.z - me.z)),
+        threatHot: crow?.mode === "lunge",
         songStep: song.step,
         songPhase: song.phase,
         songMark: mark,

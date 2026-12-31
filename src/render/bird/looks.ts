@@ -9,7 +9,8 @@ export interface IBirdLook {
   head: number;
   tail: number;
   wing: number;
-  bill: { length: number; depth: number; hook: number; colour: Rgb };
+  /** `base`: its colour where it leaves the face. */
+  bill: { length: number; depth: number; hook: number; colour: Rgb; base?: Rgb };
   eye: Rgb;
   leg: Rgb;
   legLength: number;
@@ -29,23 +30,43 @@ const mix = (a: Rgb, b: Rgb, t: number): Rgb => {
 };
 const scale = (a: Rgb, k: number): Rgb => [a[0] * k, a[1] * k, a[2] * k];
 
-/** Male Asian koel: blue-black gloss, crimson eye, pale jade bill. */
+/** Male Asian koel: indigo back and wings, black head and belly, crimson eye, stout jade bill. */
 export const KOEL: IBirdLook = {
   size: 1,
   plump: 1,
   head: 1,
   tail: 1,
   wing: 1,
-  bill: { length: 1, depth: 1, hook: 1, colour: [0.42, 0.5, 0.36] },
-  eye: [0.3, 0.006, 0.01],
+  bill: {
+    length: 1.02,
+    depth: 1.22,
+    hook: 1.35,
+    colour: [0.3, 0.32, 0.24],
+    base: [0.045, 0.062, 0.066],
+  },
+  eye: [0.42, 0.012, 0.016],
   leg: [0.13, 0.145, 0.15],
   legLength: 1,
   roughness: 0.4,
-  sheen: 0.8,
-  paint(part, _z, side, t, _u, seed) {
-    const deep: Rgb = [0.006, 0.0063, 0.008];
-    const gloss: Rgb = part === "contour" ? [0.011, 0.016, 0.022] : [0.009, 0.014, 0.02];
-    return scale(mix(deep, gloss, 0.25 + t * 0.55 + side * 0.15), 0.85 + seed * 0.4);
+  sheen: 1,
+  paint(part, z, side, t, _u, seed) {
+    const black: Rgb = [0.0065, 0.0072, 0.009];
+    const teal: Rgb = [0.008, 0.015, 0.02];
+    // No two feathers alike: most are indigo, some lean to violet or bronze.
+    const blue = mix([0.015, 0.029, 0.047], [0.026, 0.024, 0.034], seed * seed);
+    const worn = 0.75 + seed * 0.5;
+    if (part === "contour") {
+      // The blue starts at the shoulders; the breast is dark teal, the head and belly black.
+      const back =
+        Math.max(0, Math.min(1, side * 2 + 0.3)) * Math.max(0, Math.min(1, (0.082 - z) * 45));
+      const breast = Math.max(0, 1 - Math.abs(z - 0.055) * 22) * (1 - back);
+      return scale(
+        mix(mix(black, teal, breast), blue, back),
+        worn * (t > 0.9 ? 0.45 : 0.7 + t * 0.45),
+      );
+    }
+    if (part === "covert") return scale(blue, worn * (t > 0.92 ? 0.4 : 0.7 + t * 0.5));
+    return scale(mix(black, blue, part === "tail" ? 0.6 : 0.8), worn);
   },
 };
 /** His mate: brown, spotted white above, barred below. */

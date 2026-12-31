@@ -61,12 +61,24 @@ test("straight in and sitting down gets him pecked before the egg is out", () =>
 test("a cruising koel is caught up with; one who dodges is not hit every time", () => {
   const { c, f } = start(N.x + 11, 9, N.z);
   let gap = 0;
-  for (let t = 0; t < 8 && !c.events.some((e) => e.type === "caw"); t += DT) {
+  for (let t = 0; t < 16 && !c.events.some((e) => e.type === "caw"); t += DT) {
     toward(f, { x: N.x + 500, y: 9, z: N.z });
     c.update(DT, point(f));
     gap = t;
   }
   assert.ok(c.events.some((e) => e.type === "caw"), `nobody lunged in ${gap} s`);
+});
+test("whoever just keeps flying straight on is left alone in the end", () => {
+  const { c, f } = start(N.x + 11, 9, N.z);
+  let pecks = 0;
+  let t = 0;
+  for (; t < 40 && (t < 2 || c.hunting); t += DT) {
+    toward(f, { x: f.x + 100, y: 9, z: f.z });
+    c.update(DT, point(f));
+    pecks += c.events.splice(0).filter((e) => e.type === "peck").length;
+  }
+  assert.equal(c.hunting, false, "still hunting");
+  assert.ok(pecks <= 1, `${pecks} pecks in ${t.toFixed(0)} s`);
 });
 test("lure them, climb into the wind, come back round: the egg is laid", () => {
   const { c, f } = start(N.x + 12, N.y, N.z);

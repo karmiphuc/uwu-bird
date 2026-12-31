@@ -46,6 +46,18 @@ test("never goes through a wall, even diving at it", () => {
     }
   }
 });
+test("S hovers on the spot, sinks when he looks down, and stays quick on the turn", () => {
+  const f = new Flight({ boxes: [], pillars: [] });
+  f.place(0, 20, 0, 0);
+  run(f, 2, { ...idle, thrust: -1 });
+  const [x, y, z] = [f.x, f.y, f.z];
+  run(f, 3, { ...idle, thrust: -1 });
+  assert.ok(Math.hypot(f.x - x, f.y - y, f.z - z) < 0.2, `drifted to ${f.x}, ${f.y}, ${f.z}`);
+  run(f, 1, { ...idle, thrust: -1, yaw: 1.5 });
+  assert.ok(Math.abs(f.yaw - 1.5) < 0.05);
+  run(f, 2, { ...idle, thrust: -1, pitch: -0.9 });
+  assert.ok(f.y < y - 2, `only sank to ${f.y}`);
+});
 test("lands on a roof when slow, walks, and takes wing at the edge", () => {
   const f = new Flight({ boxes: [roof], pillars: [] });
   f.place(0, 8, -2, 0);
