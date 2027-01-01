@@ -1,0 +1,1 @@
+throw Error(`TN_PHYSICS_COMPAT_EXCLUDED: engine "threenative" runs physics on the Rapier crate; rapier3d-compat loads only under engine "threejs".`);

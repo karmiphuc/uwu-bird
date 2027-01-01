@@ -1,0 +1,21 @@
+{
+  "background_color": "#0d1b2a",
+  "display": "fullscreen",
+  "icons": [
+    {
+      "purpose": "any",
+      "src": "./favicon.svg",
+      "type": "image/svg+xml"
+    },
+    {
+      "purpose": "maskable",
+      "src": "./icon.png",
+      "type": "image/png"
+    }
+  ],
+  "name": "uwu-bird",
+  "orientation": "landscape",
+  "short_name": "uwu-bird",
+  "start_url": ".",
+  "theme_color": "#0d1b2a"
+}

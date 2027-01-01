@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <link rel="preload" href="./assets.manifest.json" as="fetch" crossorigin>
+    <style>#tn-boot-splash{--tn-boot-bar:#ffffff;--tn-boot-track:rgba(255,255,255,0.22);position:fixed;inset:0;z-index:999;display:grid;place-items:center;background:#0d1b2a}
+#tn-boot-splash span{position:absolute;bottom:calc(50% + 16px);color:var(--tn-boot-bar);font:14px system-ui}
+#tn-boot-splash progress{appearance:none;width:min(62vw,75rem);height:6px;border:0;border-radius:999px;overflow:hidden;background:var(--tn-boot-track)}
+#tn-boot-splash progress::-webkit-progress-bar{background:var(--tn-boot-track)}
+#tn-boot-splash progress::-webkit-progress-value{background:var(--tn-boot-bar);border-radius:999px}
+#tn-boot-splash progress::-moz-progress-bar{background:var(--tn-boot-bar);border-radius:999px}</style>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>uwu-bird</title>
+    <script>(() => {
+  if (globalThis.navigator && !("gpu" in globalThis.navigator)) return;
+  const link = (rel, href, as) => {
+    const tag = Object.assign(document.createElement("link"), { rel, href, crossOrigin: "anonymous" });
+    if (as !== undefined) tag.as = as;
+    return document.head.appendChild(tag);
+  };
+  if (true && !globalThis.crossOriginIsolated) return;
+  for (const moduleHref of ["./assets/tn-native-engine-web-threads-C6LUt1uZ.js", "./assets/web-engine-post-effects-C7xk7huI.js"]) link("modulepreload", moduleHref);
+  const href = "./assets/tn-native-engine-web-threads-yVDPamcn.wasm";
+  const store = (use) => { try { return use(localStorage); } catch { return null; } };
+  if (store((s) => s.getItem("tnEngineWasm")) === href) return;
+  const wasm = link("preload", href, "fetch");
+  const rapier = null;
+  wasm.onload = wasm.onerror = () => {
+    store((s) => s.setItem("tnEngineWasm", href));
+    if (rapier !== null) link("modulepreload", rapier);
+  };
+})();</script>
+    <script>(() => {
+  const key = "tnIsolationReload";
+  const store = (use) => { try { return use(sessionStorage); } catch { return null; } };
+  if (globalThis.crossOriginIsolated) return void store((s) => s.removeItem(key));
+  if (!isSecureContext || !("serviceWorker" in navigator) || !("gpu" in navigator) || /[?&]tnIsolation=0(?:&|$)/.test(location.search)) return;
+  globalThis.__tnIsolation = navigator.serviceWorker.register("tn-isolation-sw.js")
+    .then(() => navigator.serviceWorker.ready)
+    .then(() => {
+      if (store((s) => s.getItem(key)) !== null) return void store((s) => s.removeItem(key));
+      if (store((s) => (s.setItem(key, "1"), true)) !== true) return;
+      location.reload();
+      return new Promise(() => {});
+    }, () => {});
+})();</script>
+    <script>globalThis.__TN_INIT__ = {"route":"project","game":"uwu-bird"}; globalThis.__TN_GAME__ = "uwu-bird"; globalThis.__TN_ENGINE__ = "threenative"; if (!/[?&]tnTelemetry=1(?:&|$)/u.test(location.search)) globalThis.__THREENATIVE_TELEMETRY__ = false; </script>
+    <script>globalThis.__TN_BUILD_ID__ = "./assets/main-KgvFVy2S.js";</script>
+    <script>(() => {
+  try { if (sessionStorage.getItem("tnWebglFallback") !== "1") return; } catch { return; }
+  const NativeWorker = globalThis.Worker;
+  if (typeof NativeWorker !== "function") return;
+  globalThis.Worker = class extends NativeWorker {
+    constructor(url, options) {
+      try {
+        const target = new URL(String(url), location.href);
+        if (
+          (target.protocol === "http:" || target.protocol === "https:") &&
+          target.origin === location.origin &&
+          !target.searchParams.has("tnWebglFallback")
+        ) {
+          target.searchParams.set("tnWebglFallback", "1");
+          url = target.href;
+        }
+      } catch {}
+      super(url, options);
+    }
+  };
+})();</script>
+    <script type="module" crossorigin src="./assets/main-KgvFVy2S.js"></script>
+    <link rel="modulepreload" crossorigin href="./assets/rolldown-runtime-4tVxZq34.js">
+    <link rel="modulepreload" crossorigin href="./assets/preload-helper-HclGiUj8.js">
+    <link rel="modulepreload" crossorigin href="./assets/chunk-QVUJYV2J-zWyh6u33.js">
+    <link rel="modulepreload" crossorigin href="./assets/style-DcpXw5Ql.js">
+    <link rel="modulepreload" crossorigin href="./assets/_threenative_web-engine-D9R5mHPh.js">
+    <link rel="modulepreload" crossorigin href="./assets/chunk-MYW3F2NP-ro7c8Iq2.js">
+    <link rel="stylesheet" crossorigin href="./assets/style-qTPOC7Nf.css" data-tn-boot-styles media="print" fetchpriority="high" onload="this.media='all'" onerror="this.removeAttribute('data-tn-boot-styles')"><noscript><link rel="stylesheet" crossorigin href="./assets/style-qTPOC7Nf.css"></noscript>
+      <link rel="icon" href="./favicon.svg" />
+    <link rel="apple-touch-icon" href="./icon.png" />
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <meta name="theme-color" content="#0d1b2a" />
+  </head>
+  <body>
+    <div id="tn-boot-splash" role="status" aria-label="Loading uwu-bird"><span aria-hidden="true">Loading…</span><progress max="1" value="0" aria-label="Loading progress"></progress></div>
+    <div id="root"></div>
+  </body>
+</html>

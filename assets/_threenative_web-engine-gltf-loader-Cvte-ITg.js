@@ -1,0 +1,1 @@
+import"./_threenative_web-engine-DH69pQdV.js";const{GLTFLoader:e}=globalThis.__tnWebEngineFallback?await import(`./GLTFLoader-BWHLYicW.js`):await import(`./web-engine-gltf-loader-iNH6x2CU.js`);export{e as GLTFLoader};
