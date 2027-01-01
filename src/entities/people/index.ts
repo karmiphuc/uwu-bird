@@ -15,8 +15,17 @@ import {
   Vector3,
 } from "three";
 import { clone as cloneSkeleton } from "three/addons/utils/SkeletonUtils.js";
-import { mix, texture, uniform, vec3 } from "three/tsl";
+import {
+  cameraViewMatrix,
+  mix,
+  normalWorld,
+  positionWorld,
+  texture,
+  uniform,
+  vec3,
+} from "three/tsl";
 import { MeshStandardNodeMaterial } from "three/webgpu";
+import { bend, skin } from "../../render/skin.js";
 import type { IPeople, IPerson, PersonClip, PersonKind } from "../../world/contracts.js";
 import { CLIP_PROPS, type IProps, createProps } from "./props.js";
 import { RIGS } from "./rig.generated.js";
@@ -314,6 +323,14 @@ function dress(source: MeshStandardMaterial, tint: number): Material {
     const bare = texture(source.map).rgb;
     const kept = mix(vec3(1), vec3(0.8, 0.7, 0.62), bare.g.sub(0.2).mul(3).clamp());
     m.colorNode = bare.mul(0.62).mul(mix(kept, colour, texture(source.roughnessMap).r));
+    if (source.normalMap !== null) {
+      const near = skin(source.roughnessMap, source.normalMap, bare, source.map);
+      m.colorNode = m.colorNode.mul(near.colour);
+      m.roughnessNode = near.roughness;
+      m.normalNode = cameraViewMatrix.transformDirection(
+        bend(normalWorld, positionWorld, near.relief),
+      );
+    }
   }
   return m;
 }

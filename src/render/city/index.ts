@@ -7,6 +7,7 @@ import type { IAnchor } from "../../world/layout.js";
 import { Builder } from "./builder.js";
 import { buildCivic } from "./civic.js";
 import { furnish } from "./furniture.js";
+import { gather } from "./gather.js";
 import { buildGardens } from "./gardens.js";
 import { grassBlade, grassMaterial } from "./grass.js";
 import { buildGround, createLand } from "./ground.js";
@@ -57,6 +58,7 @@ export async function createCity(
     if (/^city:(beyond|town|quay|bridge|hero)/.test(mesh.name)) mirrored(mesh);
   }
   fixed.add(...castInPatches(fixed.children));
+  gather(fixed);
   const traffic = createTraffic(surfaces);
   root.add(fixed, ...trees.meshes, ...traffic.meshes);
   markStatic(fixed);

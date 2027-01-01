@@ -42,7 +42,12 @@ export interface IStage {
  * 230 million triangles in a frame, and 32 fps in flight instead of 61. `tools/stutter.mjs` measures it.
  */
 const SHADOW_DETAIL = {
-  mapSize: 2048,
+  // Finest first. Pages are 128 texels wide, and a caster is drawn once for each it touches. The bird's own
+  // shadow comes from the map for what moves, so the finest window needs no more texels than that one.
+  mapSize: [1024, 2048, 2048, 2048],
+  // How far a window trails the bird before its map is drawn again, in half-widths. At an eighth, in flight,
+  // the finest was drawn again in every second picture. The more it trails, the less of it is used.
+  refreshStep: [0.4, 0.3, 0.2, 0.125],
   maxLevelRatio: Number.POSITIVE_INFINITY,
   // The maps for what moves are drawn in every picture: 4.0 ms at 2048, 1.2 ms at 1024 (Apple M4).
   moverMapSize: 1024,
@@ -111,7 +116,10 @@ export function createStage(ctx: GameCtx, sample: IEnvironmentSample | undefined
     // Half-widths: the bird and its perch, the bench and its tree, the block, the town.
     [22, 80, 280],
     VirtualShadowNode,
-    { sceneResources: ctx.sceneResources, shadowDetail: SHADOW_DETAIL },
+    {
+      sceneResources: ctx.sceneResources,
+      shadowDetail: SHADOW_DETAIL,
+    },
   );
   if (shadows === undefined) throw new Error("The stage needs its clipmap shadows.");
   ctx.add(key.target);

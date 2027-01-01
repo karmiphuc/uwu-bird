@@ -32,18 +32,13 @@ import {
   attribute,
   cameraViewMatrix,
   cos,
-  cross,
-  dFdx,
-  dFdy,
   dot,
   faceDirection,
   float,
   floor,
   fract,
   int,
-  inverseSqrt,
   ivec2,
-  max,
   mix,
   mod,
   positionGeometry,
@@ -72,6 +67,7 @@ import type { ICity, IPillar, ISolids, PersonClip, PersonKind } from "../../worl
 import { BRIDGES, QUAYS, isGrass, isRoad, isWater, WALK, rise } from "../../world/land.js";
 import { ANCHORS, MERLION, PIGEON_SPOTS, SUN } from "../../world/layout.js";
 import { insideSolid } from "../../world/solids.js";
+import { bend, skin } from "../skin.js";
 import { rand } from "./builder.js";
 
 export interface IModelSource {
@@ -413,7 +409,12 @@ function moment(people: DataTexture, who: Node<"float">) {
 }
 
 /** Hangs the table's poses and places on a material. */
-function pose(material: MeshStandardNodeMaterial, bones: DataTexture, people: DataTexture): void {
+function pose(
+  material: MeshStandardNodeMaterial,
+  bones: DataTexture,
+  people: DataTexture,
+  relief = material.normalMap === null ? undefined : texture(material.normalMap).xyz,
+): void {
   const who = attribute<"float">("who", "float");
   const now = moment(people, who);
   const [first, frames, rate, phase] = [now.play.x, now.play.y, now.play.z, now.play.w];
@@ -446,19 +447,8 @@ function pose(material: MeshStandardNodeMaterial, bones: DataTexture, people: Da
   material.positionNode = body(true);
   // The engine keeps its own normal to itself, so the posed one travels beside it, folds and all.
   let normal: Node<"vec3"> = varying(body(false)).normalize();
-  if (material.normalMap !== null) {
-    const fold = texture(material.normalMap).xyz.mul(2).sub(1);
-    const [px, py] = [dFdx(positionWorld), dFdy(positionWorld)];
-    const [ux, uy] = [dFdx(uv()), dFdy(uv())];
-    const [qx, qy] = [cross(py, normal), cross(normal, px)];
-    const t = qx.mul(ux.x).add(qy.mul(uy.x));
-    const b = qx.mul(ux.y).add(qy.mul(uy.y));
-    const scale = inverseSqrt(max(dot(t, t), dot(b, b)).max(1e-12));
-    normal = t
-      .mul(fold.x.mul(scale))
-      .add(b.mul(fold.y.mul(scale)))
-      .add(normal.mul(fold.z))
-      .normalize();
+  if (relief !== undefined) {
+    normal = bend(normal, positionWorld, relief);
     material.normalMap = null;
   }
   const facing = material.side === DoubleSide ? float(faceDirection) : float(1);
@@ -481,13 +471,20 @@ function dressed(
   m.side = source.side;
   m.transparent = source.transparent;
   m.alphaTest = source.alphaTest;
-  pose(m, bones, people);
-  if (source.name === "person" && source.map !== null && source.roughnessMap !== null) {
+  const { map, normalMap, roughnessMap } = source;
+  if (source.name !== "person" || map === null || normalMap === null || roughnessMap === null)
+    pose(m, bones, people);
+  else {
+    const bare = texture(map).rgb;
+    const near = skin(roughnessMap, normalMap, bare, map);
+    pose(m, bones, people, near.relief);
+    m.roughnessNode = near.roughness;
     const dye = varying(moment(people, attribute<"float">("who", "float")).dye.rgb);
     // Cloth and skin in this sun: at the model's own brightness the crowd was bleached.
-    m.colorNode = texture(source.map)
-      .rgb.mul(0.62)
-      .mul(mix(vec3(1, 1, 1), dye, texture(source.roughnessMap).r));
+    m.colorNode = bare
+      .mul(0.62)
+      .mul(mix(vec3(1, 1, 1), dye, texture(roughnessMap).r))
+      .mul(near.colour);
   }
   return m;
 }

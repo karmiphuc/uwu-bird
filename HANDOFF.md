@@ -27,7 +27,7 @@ Since 31 December: gameplay counts as much as the look.
 | The egg and the crows | `tools/egg.mjs`: taken, chased, crows shaken off and egg laid, by real flight with a scripted mouse, 18 s |
 | Lens off the wall at a window, E from the air, mark for droppings, G, right mouse | `tools/assist.mjs` |
 | Title, flying, singing, pause, "Start again" | `tools/real.mjs` on the start page of the finished web build |
-| Speed at 1920x1080 on an M4, "high" quality | Standing: 10 to 12 ms a picture (`tools/cost.mjs`). Flying the whole map at 94 km/h: 95 in 100 pictures shown on time; the graphics chip itself finishes 86 in 100 on time (`tools/route.mjs`) |
+| Speed at 1920x1080 on an M4, "high" quality | Standing: 10 to 12 ms a picture (`tools/cost.mjs`). Flying the whole map at 94 km/h: 97 to 98 in 100 pictures shown on time, before 1 January 92 to 94; the graphics chip itself finishes 91 to 92 in 100 on time, before 84 to 86 (`tools/route.mjs`, old and new flown in turn, three times each; other work on the Mac disturbed all but the last, and held one new flight down to 93 and 88) |
 | Every resting place and seat against the drawing | `tools/textures/check.mjs` on `src/stage/city.html`: PASS |
 | Bird log, stickers, card and dare link | `tools/log.mjs` |
 | A dare link on a phone; the title in small windows | `tools/phone.mjs` |
@@ -38,10 +38,19 @@ Since 31 December: gameplay counts as much as the look.
 - **Never switch to `engine: "threejs"`.** The default engine is the C++ one. In `shots/<name>.log`, a `FALLBACK` or
   `LOST` means that plain Three.js drew the picture.
 - **Shadow maps have a fixed size** (`SHADOW_DETAIL` in `src/scenes/stage.ts`). Left to itself the shadow node drew up to
-  230 million triangles in one frame and flight stuttered at 32 pictures a second.
+  230 million triangles in one frame and flight stuttered at 32 pictures a second. The nearest map is 1024 and the steps at which
+  a map is drawn again (`refreshStep`) are as wide as the engine takes: each must stay under 0.9 minus itself. The engine
+  reads these options once, when the light is built; changing them in a running game does nothing.
 - **A caster is drawn once for every page of the shadow map it touches.** One wide mesh with many triangles costs up to 256
   times itself. So the city's solid pieces cast through patches cut by place (`src/render/city/shade.ts`), and the still
   crowd through 10 m patches. More than a few hundred extra meshes cost the processor more than they save.
+- **Few things to draw.** `src/render/city/gather.ts` joins the city's small solid meshes by material and 512 m block. The
+  simplest tree crowns are one mesh per kind and block of 4 x 4 tiles; a tile that shows fuller crowns shrinks its own there to nothing.
+- **Shapes drawn by the thousand must share their corners** (`mergeVertices` in `woods`, `src/render/city/trees.ts`): the far woods had
+  174 corners a clump where 35 do, and cost the chip 3 to 4 ms a picture instead of 1.4.
+- **Skin** (`src/render/skin.ts`) is a computed tile of pores, creases and blotches, laid only where the photographed roughness says
+  skin. Bend normals with its `bend()`, not with the stock `normalMap`: that one divides by zero where a mesh has no proper map
+  coordinates, and turned a wedding gown black.
 - **The engine is patched** (`patches/create-threenative@0.2.49.patch`, `inSlices`): without it the game stood still for about
   two seconds whenever the browser cleared away tens of thousands of the engine's small objects in one go. The fault has not been reported to the engine's makers yet.
 - **Quality is judged by pictures shown** (`src/render/shownFrames.ts`), not by the engine's graphics meter. That one read
@@ -109,10 +118,10 @@ Since 31 December: gameplay counts as much as the look.
 - Some small park buildings and kiosks look like little white offices.
 - A bridge's deck climbs by rule, since the map holds no heights for it.
 - It needs a mouse and a keyboard: there are no touch controls.
-- At 94 km/h about 5 in 100 pictures are shown late, most of them where over 1,000 things are drawn (Boat Quay, the gardens). Shadows
-  are half of that: the maps are drawn again as the bird moves.
+- At 94 km/h 2 to 3 in 100 pictures are still shown late, most of them in the gardens and at the Merlion, where the most triangles and
+  shadow maps come together.
 - Bird: wing edges stand a little proud from straight ahead.
-- People: smooth skin close up. The kiss misses by a few centimetres for the older couples.
+- People: the kiss misses by a few centimetres for the older couples.
 - The starter's `playtests/` and `native-playtests/` are gone; `AGENTS.md` still mentions them. `pnpm test:native` is the starter's and has never been run here.
 
 ## Next, in this order

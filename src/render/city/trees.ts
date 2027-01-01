@@ -32,7 +32,7 @@ import {
   transformNormalToView,
   vec3,
 } from "three/tsl";
-import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
+import { mergeGeometries, mergeVertices } from "three/addons/utils/BufferGeometryUtils.js";
 import { MeshStandardNodeMaterial } from "three/webgpu";
 import { ANCHORS, FULLERTON, type ITree, ROOST, TREES } from "../../world/layout.js";
 import { LAND, STREET_TREES, WOODS, isGrass, isWater, rise } from "../../world/land.js";
@@ -781,6 +781,10 @@ function farTree(leaves: Leaves, seed: number, heads: number, cards: number, fla
 }
 
 const TILE = 128;
+/** Tiles along the side of a block. Its simplest crowns are one draw, or they made a third of all draws. */
+const BLOCK = 4;
+/** What a tree is moved to while its tile shows a fuller crown. */
+const AWAY = new Matrix4().makeScale(0, 0, 0);
 /** Tufts in a crown, sprays on each, and up to how many metres from the lens that crown is drawn. */
 const DETAIL = [
   { cards: 15, fronds: 1, heads: 16, until: 95 },
@@ -790,8 +794,17 @@ const DETAIL = [
 interface ITile {
   readonly x: number;
   readonly z: number;
-  /** One list for each level of detail. */
+  /** One list for each level of detail but the simplest. */
   readonly levels: readonly Mesh[][];
+  /** Where this tile's trees stand in the blocks that draw the simplest level. */
+  readonly far: {
+    readonly from: number;
+    readonly kind: number;
+    readonly list: readonly Matrix4[];
+  }[];
+  readonly block: string;
+  /** The level it shows, -1 for none. */
+  shown: number;
 }
 export interface ITrees {
   readonly meshes: readonly Mesh[];
@@ -907,67 +920,93 @@ function streetTrees(
   }
   const out: Mesh[] = [];
   const placed: ITile[] = [];
+  const blocks = new Map<string, { lists: Matrix4[][]; meshes: (InstancedMesh | undefined)[] }>();
+  const put = (
+    key: string,
+    g: BufferGeometry,
+    look: Material,
+    list: Matrix4[],
+    name: string,
+    umbrella = false,
+  ): InstancedMesh => {
+    const mesh = new InstancedMesh(g, look, list.length);
+    list.forEach((m, n) => {
+      mesh.setMatrixAt(n, m);
+      if (!name.startsWith("leaves")) return;
+      // No two trees of a street are the same green: some are lime, some olive, some nearly blue.
+      const luck = rand(m.elements[12] as number, m.elements[14] as number, 9);
+      const hue = GREENS[Math.floor(luck * GREENS.length)] as readonly [number, number, number];
+      const bank = rise(m.elements[12] as number, m.elements[14] as number) > 0;
+      paint.setRGB(...hue).multiplyScalar(bank ? 3.05 : 1.5);
+      if (bank) paint.r *= 1.42;
+      if (umbrella) {
+        paint.r *= 1.48;
+        paint.g *= 0.98;
+        paint.b *= 3.55;
+        // Older, taller rain trees have darker crowns.
+        paint.multiplyScalar(Math.min(1, (1.38 / (m.elements[5] as number)) ** 2));
+      }
+      // The south shore is a cooler blue-green.
+      if ((m.elements[14] as number) > 600) {
+        paint.r *= 0.41;
+        paint.g *= 0.86;
+        paint.b *= umbrella ? 1.25 : 2.6;
+      }
+      mesh.setColorAt(n, paint);
+    });
+    mesh.computeBoundingSphere();
+    mesh.name = `${name}:${key}`;
+    mesh.receiveShadow = true;
+    out.push(mesh);
+    return mesh;
+  };
   for (const [key, lists] of tiles) {
     const [i, j] = key.split(":").map(Number) as [number, number];
-    const levels: Mesh[][] = [[], [], []];
-    const put = (
-      g: BufferGeometry,
-      look: Material,
-      list: Matrix4[],
-      name: string,
-      umbrella = false,
-    ): InstancedMesh => {
-      const mesh = new InstancedMesh(g, look, list.length);
-      list.forEach((m, n) => {
-        mesh.setMatrixAt(n, m);
-        if (!name.startsWith("leaves")) return;
-        // No two trees of a street are the same green: some are lime, some olive, some nearly blue.
-        const luck = rand(m.elements[12] as number, m.elements[14] as number, 9);
-        const hue = GREENS[Math.floor(luck * GREENS.length)] as readonly [number, number, number];
-        const bank = rise(m.elements[12] as number, m.elements[14] as number) > 0;
-        paint.setRGB(...hue).multiplyScalar(bank ? 3.05 : 1.5);
-        if (bank) paint.r *= 1.42;
-        if (umbrella) {
-          paint.r *= 1.48;
-          paint.g *= 0.98;
-          paint.b *= 3.55;
-          // Older, taller rain trees have darker crowns.
-          paint.multiplyScalar(Math.min(1, (1.38 / (m.elements[5] as number)) ** 2));
-        }
-        // The south shore is a cooler blue-green.
-        if ((m.elements[14] as number) > 600) {
-          paint.r *= 0.41;
-          paint.g *= 0.86;
-          paint.b *= umbrella ? 1.25 : 2.6;
-        }
-        mesh.setColorAt(n, paint);
-      });
-      mesh.computeBoundingSphere();
-      mesh.name = `${name}:${key}`;
-      mesh.receiveShadow = true;
-      out.push(mesh);
-      return mesh;
-    };
+    const levels: Mesh[][] = [[], []];
+    const home = `${Math.floor(i / BLOCK)}:${Math.floor(j / BLOCK)}`;
+    const block = blocks.get(home) ?? { lists: [[], [], []], meshes: [] };
+    blocks.set(home, block);
+    const far: ITile["far"] = [];
     lists.forEach((list, kind) => {
       if (list.length === 0) return;
       const look = looks[kind] as { leaf: Material; still: Material };
-      DETAIL.forEach((_, d) =>
-        levels[d]?.push(
-          put(shapes[kind]?.[d] as BufferGeometry, look.leaf, list, "leaves:far", kind === 2),
+      levels.forEach((level, d) =>
+        level.push(
+          put(key, shapes[kind]?.[d] as BufferGeometry, look.leaf, list, "leaves:far", kind === 2),
         ),
       );
-      const stem = put(trunks[kind] as BufferGeometry, bark[kind] as Material, list, "trunks");
+      const all = block.lists[kind] as Matrix4[];
+      far.push({ from: all.length, kind, list });
+      all.push(...list);
+      const stem = put(key, trunks[kind] as BufferGeometry, bark[kind] as Material, list, "trunks");
       levels[0]?.push(stem);
       levels[1]?.push(stem);
       // The simplest crown is enough for a shadow: the fuller one made one picture in eight late.
-      shadeOnly(put(shapes[kind]?.[2] as BufferGeometry, look.still, list, "leafshade:far"));
+      shadeOnly(put(key, shapes[kind]?.[2] as BufferGeometry, look.still, list, "leafshade:far"));
     });
     placed.push({
+      block: home,
+      far,
       levels,
+      shown: DETAIL.length - 1,
       x: LAND.x + (i + 0.5) * TILE,
       z: LAND.z + (j + 0.5) * TILE,
     });
   }
+  for (const [key, block] of blocks)
+    block.meshes = block.lists.map((list, kind) =>
+      list.length === 0
+        ? undefined
+        : put(
+            key,
+            shapes[kind]?.[DETAIL.length - 1] as BufferGeometry,
+            (looks[kind] as { leaf: Material }).leaf,
+            list,
+            "leaves:block",
+            kind === 2,
+          ),
+    );
+  for (const tile of placed) for (const mesh of tile.levels.flat()) mesh.visible = false;
   return {
     meshes: out,
     update(camera) {
@@ -978,9 +1017,19 @@ function streetTrees(
           camera.position.y * 0.7,
         );
         const pick = DETAIL.findIndex((d) => away < d.until);
-        const all = new Set(tile.levels.flat());
-        const on = new Set(pick < 0 ? [] : tile.levels[pick]);
-        for (const mesh of all) mesh.visible = on.has(mesh);
+        if (pick === tile.shown) continue;
+        const simplest = DETAIL.length - 1;
+        // Trunks are in two levels: off first, then on.
+        for (const mesh of tile.levels[tile.shown] ?? []) mesh.visible = false;
+        for (const mesh of tile.levels[pick] ?? []) mesh.visible = true;
+        if ((pick === simplest) !== (tile.shown === simplest))
+          for (const { from, kind, list } of tile.far) {
+            const mesh = blocks.get(tile.block)?.meshes[kind];
+            if (mesh === undefined) continue;
+            list.forEach((m, n) => mesh.setMatrixAt(from + n, pick === simplest ? m : AWAY));
+            mesh.instanceMatrix.needsUpdate = true;
+          }
+        tile.shown = pick;
       }
     },
   };
@@ -1021,6 +1070,8 @@ function woods(t: CityTextures): Mesh[] {
   }
   g.setAttribute("normal", new BufferAttribute(new Float32Array(out), 3));
   g.setAttribute("color", new BufferAttribute(new Float32Array(colors), 3));
+  // So each corner is worked out once, not once for every triangle that meets there.
+  const joined = mergeVertices(g);
   const look = new MeshStandardNodeMaterial({ roughness: 1, vertexColors: true });
   look.name = "Woods";
   const spot = texture(t["grime.webp"], positionWorld.xz.add(positionWorld.y).div(11)).r;
@@ -1058,7 +1109,7 @@ function woods(t: CityTextures): Mesh[] {
     }
   }
   return wedges.map((list, k) => {
-    const mesh = new InstancedMesh(g, look, list.length);
+    const mesh = new InstancedMesh(joined, look, list.length);
     list.forEach((m, i) => mesh.setMatrixAt(i, m));
     mesh.computeBoundingSphere();
     mesh.name = `woods:${k}`;
